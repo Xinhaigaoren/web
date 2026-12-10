@@ -7,7 +7,7 @@
 <title>管理端｜2027年情系海高校友返校报名系统 · 海林市高级中学</title>
 <meta name="description" content="2027年情系海高校友返校报名系统管理端：审核校友返校报备信息、按学年与班级统计报名进度、导出报名名单。仅限校友会工作人员使用。">
 <meta name="keywords" content="返校报名审核,报名管理后台,海高校友会,2027返校,海林市高级中学">
-<meta name="author" content="海林市高级中学校友会">
+<meta name="author" content="海林市高级中学校友（新海高人）">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://xinhaigaoren.github.io/web/return/admin.html">
 <meta property="og:type" content="website">
@@ -278,29 +278,30 @@
         .search-input { width: 100%; }
     }
 </style>
+<link rel="stylesheet" href="./site-brand.css?v=20261210">
 </head>
 <body>
 <header class="topbar">
-    <div class="topbar-left">
-        <img src="../assets/haigao-logo.jpg" alt="海林市高级中学校徽">
+    <a class="topbar-left" href="../index.html" aria-label="返回新海高人官网">
+        <img src="../assets/haigao-logo.jpg" alt="海林市高级中学校友（新海高人）校徽">
         <div class="logo-text">
-            <span class="zh">海林市高级中学</span>
-            <span class="en">HAILIN SENIOR HIGH SCHOOL</span>
+            <span class="zh">海林市高级中学校友（新海高人）</span>
+            <span class="en">Hailin Senior High School Alumni Association</span>
         </div>
         <span class="system-name-big">2027年情系海高校友返校报名系统 · 管理端</span>
-    </div>
+    </a>
     <div class="topbar-spacer"></div>
     <nav class="topbar-menu">
         <a href="./login.html">统一认证中心</a>
         <a href="./user.html">校友填报端</a>
-        <a href="https://xinhaigaoren.github.io/web/" rel="noopener">校友官网</a>
+        <a href="../index.html">新海高人官网</a>
     </nav>
 </header>
 
 <div class="gate" id="gate">
     <div class="gate-card">
         <h2>管理员登录</h2>
-        <p class="gate-sub">仅限海高校友会返校活动工作人员访问</p>
+        <p class="gate-sub">仅限新海高人返校活动工作人员访问</p>
         <div class="gate-field"><label for="gate-user">管理员账号</label><input type="text" id="gate-user" autocomplete="username" spellcheck="false" placeholder="请输入管理员账号"></div>
         <div class="gate-field"><label for="gate-pwd">密码</label><input type="password" id="gate-pwd" autocomplete="current-password" placeholder="请输入密码"></div>
         <button type="button" class="btn-export gate-btn" id="gate-btn">登 录</button>
@@ -314,7 +315,7 @@
         <a class="sidebar-btn active" data-view="signups">报名审核</a>
         <a class="sidebar-btn" data-view="overview">报名总览</a>
         <a class="sidebar-btn" data-view="help">操作说明</a>
-        <a class="sidebar-btn" href="https://xinhaigaoren.github.io/web/" rel="noopener">返回校友官网</a>
+        <a class="sidebar-btn" href="../index.html">返回新海高人官网</a>
         <a class="sidebar-btn" href="javascript:void(0)" onclick="logout()">退出登录</a>
     </aside>
 
@@ -386,6 +387,20 @@
         </section>
     </main>
 </div>
+
+<footer class="return-site-footer">
+    <div class="footer-inner">
+        <a class="footer-brand" href="../index.html">
+            <img src="../assets/haigao-logo.jpg" alt="新海高人校徽">
+            <span><strong>海林市高级中学校友（新海高人）</strong><small>Hailin Senior High School Alumni Association</small></span>
+        </a>
+        <div class="footer-meta">
+            <span>版权所有 © 海林市高级中学校友（新海高人）</span>
+            <strong>技术支持：新海高人</strong>
+        </div>
+    </div>
+</footer>
+
 <script>
 /* ============================================================
    2027 年情系海高校友返校报名系统 · 管理端

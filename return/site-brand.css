@@ -1,0 +1,133 @@
+/* 新海高人官网统一品牌样式：校徽、标准中英文名称、哈工大红与页脚 */
+.topbar {
+    background: linear-gradient(135deg, #94070A 0%, #7d0508 100%);
+}
+.topbar-left {
+    color: #fff;
+    text-decoration: none;
+}
+.topbar-left img {
+    transition: transform 0.3s ease;
+}
+.topbar-left:hover img {
+    transform: scale(1.05);
+}
+.topbar-left .logo-text .zh {
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.03rem;
+}
+.topbar-left .logo-text .en {
+    margin-top: 0.1rem;
+    line-height: 1.4;
+    letter-spacing: 0.01rem;
+}
+.return-site-footer {
+    margin-top: auto;
+    flex-shrink: 0;
+    padding: 1.25rem 2rem;
+    color: #fff;
+    background: #94070A;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+}
+.return-site-footer .footer-inner {
+    width: 100%;
+    max-width: 90rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+}
+.return-site-footer .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    color: #fff;
+    text-decoration: none;
+}
+.return-site-footer .footer-brand img {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    object-fit: contain;
+}
+.return-site-footer .footer-brand span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.return-site-footer .footer-brand strong {
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+.return-site-footer .footer-brand small {
+    font-size: 0.65rem;
+    opacity: 0.82;
+}
+.return-site-footer .footer-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    line-height: 1.6;
+    text-align: right;
+}
+.return-site-footer .footer-meta strong {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+@media (max-width: 1400px) {
+    .topbar {
+        height: auto;
+        min-height: 5.5rem;
+        flex-wrap: wrap;
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+    .topbar-left .system-name-big {
+        font-size: 1.15rem;
+    }
+    .topbar-menu {
+        margin-left: auto;
+        gap: 1rem;
+        padding: 0.35rem 0;
+    }
+}
+@media (max-width: 768px) {
+    .topbar-left {
+        flex-wrap: wrap;
+        white-space: normal;
+    }
+    .topbar-left .logo-text .zh {
+        font-size: 0.9rem;
+    }
+    .topbar-left .logo-text .en {
+        font-size: 0.52rem;
+    }
+    .topbar-left .system-name-big {
+        flex-basis: 100%;
+        margin: 0.35rem 0 0;
+        font-size: 1rem;
+    }
+    .topbar-menu {
+        width: 100%;
+        margin-left: 0;
+        overflow-x: auto;
+        padding-bottom: 0.55rem;
+    }
+    .return-site-footer {
+        padding: 1.2rem 1rem;
+    }
+    .return-site-footer .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    .return-site-footer .footer-meta {
+        align-items: flex-start;
+        text-align: left;
+    }
+}
