@@ -1,0 +1,44 @@
+name: Mount Return API
+
+# 把 server/return-api/router.js 自动挂载进 server/server.js（幂等脚本）
+# server.js 体积较大（250KB+），这里由 Actions 在仓库内完成两行插入
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server/return-api/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mount-return-api
+  cancel-in-progress: false
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Apply mount patch
+        run: node server/return-api/apply-patch.mjs
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- server/server.js; then
+            echo "server.js 无变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/server.js
+          git commit -m "chore(server): 挂载 /api/return 返校报名路由"
+          git push

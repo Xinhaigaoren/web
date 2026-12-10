@@ -1,0 +1,63 @@
+name: Bootstrap Return Pages
+
+# 一次性引导：把本地构建好的返校报名系统页面与后端模块写入仓库，
+# 并把挂载代码并入 server/server.js（脚本幂等，可安全重跑）。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bootstrap-return.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bootstrap-return
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch built artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p return server/return-api
+          curl -fsSL "https://aka.doubaocdn.com/s/6VVeHZDvaK" -o return/login.html
+          curl -fsSL "https://aka.doubaocdn.com/s/HvrUZ2RKgt" -o return/user.html
+          curl -fsSL "https://aka.doubaocdn.com/s/tXkpe2EY2S" -o return/admin.html
+          curl -fsSL "https://aka.doubaocdn.com/s/vLLIDXy0Cu" -o server/return-api/router.js
+          curl -fsSL "https://aka.doubaocdn.com/s/iPTuwVUglh" -o server/return-api/apply-patch.mjs
+          cat > /tmp/checksums.txt <<'EOF'
+          7259520b36efd7eaa6db1593126ae8f0821f34667ab8ce6456eb66160ab95334  return/login.html
+          275e4cb5bee7a3074d7ec2f4cfd75717838023e7e17dbaced04ade7a86862e0b  return/user.html
+          9c1718801937e7fd85f3ecf06845e9971dd11179bf588837a02b1ce90cf2d093  return/admin.html
+          fed2408131fb468511e1454f621975857922c842f2ab61b601cb0b3081546c3c  server/return-api/router.js
+          2e2ac685cdc487816c3736500df965510da91dfe7eefd096c5b7a4423b75a3f6  server/return-api/apply-patch.mjs
+          EOF
+          sha256sum -c /tmp/checksums.txt
+          ls -l return server/return-api
+
+      - name: Mount router into server.js
+        run: node server/return-api/apply-patch.mjs
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add return server/return-api server/server.js
+          if git diff --cached --quiet; then
+            echo "没有需要提交的变更"
+            exit 0
+          fi
+          git commit -m "feat(return): 上线 2027 返校报名系统（三页前端 + /api/return 后端）"
+          git push
