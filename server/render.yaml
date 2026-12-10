@@ -3,6 +3,8 @@ services:
     name: hailin-alumni-api
     runtime: node
     plan: free
+    # 每次向 main 提交即自动重新部署（含 /api/return 返校报名接口）
+    autoDeployTrigger: commit
     buildCommand: npm install
     startCommand: node server.js
     envVars:
