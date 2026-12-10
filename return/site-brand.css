@@ -79,6 +79,25 @@
     font-size: 0.85rem;
     font-weight: 600;
 }
+@media (min-width: 1401px) {
+    .topbar {
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+    .topbar-left {
+        gap: 1rem;
+    }
+    .topbar-left .system-name-big {
+        font-size: 1.25rem;
+    }
+    .topbar-menu {
+        gap: 1.1rem;
+    }
+    .user-chip {
+        margin-left: 0.8rem;
+        padding-left: 0.8rem;
+    }
+}
 @media (max-width: 1400px) {
     .topbar {
         height: auto;
