@@ -846,7 +846,7 @@ module.exports = function createReturnRouter(ctx = {}) {
     const r = await dbQuery(`select * from public.return_checkins where code=$1 order by id desc limit 1`, [code]);
     if (!r.rows[0]) return res.status(404).send('签到码不存在');
     try {
-      const buf = await QRCode.toBuffer(code, { type: 'png', width: 720, margin: 1, errorCorrectionLevel: 'M' });
+      const buf = await QRCode.toBuffer(code, { type: 'png', width: 900, margin: 3, errorCorrectionLevel: 'M' });
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'no-store');
       return res.end(buf);

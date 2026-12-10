@@ -265,7 +265,7 @@
 .assign-board .bar-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.6rem; }
     .checkin-code-box { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
     .checkin-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.4rem; color: #94070A; line-height: 1.1; }
-    .checkin-qr { display: block; width: 13rem; height: 13rem; margin-top: 0.8rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff; padding: 0.4rem; }
+    .checkin-qr { display: block; width: 15rem; height: 15rem; margin-top: 0.8rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff; padding: 0.5rem; cursor: zoom-in; }
     .data-table td { vertical-align: middle; }
 
     .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
@@ -993,7 +993,7 @@ function renderCheckin(d) {
     } else {
         live.querySelector('h3').textContent = `进行中：${esc(s.title)}（${esc(s.mode_text)}）`;
         const qr = s.mode === 'qr'
-            ? `<img class="checkin-qr" src="https://hailin-alumni-api.onrender.com/api/return/checkin/qr?code=${encodeURIComponent(s.code)}&v=${Date.now()}" alt="签到二维码">`
+            ? `<img class="checkin-qr" src="https://hailin-alumni-api.onrender.com/api/return/checkin/qr?code=${encodeURIComponent(s.code)}&v=${Date.now()}" alt="签到二维码" title="点击查看大图" onclick="window.open(this.src,'_blank')">`
             : '';
         body.innerHTML = `
             <div class="checkin-code-box">

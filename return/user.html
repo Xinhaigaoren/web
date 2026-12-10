@@ -336,6 +336,21 @@
     .main-layout[data-view="class-info"] .right-panel,
     .main-layout[data-view="checkin"] .left-panel { flex: 1 1 100%; max-width: 100%; }
 
+    .scan-hint {
+        display: none;
+        margin-top: 0.6rem;
+        max-width: 26rem;
+        font-size: 0.92rem;
+        line-height: 1.6;
+        color: #475569;
+        background: #f1f5f9;
+        border-left: 3px solid #94a3b8;
+        border-radius: 0.4rem;
+        padding: 0.55rem 0.8rem;
+    }
+    .scan-hint[data-tone="error"] { color: #b91c1c; background: #fef2f2; border-left-color: #dc2626; }
+    .scan-hint[data-tone="ok"] { color: #047857; background: #ecfdf5; border-left-color: #059669; }
+
     @media (max-width: 1200px) {
         .user-chip { margin-left: 0.5rem; padding-left: 0.6rem; }
         .uc-name { max-width: 5rem; }
@@ -666,6 +681,8 @@ let checkinTimer = null;
 let checkinState = null;
 let scanStream = null;
 let scanTimer = null;
+let scanBusy = false;
+let scanCanvas = null;
 
 function startCheckinView() {
     loadCheckinView().catch(() => { });
@@ -725,13 +742,15 @@ function renderCheckin() {
             <button class="btn-register" style="max-width:22rem" onclick="submitCheckinCode(this)">提交签到</button>`;
     } else if (s.mode === 'qr') {
         action = `
+            <p class="page-subtitle">把镜头对准管理员展示的二维码，识别成功会自动签到。</p>
             <div style="display:flex;flex-wrap:wrap;gap:0.8rem;margin-top:1rem">
-                <button class="btn-register" style="max-width:14rem" onclick="startScan()">打开摄像头扫码</button>
+                <button class="btn-register" style="max-width:14rem" onclick="startScan(this)">打开摄像头扫码</button>
                 <button class="btn-register" style="max-width:14rem;background:#475569" onclick="stopScan()">停止扫码</button>
             </div>
-            <video id="scan-video" playsinline muted style="display:none;width:100%;max-width:26rem;margin-top:0.8rem;border-radius:0.6rem;background:#000"></video>
+            <video id="scan-video" playsinline muted autoplay style="display:none;width:100%;max-width:26rem;margin-top:0.8rem;border-radius:0.6rem;background:#000"></video>
+            <div class="scan-hint" id="scan-hint"></div>
             <div class="form-group" style="max-width:22rem;margin-top:0.8rem">
-                <label>扫不出？手动输入签到码</label>
+                <label>扫不出？手动输入 6 位签到码</label>
                 <input type="tel" id="checkin-code" maxlength="6" placeholder="6 位签到码">
             </div>
             <button class="btn-register" style="max-width:22rem" onclick="submitCheckinCode(this)">提交签到码</button>
@@ -794,37 +813,115 @@ function submitCheckinGeo(btn) {
     );
 }
 
-async function startScan() {
-    if (!('BarcodeDetector' in window)) {
-        alert('当前浏览器不支持摄像头扫码，请让管理员公布签到码后手动输入');
-        return;
-    }
-    try {
-        scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    } catch (e) {
-        alert('无法打开摄像头：' + (e.message || '请允许摄像头权限'));
+function scanHint(text, tone) {
+    const el = $('scan-hint');
+    if (!el) return;
+    if (!text) { el.style.display = 'none'; el.textContent = ''; return; }
+    el.style.display = 'block';
+    el.setAttribute('data-tone', tone || 'info');
+    el.textContent = text;
+}
+
+function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(true);
+    return new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = 'vendor/jsqr.min.js';
+        s.async = true;
+        s.onload = () => resolve(!!window.jsQR);
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+    });
+}
+
+async function startScan(btn) {
+    stopScan();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        scanHint('当前浏览器不支持摄像头扫码，请手动输入签到码', 'error');
         return;
     }
     const video = $('scan-video');
+    if (!video) return;
+    if (btn) { btn.disabled = true; btn.textContent = '正在打开摄像头...'; }
+    const tries = [
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+        { video: { facingMode: 'environment' } },
+        { video: true }
+    ];
+    let err = null;
+    for (const c of tries) {
+        try { scanStream = await navigator.mediaDevices.getUserMedia(c); break; } catch (e) { err = e; }
+    }
+    if (btn) { btn.disabled = false; btn.textContent = '打开摄像头扫码'; }
+    if (!scanStream) {
+        const name = err && err.name;
+        const msg = name === 'NotAllowedError' || name === 'SecurityError'
+            ? '摄像头权限被拒绝，请在浏览器地址栏的权限设置里允许后重试'
+            : name === 'NotFoundError' || name === 'OverconstrainedError'
+                ? '没有检测到可用摄像头，请手动输入签到码'
+                : '无法打开摄像头（' + (err && err.message ? err.message : '未知原因') + '），请手动输入签到码';
+        scanHint(msg, 'error');
+        return;
+    }
     video.style.display = 'block';
+    video.setAttribute('playsinline', '');
+    video.muted = true;
     video.srcObject = scanStream;
-    await video.play();
-    const detector = new BarcodeDetector({ formats: ['qr_code'] });
-    scanTimer = setInterval(async () => {
+    try { await video.play(); } catch (e) { }
+
+    let detector = null;
+    if ('BarcodeDetector' in window) {
+        try { detector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+    }
+    if (!detector) {
+        const ok = await loadJsQR();
+        if (!ok) { stopScan(); scanHint('扫码组件加载失败，请刷新页面或手动输入签到码', 'error'); return; }
+    }
+    scanHint('正在识别，把二维码放进取景框，靠近一点更清楚…');
+
+    async function tick() {
+        if (scanBusy || !video.videoWidth) return;
+        scanBusy = true;
         try {
-            const codes = await detector.detect(video);
-            if (codes && codes.length) {
-                let raw = codes[0].rawValue || '';
-                const m = raw.match(/(\d{6})/);
-                const code = m ? m[1] : raw.trim();
-                stopScan();
-                if (code) {
-                    const btn = document.querySelector('#view-checkin .btn-register');
-                    doCheckin({ code }, btn, '提交签到');
-                }
+            let raw = '';
+            if (detector) {
+                const codes = await detector.detect(video);
+                if (codes && codes.length) raw = codes[0].rawValue || '';
+            } else {
+                const w = Math.min(720, video.videoWidth);
+                const h = Math.round(video.videoHeight * w / video.videoWidth);
+                if (!scanCanvas) scanCanvas = document.createElement('canvas');
+                scanCanvas.width = w;
+                scanCanvas.height = h;
+                const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(video, 0, 0, w, h);
+                const img = ctx.getImageData(0, 0, w, h);
+                const r = window.jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+                if (r && r.data) raw = r.data;
             }
-        } catch (e) { /* 忽略单帧失败 */ }
-    }, 700);
+            if (raw) handleScanResult(raw);
+        } catch (e) {
+            /* 单帧失败忽略，继续下一帧 */
+        } finally {
+            scanBusy = false;
+        }
+    }
+    scanTimer = setInterval(tick, 200);
+}
+
+function handleScanResult(raw) {
+    const text = String(raw || '').trim();
+    let code = '';
+    let m = text.match(/[?&]code=(\d{6})/);
+    if (m) code = m[1];
+    if (!code) { m = text.match(/(\d{6})/); if (m) code = m[1]; }
+    stopScan();
+    if (!code) {
+        scanHint('识别到的内容不是签到码：' + text.slice(0, 40), 'error');
+        return;
+    }
+    scanHint('识别成功，正在为你签到…', 'ok');
+    doCheckin({ code }, null, '');
 }
 
 function stopScan() {
@@ -833,8 +930,13 @@ function stopScan() {
         scanStream.getTracks().forEach(t => t.stop());
         scanStream = null;
     }
+    scanBusy = false;
     const v = $('scan-video');
-    if (v) { v.srcObject = null; v.style.display = 'none'; }
+    if (v) {
+        try { v.pause(); } catch (e) { }
+        v.srcObject = null;
+        v.style.display = 'none';
+    }
 }
 
 /* ---------------- 初始化 ---------------- */
