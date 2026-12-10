@@ -1065,6 +1065,19 @@ module.exports = function createReturnRouter(ctx = {}) {
     }
   });
 
+  // 删除征集志愿记录（清理无效/重复填报）
+  router.post('/admin/collect/remove', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      if (!id) return fail(res, 400, '缺少征集记录 ID');
+      const r = await dbQuery(`delete from public.return_collect where id=$1 returning name`, [id]);
+      if (!r.rows[0]) return fail(res, 404, '征集记录不存在');
+      return ok(res, { message: `已删除 ${r.rows[0].name || ''} 的征集志愿记录` });
+    } catch (e) {
+      return fail(res, 500, '删除征集记录失败：' + e.message);
+    }
+  });
+
   // ======================= 忘记密码（姓名比对 + 管理员批准后自动重置） =======================
   function makeTempPassword() {
     const chars = 'abcdefghjkmnpqrstuvwxyz23456789';

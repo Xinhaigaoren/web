@@ -1042,6 +1042,7 @@ function renderCollect(d) {
                     ${classNames.map(c => `<option value="${esc(c)}" ${c === it.assign_class ? 'selected' : ''}>${esc(c)}</option>`).join('')}
                 </select>
                 <button class="btn-action btn-approve" onclick="collectAssign(${it.id},this)">指派</button>
+                <button class="btn-action btn-reject" onclick="collectRemove(${it.id},this)">删除</button>
             </td>
         </tr>`).join('');
 }
@@ -1075,6 +1076,21 @@ async function collectAssign(id, btn) {
         await loadCollect();
         if (!$('panel-assign').hidden) await loadAssign().catch(() => { });
         alert(d.message || '已指派');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+async function collectRemove(id, btn) {
+    if (!confirm('确认删除这条征集志愿记录？删除后本人填报的征集志愿作废，不可恢复。')) return;
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+        const d = await api('/api/return/admin/collect/remove', { method: 'POST', body: JSON.stringify({ id }) });
+        await loadCollect();
+        alert(d.message || '已删除');
     } catch (e) {
         alert(e.message);
     } finally {
