@@ -5350,6 +5350,9 @@ app.delete('/api/mail/:id/delete', requireAuth, requireAlumni, async (req, res) 
   }
 });
 
+// ===== 2027 年情系海高校友返校报名系统（独立模块，见 return-api/router.js） =====
+app.use('/api/return', require('./return-api/router.js')({ dbQuery, ok, fail, requireAuth, requireAdmin, TOKEN_SECRET }));
+
 app.use((req, res) => {
   fail(res, 404, '接口不存在');
 });

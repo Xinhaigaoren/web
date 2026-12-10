@@ -1,0 +1,500 @@
+'use strict';
+/**
+ * 2027 年「情系海高」校友返校报名系统 —— 后端接口
+ * 挂载方式：app.use('/api/return', require('./return-api/router.js')({ dbQuery, ok, fail, requireAuth, requireAdmin, TOKEN_SECRET }))
+ * 数据表：public.return_users / public.return_signups（首次请求自动建表）
+ */
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+
+const MAX_SUBMISSIONS = 3;
+const YEARS = ['高一', '高二', '高三'];
+const API_VERSION = '2027.1.0';
+const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
+const PHONE_RE = /^1\d{10}$/;
+
+module.exports = function createReturnRouter(ctx = {}) {
+  const { dbQuery, ok, fail, requireAuth, requireAdmin, TOKEN_SECRET } = ctx;
+  if (typeof dbQuery !== 'function' || typeof ok !== 'function' || typeof fail !== 'function') {
+    throw new Error('return-api: 需要 dbQuery / ok / fail 上下文');
+  }
+  const router = express.Router();
+
+  // ---------------- 建表（幂等，仅执行一次） ----------------
+  let tablesReady = false;
+  async function ensureTables() {
+    if (tablesReady) return;
+    await dbQuery(`
+      create table if not exists public.return_users (
+        id bigserial primary key,
+        username text not null,
+        password_hash text not null,
+        name text not null,
+        grad_year text,
+        witness text,
+        phone text,
+        has_read_notice boolean not null default false,
+        submit_count integer not null default 0,
+        last_login_at timestamptz,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        constraint return_users_username_key unique (username)
+      );
+      create table if not exists public.return_signups (
+        id bigserial primary key,
+        user_id bigint not null references public.return_users(id) on delete cascade,
+        year_key text not null,
+        name text not null,
+        phone text,
+        school text,
+        grad_year text,
+        adjust text,
+        certificate text,
+        vol1 text,
+        vol2 text,
+        vol3 text,
+        status text not null default 'pending',
+        review_note text,
+        reviewed_at timestamptz,
+        created_at timestamptz not null default now(),
+        updated_at timestamptz not null default now(),
+        constraint return_signups_user_year_key unique (user_id, year_key)
+      );
+      create index if not exists return_signups_year_idx on public.return_signups (year_key);
+      create index if not exists return_signups_status_idx on public.return_signups (status);
+      create index if not exists return_signups_created_idx on public.return_signups (created_at desc);
+    `);
+    tablesReady = true;
+  }
+
+  router.use(async (req, res, next) => {
+    try {
+      await ensureTables();
+      next();
+    } catch (e) {
+      return fail(res, 503, '报名系统数据库未就绪：' + (e && e.message ? e.message : 'unknown'));
+    }
+  });
+
+  // ---------------- 工具函数 ----------------
+  const str = (v, max = 200) => String(v == null ? '' : v).trim().slice(0, max);
+
+  function maskName(name = '') {
+    const s = String(name);
+    if (!s) return '校友';
+    if (s.length <= 1) return s + '*';
+    return s[0] + '*'.repeat(Math.min(s.length - 1, 2));
+  }
+  function maskPhone(phone = '') {
+    const s = String(phone);
+    if (s.length !== 11) return s ? s.slice(0, 2) + '****' : '';
+    return s.slice(0, 3) + '****' + s.slice(7);
+  }
+
+  function publicUser(row) {
+    if (!row) return null;
+    return {
+      id: Number(row.id),
+      username: row.username,
+      name: row.name,
+      grad_year: row.grad_year || '',
+      witness: row.witness || '',
+      phone: row.phone ? maskPhone(row.phone) : '',
+      has_read_notice: !!row.has_read_notice,
+      submit_count: Number(row.submit_count) || 0,
+      remaining: Math.max(0, MAX_SUBMISSIONS - (Number(row.submit_count) || 0)),
+      created_at: row.created_at
+    };
+  }
+  function publicSignup(row) {
+    if (!row) return null;
+    return {
+      id: Number(row.id),
+      year_key: row.year_key,
+      name: row.name,
+      phone: row.phone ? maskPhone(row.phone) : '',
+      school: row.school || '',
+      grad_year: row.grad_year || '',
+      adjust: row.adjust || '',
+      certificate: row.certificate || '',
+      vol1: row.vol1 || '',
+      vol2: row.vol2 || '',
+      vol3: row.vol3 || '',
+      status: row.status,
+      review_note: row.review_note || '',
+      created_at: row.created_at,
+      updated_at: row.updated_at
+    };
+  }
+
+  // 本人/管理员可见完整手机号
+  function fullSignup(row) {
+    const s = publicSignup(row);
+    if (s) s.phone = row.phone || '';
+    return s;
+  }
+
+  function signUserToken(id) {
+    return jwt.sign({ kind: 'return', id: Number(id) }, TOKEN_SECRET || 'dev-secret-change-me', { expiresIn: '30d' });
+  }
+
+  function requireReturnUser(req, res, next) {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    if (!token) return fail(res, 401, '请先登录');
+    try {
+      const payload = jwt.verify(token, TOKEN_SECRET || 'dev-secret-change-me');
+      if (payload.kind !== 'return') return fail(res, 401, '登录状态无效，请重新登录');
+      req.returnUserId = Number(payload.id);
+      return next();
+    } catch (e) {
+      return fail(res, 401, '登录已过期，请重新登录');
+    }
+  }
+
+  async function loadUser(id) {
+    const r = await dbQuery(`select * from public.return_users where id=$1 limit 1`, [id]);
+    return r.rows[0] || null;
+  }
+
+  // 简易登录失败限流（进程内，防暴力猜密码）
+  const loginFails = new Map();
+  function failKey(username) { return 'u:' + username; }
+  function isBlocked(key) {
+    const rec = loginFails.get(key);
+    if (!rec) return 0;
+    if (Date.now() - rec.ts > 10 * 60 * 1000) { loginFails.delete(key); return 0; }
+    return rec.count >= 8 ? Math.ceil((10 * 60 * 1000 - (Date.now() - rec.ts)) / 60000) : 0;
+  }
+  function noteFail(key) {
+    const rec = loginFails.get(key);
+    if (!rec || Date.now() - rec.ts > 10 * 60 * 1000) loginFails.set(key, { count: 1, ts: Date.now() });
+    else rec.count += 1;
+    if (loginFails.size > 2000) loginFails.clear();
+  }
+
+  // ======================= 健康检查（部署探针） =======================
+  router.get('/health', (req, res) => ok(res, { service: 'return-2027-api', version: API_VERSION, time: new Date().toISOString() }));
+
+  // ======================= 注册 =======================
+  router.post('/register', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const username = str(body.username, 20).toLowerCase();
+      const password = String(body.password || '');
+      const name = str(body.name, 40);
+      const gradYear = str(body.gradYear || body.grad_year, 20);
+      const witness = str(body.witness, 40);
+      const phone = str(body.phone, 11);
+      const hasReadNotice = body.hasReadNotice === true || body.has_read_notice === true;
+
+      if (!USERNAME_RE.test(username)) return fail(res, 400, '用户名需为 3-20 位字母、数字或下划线');
+      if (password.length < 6) return fail(res, 400, '密码长度不能少于 6 位');
+      if (!name) return fail(res, 400, '请填写真实姓名');
+      if (!gradYear) return fail(res, 400, '请填写毕业届别');
+      if (!witness) return fail(res, 400, '请填写证明人');
+      if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
+      if (!hasReadNotice) return fail(res, 400, '请先阅读并同意《活动须知》');
+
+      const exists = await dbQuery(`select 1 from public.return_users where username=$1 limit 1`, [username]);
+      if (exists.rows[0]) return fail(res, 409, '该用户名已被注册，请换一个');
+
+      const hash = await bcrypt.hash(password, 10);
+      const r = await dbQuery(
+        `insert into public.return_users (username, password_hash, name, grad_year, witness, phone, has_read_notice)
+         values ($1,$2,$3,$4,$5,$6,true) returning *`,
+        [username, hash, name, gradYear, witness, phone]
+      );
+      const row = r.rows[0];
+      return ok(res, { message: '注册成功', token: signUserToken(row.id), user: publicUser(row) });
+    } catch (e) {
+      if (e && e.code === '23505') return fail(res, 409, '该用户名已被注册，请换一个');
+      return fail(res, 500, '注册失败：' + e.message);
+    }
+  });
+
+  // ======================= 用户登录 =======================
+  router.post('/login', async (req, res) => {
+    try {
+      const username = str(req.body && req.body.username, 20).toLowerCase();
+      const password = String((req.body && req.body.password) || '');
+      if (!username || !password) return fail(res, 400, '请输入用户名和密码');
+
+      const key = failKey(username);
+      const waitMins = isBlocked(key);
+      if (waitMins) return fail(res, 429, `密码错误次数过多，请 ${waitMins} 分钟后再试`);
+
+      const r = await dbQuery(`select * from public.return_users where username=$1 limit 1`, [username]);
+      const row = r.rows[0];
+      if (!row) { noteFail(key); return fail(res, 401, '用户名或密码错误'); }
+      const okPwd = await bcrypt.compare(password, row.password_hash);
+      if (!okPwd) { noteFail(key); return fail(res, 401, '用户名或密码错误'); }
+      loginFails.delete(key);
+
+      await dbQuery(`update public.return_users set last_login_at=now() where id=$1`, [row.id]);
+      return ok(res, { message: '登录成功', token: signUserToken(row.id), user: publicUser(row) });
+    } catch (e) {
+      return fail(res, 500, '登录失败：' + e.message);
+    }
+  });
+
+  // ======================= 当前用户 + 我的报名 =======================
+  router.get('/me', requireReturnUser, async (req, res) => {
+    try {
+      const row = await loadUser(req.returnUserId);
+      if (!row) return fail(res, 401, '账号不存在，请重新登录');
+      const list = await dbQuery(`select * from public.return_signups where user_id=$1 order by updated_at desc`, [row.id]);
+      return ok(res, { user: publicUser(row), signups: list.rows.map(fullSignup) });
+    } catch (e) {
+      return fail(res, 500, '读取失败：' + e.message);
+    }
+  });
+
+  // 修改密码
+  router.post('/password', requireReturnUser, async (req, res) => {
+    try {
+      const oldPassword = String((req.body && req.body.oldPassword) || '');
+      const newPassword = String((req.body && req.body.newPassword) || '');
+      if (newPassword.length < 6) return fail(res, 400, '新密码长度不能少于 6 位');
+      const row = await loadUser(req.returnUserId);
+      if (!row) return fail(res, 401, '账号不存在');
+      if (oldPassword && !(await bcrypt.compare(oldPassword, row.password_hash))) {
+        return fail(res, 401, '原密码不正确');
+      }
+      const hash = await bcrypt.hash(newPassword, 10);
+      await dbQuery(`update public.return_users set password_hash=$1, updated_at=now() where id=$2`, [hash, row.id]);
+      return ok(res, { message: '密码已更新' });
+    } catch (e) {
+      return fail(res, 500, '修改密码失败：' + e.message);
+    }
+  });
+
+  // ======================= 提交 / 修改报名 =======================
+  router.post('/signup', requireReturnUser, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const yearKey = str(body.yearKey || body.year_key, 4);
+      const name = str(body.name, 40);
+      const phone = str(body.phone, 11);
+      const school = str(body.school, 80);
+      const gradYear = str(body.gradYear || body.grad_year, 20);
+      const adjust = str(body.adjust, 2) || '是';
+      const certificate = str(body.certificate, 2) || '是';
+      const vol1 = str(body.vol1, 40);
+      const vol2 = str(body.vol2, 40);
+      const vol3 = str(body.vol3, 40);
+
+      if (!YEARS.includes(yearKey)) return fail(res, 400, '请选择有效的高中学年');
+      if (!name || !school || !gradYear) return fail(res, 400, '请完整填写姓名、高校/单位和毕业年份');
+      if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
+      if (!vol1 || !vol2 || !vol3) return fail(res, 400, '请完整选择三个志愿');
+      if (new Set([vol1, vol2, vol3]).size < 3) return fail(res, 400, '三个志愿不能重复');
+
+      const user = await loadUser(req.returnUserId);
+      if (!user) return fail(res, 401, '账号不存在，请重新登录');
+      const used = Number(user.submit_count) || 0;
+      if (used >= MAX_SUBMISSIONS) {
+        return fail(res, 403, `您的 ${MAX_SUBMISSIONS} 次提交/修改机会已用尽`, { remaining: 0, submit_count: used });
+      }
+
+      const saved = await dbQuery(
+        `insert into public.return_signups
+           (user_id, year_key, name, phone, school, grad_year, adjust, certificate, vol1, vol2, vol3, status, review_note, reviewed_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',null,null)
+         on conflict (user_id, year_key) do update set
+           name=excluded.name, phone=excluded.phone, school=excluded.school, grad_year=excluded.grad_year,
+           adjust=excluded.adjust, certificate=excluded.certificate,
+           vol1=excluded.vol1, vol2=excluded.vol2, vol3=excluded.vol3,
+           status='pending', review_note=null, reviewed_at=null, updated_at=now()
+         returning *`,
+        [user.id, yearKey, name, phone, school, gradYear, adjust, certificate, vol1, vol2, vol3]
+      );
+      const r2 = await dbQuery(
+        `update public.return_users set submit_count=submit_count+1, updated_at=now() where id=$1 returning *`,
+        [user.id]
+      );
+      const updated = r2.rows[0];
+      return ok(res, {
+        message: '报名提交成功',
+        signup: publicSignup(saved.rows[0]),
+        user: publicUser(updated)
+      });
+    } catch (e) {
+      return fail(res, 500, '提交失败：' + e.message);
+    }
+  });
+
+  // ======================= 公开数据看板 =======================
+  router.get('/stats', async (req, res) => {
+    try {
+      const totals = await dbQuery(`
+        select
+          count(*)::int as total,
+          count(*) filter (where status='approved')::int as approved,
+          count(*) filter (where status='pending')::int as pending,
+          count(*) filter (where status='rejected')::int as rejected,
+          count(distinct user_id)::int as people
+        from public.return_signups`);
+      const byClass = await dbQuery(`
+        select year_key, vol1 as class_name, count(*)::int as n
+        from public.return_signups
+        where status <> 'rejected' and coalesce(vol1,'') <> ''
+        group by 1,2`);
+      const byYear = await dbQuery(`
+        select year_key, count(*)::int as n from public.return_signups where status <> 'rejected' group by 1`);
+      const recent = await dbQuery(`
+        select name, phone, school, grad_year, year_key, vol1, status, created_at
+        from public.return_signups
+        where status <> 'rejected'
+        order by created_at desc limit 12`);
+
+      const counts = {};
+      byClass.rows.forEach((row) => { counts[row.class_name] = Number(row.n); });
+      const yearTotals = { '高一': 0, '高二': 0, '高三': 0 };
+      byYear.rows.forEach((row) => { if (yearTotals[row.year_key] !== undefined) yearTotals[row.year_key] = Number(row.n); });
+
+      const t = totals.rows[0] || {};
+      return ok(res, {
+        total: Number(t.total) || 0,
+        approved: Number(t.approved) || 0,
+        pending: Number(t.pending) || 0,
+        rejected: Number(t.rejected) || 0,
+        people: Number(t.people) || 0,
+        year_totals: yearTotals,
+        class_counts: counts,
+        recent: recent.rows.map((row) => ({
+          name: maskName(row.name),
+          school: row.school || '',
+          grad_year: row.grad_year || '',
+          year_key: row.year_key,
+          vol1: row.vol1 || '',
+          created_at: row.created_at
+        }))
+      });
+    } catch (e) {
+      return fail(res, 500, '读取统计数据失败：' + e.message);
+    }
+  });
+
+  // ======================= 管理端 =======================
+  const adminGuard = [requireAuth, requireAdmin];
+
+  router.get('/admin/signups', adminGuard, async (req, res) => {
+    try {
+      const status = str(req.query.status, 20);
+      const q = str(req.query.q, 40);
+      const params = [];
+      const where = [];
+      if (['pending', 'approved', 'rejected'].includes(status)) {
+        params.push(status);
+        where.push(`s.status=$${params.length}`);
+      }
+      if (q) {
+        params.push('%' + q + '%');
+        where.push(`(s.name ilike $${params.length} or s.phone ilike $${params.length} or s.grad_year ilike $${params.length} or s.school ilike $${params.length})`);
+      }
+      const sql = `
+        select s.*, u.username, u.witness, u.has_read_notice
+        from public.return_signups s
+        join public.return_users u on u.id = s.user_id
+        ${where.length ? 'where ' + where.join(' and ') : ''}
+        order by case s.status when 'pending' then 0 else 1 end, s.created_at desc
+        limit 500`;
+      const r = await dbQuery(sql, params);
+      const items = r.rows.map((row) => ({
+        ...fullSignup(row),
+        username: row.username,
+        witness: row.witness || '',
+        has_read_notice: !!row.has_read_notice
+      }));
+      return ok(res, { items, total: items.length });
+    } catch (e) {
+      return fail(res, 500, '读取报名列表失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/review', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      const status = str(req.body && req.body.status, 20);
+      const note = str(req.body && req.body.note, 200);
+      if (!id) return fail(res, 400, '缺少报名 ID');
+      if (!['pending', 'approved', 'rejected'].includes(status)) return fail(res, 400, '无效的审核状态');
+      const r = await dbQuery(
+        `update public.return_signups set status=$1, review_note=$2, reviewed_at=now(), updated_at=now()
+         where id=$3 returning *`,
+        [status, note || null, id]
+      );
+      if (!r.rows[0]) return fail(res, 404, '报名记录不存在');
+      return ok(res, { message: '审核状态已更新', signup: fullSignup(r.rows[0]) });
+    } catch (e) {
+      return fail(res, 500, '审核失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/review-batch', adminGuard, async (req, res) => {
+    try {
+      const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids.map(Number).filter(Boolean) : [];
+      const status = str(req.body && req.body.status, 20);
+      if (!ids.length) return fail(res, 400, '请选择要处理的报名');
+      if (!['approved', 'rejected', 'pending'].includes(status)) return fail(res, 400, '无效的审核状态');
+      const r = await dbQuery(
+        `update public.return_signups set status=$1, reviewed_at=now(), updated_at=now()
+         where id = any($2::bigint[]) returning id`,
+        [status, ids]
+      );
+      return ok(res, { message: '批量处理完成', updated: r.rowCount });
+    } catch (e) {
+      return fail(res, 500, '批量审核失败：' + e.message);
+    }
+  });
+
+  router.get('/admin/overview', adminGuard, async (req, res) => {
+    try {
+      const t = await dbQuery(`
+        select count(*)::int as total,
+          count(*) filter (where status='pending')::int as pending,
+          count(*) filter (where status='approved')::int as approved,
+          count(*) filter (where status='rejected')::int as rejected
+        from public.return_signups`);
+      const years = await dbQuery(`select year_key, count(*)::int as n from public.return_signups group by 1`);
+      const users = await dbQuery(`select count(*)::int as n from public.return_users`);
+      return ok(res, {
+        ...t.rows[0],
+        accounts: Number(users.rows[0] && users.rows[0].n) || 0,
+        year_totals: years.rows.reduce((acc, row) => { acc[row.year_key] = Number(row.n); return acc; }, {})
+      });
+    } catch (e) {
+      return fail(res, 500, '读取概览失败：' + e.message);
+    }
+  });
+
+  router.get('/admin/export.csv', adminGuard, async (req, res) => {
+    try {
+      const r = await dbQuery(`
+        select s.*, u.username, u.witness from public.return_signups s
+        join public.return_users u on u.id = s.user_id
+        order by s.year_key, s.status, s.created_at`);
+      const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const head = ['姓名', '毕业年份', '高校/单位', '电话', '高中学年', '第一志愿', '第二志愿', '第三志愿', '证明人', '服从调剂', '活动证明', '审核状态', '提交时间'];
+      const statusText = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
+      const lines = [head.map(esc).join(',')];
+      r.rows.forEach((row) => {
+        lines.push([
+          row.name, row.grad_year, row.school, row.phone, row.year_key, row.vol1, row.vol2, row.vol3,
+          row.witness, row.adjust, row.certificate, statusText[row.status] || row.status,
+          row.created_at ? new Date(row.created_at).toLocaleString('zh-CN', { hour12: false }) : ''
+        ].map(esc).join(','));
+      });
+      const csv = '\uFEFF' + lines.join('\r\n');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="return-2027-${Date.now()}.csv"`);
+      return res.send(csv);
+    } catch (e) {
+      return fail(res, 500, '导出失败：' + e.message);
+    }
+  });
+
+  return router;
+};

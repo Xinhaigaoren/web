@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>登录｜2027年情系海高校友返校报名系统 · 海林市高级中学</title>
+<meta name="description" content="2027年情系海高校友返校报名系统统一身份认证入口：校友注册登录后填报返校报备信息、选择宣讲志愿班级；校友会工作人员由此进入审核后台。">
+<meta name="keywords" content="海林市高级中学,情系海高,2027校友返校,返校报名,海高校友,宣讲志愿,海林高中">
+<meta name="author" content="海林市高级中学校友会">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://xinhaigaoren.github.io/web/return/login.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2027年情系海高校友返校报名系统">
+<meta property="og:title" content="登录｜2027年情系海高校友返校报名系统 · 海林市高级中学">
+<meta property="og:description" content="2027年情系海高校友返校报名系统统一身份认证入口：校友注册登录后填报返校报备信息、选择宣讲志愿班级；校友会工作人员由此进入审核后台。">
+<meta property="og:url" content="https://xinhaigaoren.github.io/web/return/login.html">
+<meta property="og:image" content="https://xinhaigaoren.github.io/web/assets/haigao-logo.jpg">
+<meta name="theme-color" content="#94070A">
+<link rel="icon" href="../assets/haigao-logo.jpg">
+<link rel="apple-touch-icon" href="../assets/haigao-logo.jpg">
+<link rel="preconnect" href="https://hailin-alumni-api.onrender.com" crossorigin>
+<link rel="dns-prefetch" href="https://hailin-alumni-api.onrender.com">
+<style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 1vw; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
+        background-color: #f4f4f4;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ==========================================
+       顶部导航栏
+       ========================================== */
+    .topbar {
+        width: 100%; height: 5.5rem;
+        background-color: #94070A;
+        display: flex; align-items: center;
+        padding: 0 2rem; gap: 0.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        flex-shrink: 0;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; }
+    .topbar-left img {
+        height: 3rem; width: 3rem;
+        border-radius: 50%; object-fit: contain;
+        background-color: rgba(255,255,255,0.08);
+    }
+    .topbar-left .logo-text { display: flex; flex-direction: column; color: #fff; }
+    .topbar-left .logo-text .zh { font-size: 1rem; line-height: 1.3; }
+    .topbar-left .logo-text .en { font-size: 0.7rem; opacity: 0.85; line-height: 1.3; }
+    .topbar-left .system-name-big {
+        font-size: 1.5rem; color: #fff;
+        font-weight: bold; letter-spacing: 0.05rem;
+        margin-left: 1rem;
+    }
+    .topbar-spacer { flex: 1; }
+    .topbar-menu {
+        display: flex; align-items: center; gap: 1.5rem;
+        font-size: 1rem; color: #fff; white-space: nowrap;
+    }
+    .topbar-menu a {
+        color: #fff; text-decoration: none;
+        position: relative; padding-bottom: 0.5rem;
+        border-bottom: 3px solid transparent;
+        opacity: 0.85; transition: all 0.3s; cursor: pointer;
+    }
+    .topbar-menu a:hover, .topbar-menu a.active { 
+        border-bottom-color: #fff; opacity: 1; 
+    }
+
+    /* ==========================================
+       主体内容（居中卡片）
+       ========================================== */
+    .main-container {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        background: linear-gradient(135deg, #f4f4f4 0%, #e9ecef 100%);
+    }
+
+    .auth-card {
+        background: #ffffff;
+        width: 100%;
+        max-width: 45rem;
+        border-radius: 0.8rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        padding: 3rem;
+        border-top: 5px solid #94070A;
+        position: relative;
+        overflow: hidden;
+        transition: max-width 0.3s ease;
+    }
+
+    /* 顶部双重 Tab（身份 + 动作） */
+    .tabs-container {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-bottom: 2.5rem;
+    }
+    
+    /* 身份切换（用户/管理员） */
+    .role-tabs {
+        display: flex;
+        background: #f4f4f4;
+        border-radius: 0.5rem;
+        padding: 0.3rem;
+    }
+    .role-tab {
+        flex: 1;
+        text-align: center;
+        padding: 0.6rem 0;
+        font-size: 1rem;
+        font-weight: bold;
+        color: #666;
+        cursor: pointer;
+        border-radius: 0.4rem;
+        transition: all 0.3s;
+    }
+    .role-tab.active {
+        background: #fff;
+        color: #94070A;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+
+    /* 动作切换（登录/注册） */
+    .action-tabs {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        border-bottom: 1px solid #eee;
+        margin-top: 1rem;
+    }
+    .action-tab {
+        padding: 0.8rem 0;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #999;
+        cursor: pointer;
+        transition: all 0.3s;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -1px;
+    }
+    .action-tab:hover { color: #555; }
+    .action-tab.active {
+        color: #94070A;
+        border-bottom-color: #94070A;
+    }
+
+    /* 表单区域 */
+    .form-section { display: none; }
+    .form-section.active { display: block; animation: fadeIn 0.4s ease; }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-bottom: 1.2rem;
+    }
+    .form-group label {
+        font-size: 0.9rem;
+        color: #555;
+        font-weight: 600;
+    }
+    .form-group label .required { color: #94070A; margin-left: 0.2rem; }
+    .form-group input {
+        padding: 0.8rem 1rem;
+        font-size: 0.95rem;
+        border: 1px solid #d0d0d0;
+        border-radius: 0.4rem;
+        background-color: #fff;
+        color: #333;
+        font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+        transition: border-color 0.3s, box-shadow 0.3s;
+        outline: none;
+        width: 100%;
+    }
+    .form-group input:focus {
+        border-color: #94070A;
+        box-shadow: 0 0 0 3px rgba(148,7,10,0.1);
+    }
+    .form-group input::placeholder { color: #bbb; }
+
+    /* 网格布局 */
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+    .form-grid .full-width {
+        grid-column: span 2;
+    }
+    .account-grid {
+        border-top: 1px dashed #eee;
+        padding-top: 1.5rem;
+        margin-top: 1rem;
+    }
+
+    /* 记住我 & 忘记密码 */
+    .form-options {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        font-size: 0.9rem;
+    }
+    .form-options .remember {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: #555;
+        cursor: pointer;
+    }
+    .form-options .remember input[type="checkbox"] {
+        accent-color: #94070A;
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+    }
+    .form-options a {
+        color: #94070A;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .form-options a:hover { text-decoration: underline; }
+
+    /* 按钮 */
+    .btn-submit {
+        width: 100%;
+        padding: 1rem;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #fff;
+        background: #94070A;
+        border: none;
+        border-radius: 0.4rem;
+        cursor: pointer;
+        font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+        transition: background 0.3s, opacity 0.3s;
+    }
+    .btn-submit:hover { background: #7a0608; }
+    .btn-submit:disabled {
+        background: #cccccc;
+        color: #888;
+        cursor: not-allowed;
+        opacity: 0.8;
+    }
+
+    /* 注册须知勾选区域 */
+    .agreement-box {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem 0 1.5rem;
+        font-size: 0.85rem;
+        color: #555;
+    }
+    .agreement-box input[type="checkbox"] {
+        accent-color: #94070A;
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+    }
+    .agreement-box a {
+        color: #94070A;
+        text-decoration: none;
+        font-weight: bold;
+    }
+    .agreement-box a:hover { text-decoration: underline; }
+
+    /* 错误提示 */
+    .error-msg {
+        color: #b71c1c;
+        font-size: 0.8rem;
+        margin-top: 0.2rem;
+        display: none;
+    }
+
+    /* 动态隐藏 */
+    .hidden { display: none !important; }
+
+    /* ==========================================
+       活动须知弹窗样式
+       ========================================== */
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-overlay.active { display: flex; }
+    
+    .modal-content {
+        background: #fff;
+        width: 90%; max-width: 40rem;
+        border-radius: 0.6rem;
+        display: flex;
+        flex-direction: column;
+        max-height: 80vh;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        overflow: hidden;
+    }
+    .modal-header {
+        padding: 1.2rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #94070A;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .modal-body {
+        padding: 1.5rem;
+        overflow-y: auto;
+        font-size: 0.9rem;
+        color: #444;
+        line-height: 1.6;
+    }
+    .modal-body h3 { font-size: 1rem; margin: 1rem 0 0.5rem; color: #222; }
+    .modal-body p { margin-bottom: 0.8rem; text-align: justify; }
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #eee;
+        text-align: right;
+        background: #fafafa;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .modal-footer .tip {
+        font-size: 0.8rem;
+        color: #999;
+    }
+    .btn-modal-close {
+        padding: 0.6rem 1.5rem;
+        background: #94070A; color: #fff;
+        border: none; border-radius: 0.3rem;
+        cursor: pointer; font-weight: bold;
+    }
+    .btn-modal-close:disabled {
+        background: #ccc; cursor: not-allowed;
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+        html { font-size: 1.5vw; }
+        .auth-card { padding: 2rem; }
+        .form-grid { grid-template-columns: 1fr; }
+        .form-grid .full-width { grid-column: span 1; }
+        .topbar { flex-direction: column; height: auto; padding: 0.8rem; }
+        .topbar-menu { flex-wrap: wrap; justify-content: center; margin-top: 0.5rem;}
+    }
+
+/* ===== 2027 返校系统前端补充样式 ===== */
+    .role-tab, .action-tab { background: none; border: none; border-bottom: 3px solid transparent; font-family: "Microsoft YaHei","微软雅黑",sans-serif; }
+    .role-tab { border-bottom: none; }
+    .action-tabs { display: flex; gap: 2rem; border-bottom: 1px solid #e2e8f0; margin-bottom: 2rem; }
+    .action-tab.active { border-bottom-color: #94070A; color: #94070A; }
+    .card-head { text-align: center; margin-bottom: 1.6rem; }
+    .card-head h1 { font-size: 1.4rem; color: #94070A; letter-spacing: 0.1rem; margin-bottom: 0.5rem; }
+    .card-head p { font-size: 0.85rem; color: #94a3b8; }
+    .form-row { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+    .form-row > .form-group { flex: 1 1 12rem; }
+    .form-group input, .form-group select {
+        padding: 0.8rem 1rem; border: 1px solid #d8dee9; border-radius: 0.4rem;
+        font-size: 0.95rem; font-family: inherit; outline: none; background: #fff;
+        transition: border-color 0.25s, box-shadow 0.25s; width: 100%;
+    }
+    .form-group input:focus, .form-group select:focus {
+        border-color: #94070A; box-shadow: 0 0 0 3px rgba(148,7,10,0.08);
+    }
+    .agreement { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.85rem; color: #555; margin: 0.4rem 0 1.4rem; line-height: 1.5; }
+    .agreement input { margin-top: 0.2rem; accent-color: #94070A; }
+    .agreement a { color: #94070A; text-decoration: none; }
+    .agreement a:hover { text-decoration: underline; }
+    .form-status { min-height: 1.2rem; margin-top: 0.9rem; font-size: 0.85rem; text-align: center; font-weight: bold; letter-spacing: 0.02rem; }
+    .form-status.error { color: #b91c1c; }
+    .form-status.success { color: #15803d; }
+    .form-status.info { color: #b45309; }
+    .btn-submit:disabled { background: #c9a0a1; cursor: not-allowed; }
+    .login-extra { margin-top: 1.2rem; font-size: 0.82rem; color: #64748b; text-align: center; line-height: 1.7; }
+    .login-extra a { color: #94070A; text-decoration: none; }
+    .card-foot { margin-top: 1.8rem; padding-top: 1.1rem; border-top: 1px solid #f1f5f9; text-align: center; font-size: 0.75rem; color: #a0aec0; }
+    .notice-tip { font-size: 0.78rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.4rem; padding: 0.6rem 0.9rem; margin-bottom: 1rem; display: none; }
+    .notice-tip.show { display: block; }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <img src="../assets/haigao-logo.jpg" alt="海林市高级中学校徽">
+        <div class="logo-text">
+            <span class="zh">海林市高级中学</span>
+            <span class="en">HAILIN SENIOR HIGH SCHOOL</span>
+        </div>
+        <span class="system-name-big">2027年情系海高校友返校报名系统</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <nav class="topbar-menu">
+        <a href="https://xinhaigaoren.github.io/web/" rel="noopener">校友官网</a>
+        <a href="./login.html" class="active">统一认证中心</a>
+        <a href="./user.html">报名填报</a>
+    </nav>
+</header>
+
+<main class="main-container">
+    <div class="auth-card">
+        <div class="card-head">
+            <h1>统一身份认证</h1>
+            <p>一次登录，即可填报与修改返校报名信息</p>
+        </div>
+
+        <div class="role-tabs" id="role-tabs">
+            <button type="button" class="role-tab active" data-role="user">我是校友</button>
+            <button type="button" class="role-tab" data-role="admin">我是管理员</button>
+        </div>
+
+        <div class="action-tabs" id="action-tabs">
+            <button type="button" class="action-tab active" data-action="login">登 录</button>
+            <button type="button" class="action-tab" data-action="register" id="action-register-tab">注 册</button>
+        </div>
+
+        <section class="form-section active" id="section-login">
+            <form id="loginForm" novalidate autocomplete="on">
+                <div class="form-group">
+                    <label id="login-user-label" for="login-username">用户名<span class="required">*</span></label>
+                    <input type="text" id="login-username" placeholder="请输入用户名" autocomplete="username" spellcheck="false">
+                </div>
+                <div class="form-group">
+                    <label id="login-pwd-label" for="login-password">密码<span class="required">*</span></label>
+                    <input type="password" id="login-password" placeholder="请输入登录密码" autocomplete="current-password">
+                </div>
+                <div class="form-options">
+                    <label class="remember"><input type="checkbox" id="remember-me"> 记住用户名</label>
+                    <a href="javascript:void(0)" id="forgot-pwd-link">忘记密码？</a>
+                </div>
+                <button type="submit" class="btn-submit" id="login-submit">登 录</button>
+                <p class="form-status" id="login-status" role="status"></p>
+            </form>
+            <div class="login-extra" id="login-extra"></div>
+        </section>
+
+        <section class="form-section" id="section-register">
+            <form id="registerForm" novalidate>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-name">姓名<span class="required">*</span></label>
+                        <input type="text" id="reg-name" placeholder="请输入真实姓名" autocomplete="name">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-gradYear">毕业年份<span class="required">*</span></label>
+                        <select id="reg-gradYear">
+                            <option value="">请选择毕业年份</option>
+                            <option value="2026届">2026届</option>
+                            <option value="2025届">2025届</option>
+                            <option value="2024届">2024届</option>
+                            <option value="2023届">2023届</option>
+                            <option value="2022届">2022届</option>
+                            <option value="2021届">2021届</option>
+                            <option value="2020届及以前">2020届及以前</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-phone">手机号码<span class="required">*</span></label>
+                        <input type="tel" id="reg-phone" placeholder="11位手机号" maxlength="11" autocomplete="tel">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-witness">证明人<span class="required">*</span></label>
+                        <input type="text" id="reg-witness" placeholder="原班主任或任课教师姓名">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-username">用户名<span class="required">*</span></label>
+                        <input type="text" id="reg-username" placeholder="3-20位字母、数字或下划线" autocomplete="username" spellcheck="false">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">密码<span class="required">*</span></label>
+                        <input type="password" id="reg-password" placeholder="至少6位" autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm">确认密码<span class="required">*</span></label>
+                    <input type="password" id="reg-confirm" placeholder="请再次输入密码" autocomplete="new-password">
+                </div>
+                <label class="agreement">
+                    <input type="checkbox" id="reg-agree">
+                    <span>我已阅读并同意<a href="javascript:void(0)" id="open-notice">《2027年情系海高校友返校活动须知》</a></span>
+                </label>
+                <button type="submit" class="btn-submit" id="register-submit">注册并登录</button>
+                <p class="form-status" id="register-status" role="status"></p>
+            </form>
+        </section>
+
+        <div class="card-foot">
+            <span>技术支持：海高校友会 · 2027 返校活动筹备组</span>
+        </div>
+    </div>
+</main>
+
+<div class="modal-overlay" id="notice-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            2027年情系海高校友返校活动须知
+            <span style="font-size:0.8rem; font-weight:normal; color:#999;">请仔细阅读到底部</span>
+        </div>
+        <div class="modal-body" id="notice-content" onscroll="checkScroll()">
+            <p>为规范 2027 年 "情系海高" 校友返校活动组织管理，保障活动安全有序、校园秩序正常、师生教学不受影响，根据学校安全管理有关规定，现就校友返校有关事项作出如下告知。</p>
+
+            <h3>一、报名与信息报备管理</h3>
+            <p>（一）本次活动实行线上实名信息报备。全体返校校友须提前在 "2027 年情系海高校友返校报名系统" 完整填报姓名、性别、身份证号、毕业届别、原班级、现工作单位及职务、联系电话、返校时段、随行情况等信息。</p>
+            <p>（二）填报信息须真实、准确、完整，不得代报、虚报、错报。信息经系统审核确认后，形成返校人员名单，作为入校核验依据。</p>
+            <p>（三）未经报备或报备未通过审核的人员，一律不予入校。现场不设临时补报通道。</p>
+            <p>（四）报名信息仅用于本次活动组织与安全管理，学校按有关规定做好信息保密工作，不向无关第三方提供。</p>
+
+            <h3>二、入校核验与人员管理</h3>
+            <p>（五）返校当日须持本人有效身份证件，在指定校门核验身份、登记入校，服从安保人员引导，按指定路线进出。</p>
+            <p>（六）本次活动仅限本校校友本人参加，不得携带非本校校友人员、家属、子女及其他无关人员随同进校，不得以 "代刷"" 带人 ""换证" 等方式规避核验。</p>
+            <p>（七）入校后须在活动划定区域和开放场所内活动，不得擅自进入教学楼、实验楼、学生宿舍、食堂后厨、配电房、施工区域等非开放场所。</p>
+            <p>（八）活动结束后应按通知时限离校，不得滞留校园、留宿校内。</p>
+
+            <h3>三、物品与安全检查</h3>
+            <p>（九）严禁携带易燃易爆物品、管制刀具、危险化学品、放射性物品、有毒有害物品及其他违禁品进入校园。</p>
+            <p>（十）严禁携带无人机等未经批准的低空飞行器，严禁在校园内违规使用明火、燃放烟花爆竹及孔明灯。</p>
+            <p>（十一）进入校园须接受安全检查，拒不配合安检或携带违禁物品的，安保人员有权拒绝其入校，已入校的责令立即离校。</p>
+
+            <h3>四、宣传与活动秩序管理</h3>
+            <p>（十二）校园内不得开展任何形式的商业推广、产品推销、招生招聘、募捐集资等活动。</p>
+            <p>（十三）未经学校批准，不得在校内组织宣讲、集会、签名、拉横幅、举牌、张贴和散发传单海报、播放音响、直播带货及其他宣传造势行为。</p>
+            <p>（十四）不得以本次活动名义对外发布未经学校审定的信息，不得擅自使用学校名称、校徽、标识用于宣传或商业用途。</p>
+            <p>（十五）校友自发组织的聚会、聚餐、合影等活动，须在校园外或学校指定区域进行，不得影响校园正常秩序。</p>
+
+            <h3>五、文明行为与校园环境保护</h3>
+            <p>（十六）自觉遵守学校各项管理规定和校园文明公约，服从工作人员统一指挥，文明参观、有序活动。</p>
+            <p>（十七）爱护校园一草一木、场馆设施、展陈物品，不得攀折花木、刻画涂写、损坏公物；造成损坏的，照价赔偿并承担相应责任。</p>
+            <p>（十八）在教室、图书馆、宿舍区等师生学习生活区域周边，不得喧哗打闹、高声播放影音，不得影响在校师生正常教学、学习与休息。</p>
+            <p>（十九）校园内禁止吸烟，禁止随地吐痰、乱扔垃圾，垃圾分类投放，保持校园整洁。</p>
+            <p>（二十）遵守交通秩序，车辆按指定区域停放，不得在校园道路随意行驶、鸣笛、占道。</p>
+
+            <h3>六、公共卫生与安全管理</h3>
+            <p>（二十一）返校期间如出现发热、咳嗽等身体不适症状，应主动报告并避免参加集体活动，配合做好相关处置。</p>
+            <p>（二十二）活动期间如遇突发情况，应第一时间向现场工作人员或安保人员报告，服从统一疏散和应急指挥，不得擅自处置、围观拍摄、传播未经核实的信息。</p>
+            <p>（二十三）严禁饮酒后进入校园，严禁在校内饮酒、赌博及实施其他违法违规行为。</p>
+
+            <h3>七、责任追究</h3>
+            <p>（二十四）凡违反本须知的，学校将视情节予以劝离、取消本次返校资格，并视情况通报其所在单位或校友组织；构成违法犯罪的，移交公安机关依法处理。</p>
+            <p>（二十五）因违反规定造成人身伤害、财产损失或不良影响的，由行为人承担相应责任。</p>
+
+            <h3>八、其他事项</h3>
+            <p>（二十六）本须知自发布之日起施行，由学校校友返校活动组织部门负责解释。未尽事宜，以学校现场通知和工作人员指挥为准。</p>
+            <p>（二十七）请全体返校校友在报名系统中确认阅读并同意本须知后，方可完成报名提交。</p>
+            <p style="text-align:right; margin-top:2rem; font-weight:bold;">特此告知。</p>
+        </div>
+        <div class="modal-footer">
+            <span class="tip" id="scroll-tip">请滑动阅读至底部...</span>
+            <button class="btn-modal-close" id="btn-modal-close" onclick="closeNoticeModal()" disabled>我已阅读并知晓</button>
+        </div>
+    </div>
+</div>
+<script>
+/* ============================================================
+   2027 年情系海高校友返校报名系统 · 统一认证中心
+   对接后端：https://hailin-alumni-api.onrender.com/api/return/*
+   ============================================================ */
+const API_BASE = 'https://hailin-alumni-api.onrender.com';
+const K = { token: 'r2027_token', admin: 'r2027_admin_token', user: 'r2027_user', name: 'r2027_admin_name' };
+
+let role = 'user';
+let action = 'login';
+
+function $(id) { return document.getElementById(id); }
+
+async function api(path, opts = {}) {
+    let res;
+    try {
+        res = await fetch(API_BASE + path, {
+            ...opts,
+            headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+            cache: 'no-store'
+        });
+    } catch (e) {
+        throw new Error('无法连接服务器，请检查网络后重试');
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { }
+    if (!res.ok || !data || data.ok === false) {
+        const err = new Error((data && data.message) || ('请求失败（HTTP ' + res.status + '）'));
+        err.status = res.status;
+        throw err;
+    }
+    return data;
+}
+
+function setStatus(el, msg, type) {
+    el.textContent = msg || '';
+    el.className = 'form-status' + (msg ? ' ' + (type || 'error') : '');
+}
+
+function setRole(next) {
+    role = next;
+    document.querySelectorAll('.role-tab').forEach(t => t.classList.toggle('active', t.dataset.role === next));
+    $('action-register-tab').style.display = next === 'admin' ? 'none' : '';
+    if (next === 'admin') setAction('login');
+    $('login-user-label').innerHTML = next === 'admin' ? '管理员账号<span class="required">*</span>' : '用户名<span class="required">*</span>';
+    $('login-pwd-label').innerHTML = '密码<span class="required">*</span>';
+    $('login-username').placeholder = next === 'admin' ? '请输入管理员账号' : '请输入用户名';
+    $('login-username').autocomplete = next === 'admin' ? 'off' : 'username';
+    $('login-submit').textContent = next === 'admin' ? '进入后台' : '登 录';
+    $('login-extra').innerHTML = next === 'admin'
+        ? '管理员账号由校友会统一分配，如需开通或重置请联系系统管理员。'
+        : '还没有账号？<a href="javascript:void(0)" id="go-register">立即注册</a>　·　报名信息仅用于本次活动组织与安全管理';
+    const g = $('go-register');
+    if (g) g.onclick = () => setAction('register');
+    setStatus($('login-status'), '');
+    const remembered = localStorage.getItem(role === 'admin' ? 'r2027_admin_account' : 'r2027_account');
+    if (remembered) { $('login-username').value = remembered; $('remember-me').checked = true; }
+    else if ($('remember-me').checked) { $('login-username').value = ''; }
+}
+
+function setAction(next) {
+    action = next;
+    document.querySelectorAll('.action-tab').forEach(t => t.classList.toggle('active', t.dataset.action === next));
+    $('section-login').classList.toggle('active', next === 'login');
+    $('section-register').classList.toggle('active', next === 'register');
+    setStatus($('login-status'), '');
+    setStatus($('register-status'), '');
+}
+
+/* ---------------- 登录 ---------------- */
+async function doLogin(ev) {
+    ev.preventDefault();
+    const btn = $('login-submit');
+    const status = $('login-status');
+    const username = $('login-username').value.trim();
+    const password = $('login-password').value;
+    if (!username || !password) return setStatus(status, '请填写账号和密码');
+
+    btn.disabled = true;
+    btn.textContent = '正在验证...';
+    setStatus(status, '');
+    try {
+        if (role === 'admin') {
+            const d = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+            localStorage.setItem(K.admin, d.token);
+            localStorage.setItem(K.name, (d.user && (d.user.name || d.user.display_name)) || username);
+            setStatus(status, '登录成功，正在进入后台...', 'success');
+            location.href = 'admin.html';
+        } else {
+            const d = await api('/api/return/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+            localStorage.setItem(K.token, d.token);
+            localStorage.setItem(K.user, JSON.stringify(d.user || {}));
+            if ($('remember-me').checked) localStorage.setItem('r2027_account', username);
+            else localStorage.removeItem('r2027_account');
+            setStatus(status, '登录成功，正在进入填报页...', 'success');
+            location.href = 'user.html';
+        }
+    } catch (e) {
+        setStatus(status, e.message, 'error');
+        btn.disabled = false;
+        btn.textContent = role === 'admin' ? '进入后台' : '登 录';
+    }
+}
+
+/* ---------------- 注册 ---------------- */
+async function doRegister(ev) {
+    ev.preventDefault();
+    const btn = $('register-submit');
+    const status = $('register-status');
+    const name = $('reg-name').value.trim();
+    const gradYear = $('reg-gradYear').value;
+    const phone = $('reg-phone').value.trim();
+    const witness = $('reg-witness').value.trim();
+    const username = $('reg-username').value.trim();
+    const password = $('reg-password').value;
+    const confirm = $('reg-confirm').value;
+
+    if (!name) return setStatus(status, '请填写真实姓名');
+    if (!gradYear) return setStatus(status, '请选择毕业年份');
+    if (!/^1\d{10}$/.test(phone)) return setStatus(status, '请填写正确的 11 位手机号');
+    if (!witness) return setStatus(status, '请填写证明人姓名');
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setStatus(status, '用户名须为 3-20 位字母、数字或下划线');
+    if (password.length < 6) return setStatus(status, '密码长度不能少于 6 位');
+    if (password !== confirm) return setStatus(status, '两次输入的密码不一致');
+    if (!$('reg-agree').checked) return setStatus(status, '请先阅读并同意《活动须知》');
+
+    btn.disabled = true;
+    btn.textContent = '正在提交...';
+    setStatus(status, '');
+    try {
+        const d = await api('/api/return/register', {
+            method: 'POST',
+            body: JSON.stringify({ name, grad_year: gradYear, phone, witness, username, password, has_read_notice: true })
+        });
+        localStorage.setItem(K.token, d.token);
+        localStorage.setItem(K.user, JSON.stringify(d.user || {}));
+        localStorage.setItem('r2027_account', username);
+        setStatus(status, '注册成功，正在进入填报页...', 'success');
+        location.href = 'user.html';
+    } catch (e) {
+        setStatus(status, e.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '注册并登录';
+    }
+}
+
+/* ---------------- 须知弹窗 ---------------- */
+let noticeAgreed = false;
+function openNoticeModal() {
+    $('notice-modal').classList.add('active');
+    const box = $('notice-content');
+    box.scrollTop = 0;
+    $('btn-modal-close').disabled = true;
+    $('scroll-tip').textContent = '请滑动阅读至底部...';
+    checkScroll();
+}
+function checkScroll() {
+    const box = $('notice-content');
+    if (!box) return;
+    const bottom = box.scrollHeight - box.scrollTop - box.clientHeight;
+    if (bottom <= 24) {
+        $('btn-modal-close').disabled = false;
+        $('scroll-tip').textContent = '已阅读完毕，请点击右侧确认';
+    }
+}
+function closeNoticeModal() {
+    $('notice-modal').classList.remove('active');
+    $('reg-agree').checked = true;
+    noticeAgreed = true;
+}
+
+/* ---------------- 初始化 ---------------- */
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.role-tab').forEach(t => t.onclick = () => setRole(t.dataset.role));
+    document.querySelectorAll('.action-tab').forEach(t => t.onclick = () => setAction(t.dataset.action));
+    $('loginForm').addEventListener('submit', doLogin);
+    $('registerForm').addEventListener('submit', doRegister);
+    $('open-notice').onclick = openNoticeModal;
+    $('forgot-pwd-link').onclick = function () {
+        if (role === 'admin') {
+            alert('管理员密码由系统统一维护，请联系校友会技术负责人重置。');
+        } else {
+            alert('请联系校友会管理员重置密码：xinhaigaoren@126.com\n\n温馨提示：注册时填写的用户名与手机号将用于身份核验。');
+        }
+    };
+
+    setRole('user');
+
+    // 已登录提示
+    const t = localStorage.getItem(K.token);
+    if (t) {
+        api('/api/return/me', { headers: { Authorization: 'Bearer ' + t } }).then(d => {
+            const el = $('login-extra');
+            el.innerHTML = '当前已登录：<b>' + (d.user.name || d.user.username) + '</b>　' +
+                '<a href="user.html">继续填报</a>　·　<a href="javascript:void(0)" id="switch-acc">切换账号</a>';
+            $('switch-acc').onclick = function () {
+                localStorage.removeItem(K.token);
+                localStorage.removeItem(K.user);
+                setRole('user');
+            };
+        }).catch(() => {
+            if (t) api; // 无效 token 静默处理
+        });
+    }
+
+    // 直接带参数进入注册
+    if (location.hash === '#register') setAction('register');
+});
+</script>
+</body>
+</html>

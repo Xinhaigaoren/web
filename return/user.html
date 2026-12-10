@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>报名填报｜2027年情系海高校友返校报名系统 · 海林市高级中学</title>
+<meta name="description" content="海林市高级中学2027年情系海高校友返校报名填报页：填写返校报备信息、选择高一高二高三宣讲志愿班级，实时查看各班级报名进度与审核状态。">
+<meta name="keywords" content="海高校友返校报名,返校报备,宣讲志愿,高一高二高三班级,海林市高级中学,2027返校">
+<meta name="author" content="海林市高级中学校友会">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://xinhaigaoren.github.io/web/return/user.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2027年情系海高校友返校报名系统">
+<meta property="og:title" content="报名填报｜2027年情系海高校友返校报名系统 · 海林市高级中学">
+<meta property="og:description" content="海林市高级中学2027年情系海高校友返校报名填报页：填写返校报备信息、选择高一高二高三宣讲志愿班级，实时查看各班级报名进度与审核状态。">
+<meta property="og:url" content="https://xinhaigaoren.github.io/web/return/user.html">
+<meta property="og:image" content="https://xinhaigaoren.github.io/web/assets/haigao-logo.jpg">
+<meta name="theme-color" content="#94070A">
+<link rel="icon" href="../assets/haigao-logo.jpg">
+<link rel="apple-touch-icon" href="../assets/haigao-logo.jpg">
+<link rel="preconnect" href="https://hailin-alumni-api.onrender.com" crossorigin>
+<link rel="dns-prefetch" href="https://hailin-alumni-api.onrender.com">
+<style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 1vw; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
+        background-color: #f4f4f4;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ==========================================
+       顶部导航栏
+       ========================================== */
+    .topbar {
+        width: 100%; height: 5.5rem;
+        background-color: #94070A;
+        display: flex; align-items: center;
+        padding: 0 2rem; gap: 0.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        flex-shrink: 0;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; }
+    .topbar-left img {
+        height: 3rem; width: 3rem;
+        border-radius: 50%; object-fit: contain;
+        background-color: rgba(255,255,255,0.08);
+    }
+    .topbar-left .logo-text { display: flex; flex-direction: column; color: #fff; }
+    .topbar-left .logo-text .zh { font-size: 1rem; line-height: 1.3; }
+    .topbar-left .logo-text .en { font-size: 0.7rem; opacity: 0.85; line-height: 1.3; }
+    .topbar-left .system-name-big {
+        font-size: 1.5rem; color: #fff;
+        font-weight: bold; letter-spacing: 0.05rem;
+        margin-left: 1rem;
+    }
+    .topbar-spacer { flex: 1; }
+    .topbar-menu {
+        display: flex; align-items: center; gap: 1.5rem;
+        font-size: 1rem; color: #fff; white-space: nowrap;
+    }
+    .topbar-menu a {
+        color: #fff; text-decoration: none;
+        position: relative; padding-bottom: 0.5rem;
+        border-bottom: 3px solid transparent;
+        opacity: 0.85; transition: all 0.3s; cursor: pointer;
+    }
+    .topbar-menu a:hover, .topbar-menu a.active { 
+        border-bottom-color: #fff; opacity: 1; 
+    }
+
+    /* ==========================================
+       全局布局
+       ========================================== */
+    .main-layout {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+        background-color: #f4f4f4;
+    }
+
+    /* 面板基础样式 */
+    .panel {
+        width: 50%;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 2rem;
+    }
+    .left-panel { border-right: 1px solid #ddd; background-color: #f4f4f4; }
+    .right-panel { background-color: #f8f9fb; }
+
+    /* 视图隐藏控制 */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* 标题 */
+    .page-title {
+        font-size: 1.5rem; font-weight: bold; color: #333;
+        margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.6rem;
+    }
+    .page-title::before {
+        content: ""; display: inline-block; width: 0.3rem; height: 1.4rem;
+        background-color: #94070A; border-radius: 0.15rem;
+    }
+    .page-subtitle { font-size: 0.85rem; color: #999; margin-bottom: 1.5rem; }
+
+    /* ==========================================
+       功能 1：信息填写区
+       ========================================== */
+    .alert-box {
+        background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+        padding: 1rem; border-radius: 0.4rem; margin-bottom: 1.5rem;
+        font-size: 0.95rem; font-weight: bold; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .alert-box span { font-size: 1.2rem; }
+
+    /* 基础信息卡（统一） */
+    .basic-info-card {
+        background: #fff; padding: 1.5rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 2rem;
+        border: 1px solid #e8e8e8;
+    }
+    .basic-info-card h3 { font-size: 1.2rem; font-weight: bold; color: #333; margin-bottom: 1rem; border-bottom: 2px solid #f0f0f0; padding-bottom: 0.5rem; }
+    
+    .basic-info-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    /* 学年志愿卡 */
+    .year-card {
+        background: #ffffff; border: 1px solid #e8e8e8; border-radius: 0.6rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04); padding: 1.5rem; margin-bottom: 1.5rem;
+    }
+    .year-header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 1rem; padding-bottom: 0.8rem; border-bottom: 2px solid #f0f0f0;
+    }
+    .year-badge { font-size: 1.2rem; font-weight: bold; color: #94070A; }
+    
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .form-grid.volunteer-grid { grid-template-columns: repeat(3, 1fr); }
+    .form-group { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.5rem; }
+    .form-group label { font-size: 0.85rem; color: #555; font-weight: 600; }
+    .form-group label .required { color: #94070A; }
+    .form-group input, .form-group select {
+        padding: 0.5rem 0.8rem; font-size: 0.9rem; border: 1px solid #d0d0d0;
+        border-radius: 0.3rem; background-color: #fff; width: 100%; outline: none; transition: border 0.3s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #94070A; }
+    
+    .radio-group { display: flex; align-items: center; gap: 1.5rem; margin-top: 0.3rem; }
+    .radio-item { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; cursor: pointer; }
+    .radio-item input[type="radio"] { accent-color: #94070A; width: 1rem; height: 1rem; }
+
+    .btn-register {
+        margin-top: 1rem; padding: 0.7rem; width: 100%;
+        font-size: 1rem; font-weight: bold; color: #fff; background: #94070A;
+        border: none; border-radius: 0.3rem; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-register:hover { background: #7a0608; }
+    .btn-register:disabled { background: #ccc; cursor: not-allowed; }
+    .feedback-msg { font-size: 0.85rem; text-align: center; margin-top: 0.5rem; color: #2e7d32; font-weight: bold; }
+
+    /* ==========================================
+       功能 2：我的报名
+       ========================================== */
+    .my-registration-card {
+        background: #fff; padding: 2rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #e2e8f0;
+    }
+    .info-item { display: flex; border-bottom: 1px solid #f1f5f9; padding: 1rem 0; }
+    .info-label { width: 10rem; color: #64748b; font-weight: 600; font-size: 0.95rem; }
+    .info-value { flex: 1; color: #1e293b; font-size: 0.95rem; }
+    .edit-actions { margin-top: 2rem; display: flex; align-items: center; gap: 1rem; }
+    .btn-edit { background: #0ea5e9; color: #fff; border: none; padding: 0.6rem 1.5rem; border-radius: 0.3rem; cursor: pointer; font-weight: bold; }
+    .btn-edit:hover { background: #0284c7; }
+    .btn-edit:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .edit-hint { font-size: 0.9rem; color: #b91c1c; font-weight: bold; }
+
+    /* ==========================================
+       右侧看板及信息展示样式
+       ========================================== */
+    .dashboard-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 1.5rem;
+    }
+    .dashboard-title { font-size: 1.5rem; font-weight: bold; color: #1e293b; }
+    
+    /* 整体进度 */
+    .overall-progress-box {
+        background: #fff; padding: 1.5rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 2rem;
+        border: 1px solid #e2e8f0;
+    }
+    .overall-progress-header {
+        display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1rem;
+    }
+    .overall-progress-header h3 { font-size: 1.1rem; color: #334155; }
+    .overall-stats { font-size: 0.9rem; color: #64748b; }
+    .overall-stats span { font-size: 1.4rem; font-weight: bold; color: #94070A; margin: 0 0.2rem; }
+    .progress-bar-bg { width: 100%; height: 1rem; background: #e2e8f0; border-radius: 1rem; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #94070A, #e53935); border-radius: 1rem; transition: width 0.5s ease; }
+
+    /* 班级进度（去掉滚动，直接铺开） */
+    .class-progress-container {
+        background: #fff; padding: 1.5rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 2rem;
+        border: 1px solid #e2e8f0;
+    }
+    .class-progress-container h3 { font-size: 1.1rem; color: #334155; margin-bottom: 1rem; }
+    .year-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .year-tab {
+        padding: 0.4rem 1rem; background: #f1f5f9; border-radius: 0.3rem;
+        font-size: 0.85rem; cursor: pointer; transition: all 0.2s; color: #475569;
+        user-select: none;
+    }
+    .year-tab.active { background: #94070A; color: #fff; font-weight: bold; }
+    
+    .class-list {
+        display: grid; 
+        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); /* 自动填充铺开 */
+        gap: 0.6rem;
+        padding-right: 0; /* 移除之前预留的滚动条空间 */
+    }
+    .class-item {
+        display: flex; flex-direction: column; gap: 0.3rem;
+        background: #f8fafc; padding: 0.5rem 0.6rem; border-radius: 0.4rem;
+    }
+    .class-item-header { display: flex; justify-content: space-between; font-size: 0.8rem; }
+    .class-item-header .c-name { font-weight: bold; color: #1e293b; }
+    .class-item-header .c-status { color: #64748b; }
+    .mini-bar-bg { width: 100%; height: 0.4rem; background: #e2e8f0; border-radius: 1rem; overflow: hidden; }
+    .mini-bar-fill { height: 100%; background: #2e7d32; border-radius: 1rem; transition: width 0.5s; }
+
+    /* 最新信息流 */
+    .applicant-stream {
+        background: #fff; padding: 1.5rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #e2e8f0;
+    }
+    .applicant-stream h3 { font-size: 1.1rem; color: #334155; margin-bottom: 1rem; }
+    .stream-list { display: flex; flex-direction: column; gap: 0.8rem; max-height: 20rem; overflow-y: auto; padding-right: 0.5rem; }
+    .applicant-card {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 1rem; border: 1px solid #f1f5f9; background: #fcfcfd; border-radius: 0.4rem;
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    .applicant-info h4 { font-size: 0.95rem; color: #1e293b; margin-bottom: 0.3rem; }
+    .applicant-info p { font-size: 0.8rem; color: #64748b; }
+    .applicant-info .volunteers { color: #94070A; font-weight: bold; margin-top: 0.2rem; }
+    .applicant-meta { text-align: right; font-size: 0.8rem; color: #94a3b8; }
+
+    /* 宣讲班级具体信息面板 */
+    .class-info-card {
+        background: #fff; padding: 1.5rem; border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; margin-bottom: 1rem;
+    }
+    .class-info-header { font-size: 1.2rem; font-weight: bold; color: #94070A; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px dashed #eee; }
+    .class-detail-row { display: flex; margin-bottom: 0.8rem; font-size: 0.9rem; color: #333; }
+    .class-detail-row .label { width: 8rem; color: #64748b; font-weight: bold; }
+    .class-detail-row .val { flex: 1; }
+
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* 响应式 */
+    @media (max-width: 1024px) {
+        .main-layout { flex-direction: column; overflow: auto; }
+        .panel { width: 100%; overflow: visible; }
+        .basic-info-grid { grid-template-columns: repeat(2, 1fr); }
+        .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+/* ===== 2027 返校系统 · 校友填报端补充样式 ===== */
+    .topbar-menu { align-items: center; }
+    .user-chip {
+        display: flex; align-items: center; gap: 0.6rem;
+        margin-left: 1rem; padding-left: 1rem;
+        border-left: 1px solid rgba(255,255,255,0.35);
+        font-size: 0.85rem; white-space: nowrap;
+    }
+    .uc-name { font-weight: bold; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; }
+    .uc-remain { opacity: 0.9; }
+    .uc-logout {
+        background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.5);
+        border-radius: 0.3rem; padding: 0.25rem 0.7rem; font-size: 0.8rem; cursor: pointer;
+        font-family: inherit;
+    }
+    .uc-logout:hover { background: rgba(255,255,255,0.28); }
+
+    .remain-tip {
+        font-size: 0.85rem; border-radius: 0.4rem; padding: 0.7rem 1rem; margin-bottom: 1.2rem;
+        display: none; line-height: 1.5;
+    }
+    .remain-tip.ok { display: block; background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; }
+    .remain-tip.none { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+
+    .global-msg {
+        position: fixed; top: 6.5rem; left: 50%; transform: translateX(-50%);
+        background: #b91c1c; color: #fff; padding: 0.7rem 1.4rem; border-radius: 0.4rem;
+        font-size: 0.9rem; z-index: 1200; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    .global-msg.show { display: block; }
+
+    .signup-block { border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.2rem 1.5rem; background: #fff; }
+    .signup-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.8rem; border-bottom: 2px solid #f4f4f4; margin-bottom: 0.4rem; }
+    .signup-year { font-size: 1.05rem; font-weight: bold; color: #94070A; }
+    .status-badge { font-size: 0.78rem; font-weight: bold; padding: 0.22rem 0.7rem; border-radius: 0.3rem; }
+    .status-badge.ok { background: #dcfce7; color: #15803d; }
+    .status-badge.wait { background: #fef3c7; color: #b45309; }
+    .status-badge.bad { background: #fee2e2; color: #b91c1c; }
+    .signup-block .info-item { padding: 0.65rem 0; }
+    .btn-edit:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+    /* 单栏视图：按当前页面只显示一个面板 */
+    .main-layout[data-view="my"] .right-panel,
+    .main-layout[data-view="dashboard"] .left-panel,
+    .main-layout[data-view="class-info"] .left-panel { display: none; }
+    .main-layout[data-view="my"] .left-panel,
+    .main-layout[data-view="dashboard"] .right-panel,
+    .main-layout[data-view="class-info"] .right-panel { flex: 1 1 100%; max-width: 100%; }
+
+    @media (max-width: 1200px) {
+        .user-chip { margin-left: 0.5rem; padding-left: 0.6rem; }
+        .uc-name { max-width: 5rem; }
+    }
+</style>
+</head>
+<body>
+<body>
+<div class="global-msg" id="global-msg"></div>
+
+<!-- 顶部导航栏 -->
+<header class="topbar">
+    <div class="topbar-left">
+        <img src="../assets/haigao-logo.jpg" alt="Logo">
+        <div class="logo-text">
+            <span class="zh">海林市高级中学</span>
+            <span class="en">HAILIN SENIOR HIGH SCHOOL</span>
+        </div>
+        <span class="system-name-big">2027年情系海高校友返校报名系统</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <nav class="topbar-menu">
+        <a id="nav-fill" class="active" onclick="switchNav('fill')">校友返校报备信息填写</a>
+        <a id="nav-my" onclick="switchNav('my')">我的报名</a>
+        <a id="nav-dashboard" onclick="switchNav('dashboard')">实时报名数据看板</a>
+        <a id="nav-class-info" onclick="switchNav('class-info')">宣讲班级具体信息</a>
+    </nav>
+</header>
+
+<!-- 主体布局 -->
+<div class="main-layout">
+
+    <!-- ================= 左侧面板 ================= -->
+    <div class="panel left-panel">
+        <!-- 视图 1：信息填写区 -->
+        <div id="view-fill" class="view-section active">
+            <h2 class="page-title">校友返校报备信息填写</h2>
+            <p class="page-subtitle">请按要求填写个人报名信息及志愿班级（所有项均为必填项）。</p>
+            
+            <div class="remain-tip" id="remain-tip"></div>
+            <div class="alert-box"
+                <span>⚠️</span> 重要提示：每个人仅有 3 次提交/修改报名信息的机会，请谨慎填写！
+            </div>
+
+            <!-- 统一的基础信息 -->
+            <div class="basic-info-card">
+                <h3>个人基础信息</h3>
+                <div class="basic-info-grid">
+                    <div class="form-group"><label>姓名<span class="required">*</span></label><input type="text" id="basic-name" placeholder="请输入真实姓名"></div>
+                    <div class="form-group"><label>电话号<span class="required">*</span></label><input type="tel" id="basic-phone" placeholder="请输入手机号"></div>
+                    <div class="form-group"><label>高校/单位<span class="required">*</span></label><input type="text" id="basic-school" placeholder="请输入所在高校或单位"></div>
+                    <div class="form-group"><label>您的毕业年份<span class="required">*</span></label><input type="text" id="basic-gradYear" placeholder="如：2024届"></div>
+                </div>
+                
+                <div class="form-grid" style="margin-top: 0.5rem;">
+                    <div class="form-group">
+                        <label>是否服从调剂<span class="required">*</span></label>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="basic-adjust" value="是" checked> 是</label>
+                            <label class="radio-item"><input type="radio" name="basic-adjust" value="否"> 否</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>您是否需要出具学校盖章的活动证明<span class="required">*</span></label>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="basic-certificate" value="是" checked> 是</label>
+                            <label class="radio-item"><input type="radio" name="basic-certificate" value="否"> 否</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 高一志愿 -->
+            <div class="year-card">
+                <div class="year-header"><span class="year-badge">高一学年志愿</span></div>
+                <div class="form-grid volunteer-grid">
+                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaoyi"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaoyi"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaoyi"><option value="">请选择</option></select></div>
+                </div>
+                <button class="btn-register" onclick="submitForm('高一')">提交高一志愿报名</button>
+                <div class="feedback-msg" id="msg-gaoyi"></div>
+            </div>
+
+            <!-- 高二志愿 -->
+            <div class="year-card">
+                <div class="year-header"><span class="year-badge">高二学年志愿</span></div>
+                <div class="form-grid volunteer-grid">
+                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaoer"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaoer"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaoer"><option value="">请选择</option></select></div>
+                </div>
+                <button class="btn-register" onclick="submitForm('高二')">提交高二志愿报名</button>
+                <div class="feedback-msg" id="msg-gaoer"></div>
+            </div>
+
+            <!-- 高三志愿 -->
+            <div class="year-card">
+                <div class="year-header"><span class="year-badge">高三学年志愿</span></div>
+                <div class="form-grid volunteer-grid">
+                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaosan"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaosan"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaosan"><option value="">请选择</option></select></div>
+                </div>
+                <button class="btn-register" onclick="submitForm('高三')">提交高三志愿报名</button>
+                <div class="feedback-msg" id="msg-gaosan"></div>
+            </div>
+        </div>
+
+        <!-- 视图 2：我的报名展示区 -->
+        <div id="view-my" class="view-section">
+            <h2 class="page-title">我的报名信息</h2>
+            <p class="page-subtitle">您可以在这里查看已提交的信息。</p>
+            <div class="my-registration-card" id="my-info-card"></div>
+        </div>
+    </div>
+
+    <!-- ================= 右侧面板 ================= -->
+    <div class="panel right-panel">
+        <!-- 视图 3：实时报名数据看板 -->
+        <div id="view-dashboard" class="view-section active">
+            <div class="dashboard-header">
+                <h2 class="dashboard-title">实时报名数据看板</h2>
+                <span style="font-size: 0.8rem; color: #ef4444; font-weight: bold; display: flex; align-items: center; gap: 4px;">
+                    <span style="display: inline-block; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: blink 1s infinite;"></span> LIVE
+                </span>
+            </div>
+
+            <!-- 整体进度 -->
+            <div class="overall-progress-box">
+                <div class="overall-progress-header">
+                    <h3>总报名进度</h3>
+                    <div class="overall-stats">已报名 <span id="total-count">0</span> 人</div>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="overall-bar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- 各班级进度 -->
+            <div class="class-progress-container">
+                <h3>各班级报名动态进度</h3>
+                <div class="year-tabs">
+                    <div class="year-tab active" data-year="高一" onclick="filterClassProgress('高一', this)">高一学年 (20个班)</div>
+                    <div class="year-tab" data-year="高二" onclick="filterClassProgress('高二', this)">高二学年 (20个班)</div>
+                    <div class="year-tab" data-year="高三" onclick="filterClassProgress('高三', this)">高三学年 (17个班)</div>
+                </div>
+                <div class="class-list" id="class-progress-list"></div>
+            </div>
+
+            <!-- 最新信息流 -->
+            <div class="applicant-stream">
+                <h3>最新报名信息</h3>
+                <div class="stream-list" id="applicant-stream-list">
+                    <div style="text-align: center; color: #94a3b8; padding: 2rem 0; font-size: 0.9rem;">暂无数据，请提交报名体验实时动态</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 视图 4：宣讲班级具体信息 -->
+        <div id="view-class-info" class="view-section">
+            <h2 class="page-title">宣讲班级具体信息</h2>
+            <p class="page-subtitle">选择学年查看对应班级的班主任及详细信息。</p>
+            
+            <div class="year-tabs" style="margin-bottom: 1.5rem;">
+                <div class="year-tab active" data-year="高一" onclick="renderClassDetails('高一', this)">高一学年</div>
+                <div class="year-tab" data-year="高二" onclick="renderClassDetails('高二', this)">高二学年</div>
+                <div class="year-tab" data-year="高三" onclick="renderClassDetails('高三', this)">高三学年</div>
+            </div>
+
+            <div id="class-details-container"></div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+</style>
+
+
+<script>
+const classDatabase = {
+        '高一': [
+            { name: '高一1班', type: '物化生尖子班', teacher: '赵京南' },
+            { name: '高一2班', type: '物化生实验班', teacher: '姜淑静' },
+            { name: '高一3班', type: '物化生实验班', teacher: '丛淼' },
+            { name: '高一4班', type: '物化生平行班', teacher: '周萍萍' },
+            { name: '高一5班', type: '物化生平行班', teacher: '赵宇航' },
+            { name: '高一6班', type: '物化生平行班', teacher: '孙亦生' },
+            { name: '高一7班', type: '物化生平行班', teacher: '吴红雨' },
+            { name: '高一8班', type: '物化生平行班', teacher: '梅雪峰' },
+            { name: '高一9班', type: '物化生平行班', teacher: '程欣' },
+            { name: '高一10班', type: '物化生平行班', teacher: '林海鸥' },
+            { name: '高一11班', type: '物化生平行班', teacher: '孔丹' },
+            { name: '高一12班', type: '物化生平行班', teacher: '孙超颖' },
+            { name: '高一13班', type: '物化地实验班', teacher: '秦银花' },
+            { name: '高一14班', type: '物化地平行班', teacher: '于惟任' },
+            { name: '高一15班', type: '物化政实验班', teacher: '陈婷婷' },
+            { name: '高一16班', type: '物化政平行班', teacher: '陈家兴' },
+            { name: '高一17班', type: '物化政平行班', teacher: '胡立志' },
+            { name: '高一18班', type: '历政地实验班', teacher: '李鲁英' },
+            { name: '高一19班', type: '历政地平行班', teacher: '蔡雪' },
+            { name: '高一20班', type: '历政地平行班', teacher: '杨文凤' }
+        ],
+        '高二': [
+            { name: '高二1班', type: '物化生清北班', teacher: '王乐' },
+            { name: '高二2班', type: '物化生卓越班', teacher: '邓金全' },
+            { name: '高二3班', type: '物化生卓越班', teacher: '王丽' },
+            { name: '高二4班', type: '物化生志远班', teacher: '王志伟' },
+            { name: '高二5班', type: '物化生志远班', teacher: '张庆杰' },
+            { name: '高二6班', type: '物化生志远班', teacher: '高远' },
+            { name: '高二7班', type: '物化生志远班', teacher: '赵殿堃' },
+            { name: '高二8班', type: '物化生志远班', teacher: '范倩' },
+            { name: '高二9班', type: '物化生志远班', teacher: '张扬' },
+            { name: '高二10班', type: '物化生志远班', teacher: '连海龙' },
+            { name: '高二11班', type: '物化生志远班', teacher: '朱晶' },
+            { name: '高二12班', type: '物化生志远班', teacher: '崔东梅' },
+            { name: '高二13班', type: '物化生志远班', teacher: '韩丽娟' },
+            { name: '高二14班', type: '物化生志远班', teacher: '任霜' },
+            { name: '高二15班', type: '物化地超越班', teacher: '王景军' },
+            { name: '高二16班', type: '物化地笃行班', teacher: '宋宇' },
+            { name: '高二17班', type: '物化地笃行班', teacher: '吴爽' },
+            { name: '高二18班', type: '物化政知行班', teacher: '张淑芳' },
+            { name: '高二19班', type: '历政地弘文班', teacher: '张红' },
+            { name: '高二20班', type: '历政地励学班', teacher: '李海亮' }
+        ],
+        '高三': [
+            { name: '高三1班', type: '实验班', teacher: '李兰英' },
+            { name: '高三2班', type: '实验班', teacher: '张庆斌' },
+            { name: '高三3班', type: '实验班', teacher: '王立丽' },
+            { name: '高三4班', type: '平行班', teacher: '李雪山' },
+            { name: '高三5班', type: '平行班', teacher: '陈贵秋' },
+            { name: '高三6班', type: '平行班', teacher: '宋喜翠' },
+            { name: '高三7班', type: '平行班', teacher: '陈鑫' },
+            { name: '高三8班', type: '平行班', teacher: '史鸿宇' },
+            { name: '高三9班', type: '平行班', teacher: '靳博然' },
+            { name: '高三10班', type: '平行班', teacher: '陈喜萍' },
+            { name: '高三11班', type: '平行班', teacher: '李洋' },
+            { name: '高三12班', type: '平行班', teacher: '刘欣' },
+            { name: '高三13班', type: '实验班', teacher: '崔丽萍' },
+            { name: '高三14班', type: '平行班', teacher: '景丹丹' },
+            { name: '高三15班', type: '平行班', teacher: '董丽玲' },
+            { name: '高三16班', type: '平行班', teacher: '车兵' },
+            { name: '高三17班', type: '实验班', teacher: '孙洪伟' }
+        ]
+    };
+
+    // 运行时班级数据（叠加报名人数状态）
+/* ============================================================
+   2027 年情系海高校友返校报名系统 · 校友填报端
+   数据来源：https://hailin-alumni-api.onrender.com/api/return/*
+   ============================================================ */
+const API_BASE = 'https://hailin-alumni-api.onrender.com';
+const TOKEN_KEY = 'r2027_token';
+const MAX_SUBMIT_COUNT = 3;
+const targetApplicants = 1500;
+const YEAR_PREFIX = { '高一': 'gaoyi', '高二': 'gaoer', '高三': 'gaosan' };
+const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '未通过' };
+
+let classesData = {
+    '高一': classDatabase['高一'].map(c => ({ ...c, count: 0, capacity: 5 })),
+    '高二': classDatabase['高二'].map(c => ({ ...c, count: 0, capacity: 5 })),
+    '高三': classDatabase['高三'].map(c => ({ ...c, count: 0, capacity: 5 }))
+};
+let currentYearFilter = '高一';
+let me = { user: { name: '', username: '', submit_count: 0, remaining: 3 }, signups: [] };
+let stats = { total: 0, approved: 0, pending: 0, people: 0, class_counts: {}, recent: [] };
+let editingYear = null;
+let loading = false;
+
+function $(id) { return document.getElementById(id); }
+function token() { return localStorage.getItem(TOKEN_KEY); }
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function remaining() {
+    const n = Number(me.user && me.user.remaining);
+    return Number.isFinite(n) ? Math.max(0, n) : Math.max(0, MAX_SUBMIT_COUNT - Number((me.user && me.user.submit_count) || 0));
+}
+
+async function api(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    let res;
+    try {
+        res = await fetch(API_BASE + path, { ...opts, headers, cache: 'no-store' });
+    } catch (e) {
+        throw new Error('网络连接失败，请检查网络后重试');
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { }
+    if (res.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        location.replace('login.html');
+        throw new Error('登录状态已失效，请重新登录');
+    }
+    if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.message) || ('请求失败（HTTP ' + res.status + '）'));
+    }
+    return data;
+}
+
+function logout() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem('r2027_user');
+    location.replace('login.html');
+}
+
+/* ---------------- 视图切换 ---------------- */
+function switchNav(view) {
+    const map = { 'fill': 'view-fill', 'my': 'view-my', 'dashboard': 'view-dashboard', 'class-info': 'view-class-info' };
+    Object.keys(map).forEach(k => {
+        const sec = $(map[k]);
+        if (sec) sec.classList.toggle('active', k === view);
+        const nav = $('nav-' + k);
+        if (nav) nav.classList.toggle('active', k === view);
+    });
+    const layout = document.querySelector('.main-layout');
+    if (layout) layout.setAttribute('data-view', view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 初始化 ---------------- */
+function initSelects() {
+    Object.keys(YEAR_PREFIX).forEach(yearKey => {
+        const prefix = YEAR_PREFIX[yearKey];
+        ['vol1', 'vol2', 'vol3'].forEach(v => {
+            const sel = $(v + '-' + prefix);
+            if (!sel) return;
+            sel.innerHTML = '<option value="">请选择</option>' +
+                classesData[yearKey].map(c => `<option value="${esc(c.name)}">${esc(c.name)}（${esc(c.type || '')}）</option>`).join('');
+        });
+    });
+}
+
+function buildUserChip() {
+    const nav = document.querySelector('.topbar-menu');
+    if (!nav) return;
+    const chip = document.createElement('div');
+    chip.className = 'user-chip';
+    chip.innerHTML = `
+        <span class="uc-name" id="uc-name">${esc(me.user.name || me.user.username || '校友')}</span>
+        <span class="uc-remain" id="uc-remain">剩余 3 次</span>
+        <button type="button" class="uc-logout" onclick="logout()">退出</button>`;
+    nav.appendChild(chip);
+}
+
+function updateRemainTip() {
+    const tip = $('remain-tip');
+    if (!tip) return;
+    const left = remaining();
+    tip.className = 'remain-tip ' + (left > 0 ? 'ok' : 'none');
+    tip.textContent = left > 0
+        ? `您还有 ${left} 次提交/修改机会（每个学年各算一次，共 ${MAX_SUBMIT_COUNT} 次），修改后需重新审核。`
+        : `您的 ${MAX_SUBMIT_COUNT} 次提交/修改机会已用尽，如需更正请联系校友会管理员。`;
+}
+
+/* ---------------- 数据加载 ---------------- */
+async function refresh(silent) {
+    if (loading) return;
+    loading = true;
+    try {
+        const [meData, statsData] = await Promise.all([
+            api('/api/return/me'),
+            api('/api/return/stats')
+        ]);
+        me = meData;
+        stats = statsData;
+        renderUser();
+        renderMyRegistration();
+        updateClassCounts();
+        renderClassProgress(currentYearFilter);
+        renderClassDetails(document.querySelector('#view-class-info .year-tab.active')?.dataset.year || '高一');
+        updateOverallProgress();
+        renderStream();
+        updateRemainTip();
+    } catch (e) {
+        if (!silent) {
+            const el = $('global-msg');
+            if (el) { el.textContent = e.message; el.className = 'global-msg show'; setTimeout(() => el.className = 'global-msg', 5000); }
+        }
+    } finally {
+        loading = false;
+    }
+}
+
+async function refreshStatsOnly() {
+    try {
+        stats = await api('/api/return/stats');
+        updateClassCounts();
+        renderClassProgress(currentYearFilter);
+        updateOverallProgress();
+        renderStream();
+    } catch (e) { /* 静默 */ }
+}
+
+function renderUser() {
+    const n = $('uc-name'); if (n) n.textContent = (me.user && (me.user.name || me.user.username)) || '校友';
+    const r = $('uc-remain'); if (r) r.textContent = '剩余 ' + remaining() + ' 次';
+    document.querySelectorAll('.btn-register').forEach(b => {
+        b.disabled = remaining() <= 0 && !editingYear;
+    });
+}
+
+/* ---------------- 提交报名 ---------------- */
+async function submitForm(yearKey) {
+    const prefix = YEAR_PREFIX[yearKey];
+    const msg = $('msg-' + prefix);
+    const setMsg = (txt, color) => { if (msg) { msg.textContent = txt; msg.style.color = color || '#2e7d32'; } };
+    if (msg) msg.textContent = '';
+
+    const name = $('basic-name').value.trim();
+    const phone = $('basic-phone').value.trim();
+    const school = $('basic-school').value.trim();
+    const gradYear = $('basic-gradYear').value.trim();
+    const vol1 = $('vol1-' + prefix).value;
+    const vol2 = $('vol2-' + prefix).value;
+    const vol3 = $('vol3-' + prefix).value;
+    const adjust = document.querySelector('input[name="basic-adjust"]:checked')?.value || '是';
+    const certificate = document.querySelector('input[name="basic-certificate"]:checked')?.value || '是';
+
+    if (!name) { setMsg('请填写姓名', '#b91c1c'); $('basic-name').focus(); return; }
+    if (!/^1\d{10}$/.test(phone)) { setMsg('请填写正确的 11 位手机号', '#b91c1c'); $('basic-phone').focus(); return; }
+    if (!school) { setMsg('请填写高校/单位', '#b91c1c'); $('basic-school').focus(); return; }
+    if (!gradYear) { setMsg('请填写毕业年份，如“2024届”', '#b91c1c'); $('basic-gradYear').focus(); return; }
+    if (!vol1 || !vol2 || !vol3) { setMsg('请完整选择三个志愿班级', '#b91c1c'); return; }
+    if (vol1 === vol2 || vol1 === vol3 || vol2 === vol3) { setMsg('三个志愿不能重复', '#b91c1c'); return; }
+    if (remaining() <= 0 && !editingYear) { setMsg(`您的 ${MAX_SUBMIT_COUNT} 次提交/修改机会已用尽`, '#b91c1c'); return; }
+
+    const btn = document.querySelector(`#view-fill button[onclick="submitForm('${yearKey}')"]`);
+    if (btn) { btn.disabled = true; btn.textContent = '正在提交...'; }
+    try {
+        const d = await api('/api/return/signup', {
+            method: 'POST',
+            body: JSON.stringify({
+                year_key: yearKey, name, phone, school, grad_year: gradYear,
+                adjust, certificate, vol1, vol2, vol3
+            })
+        });
+        me.user = { ...me.user, submit_count: d.user ? d.user.submit_count : me.user.submit_count, remaining: d.user ? d.user.remaining : remaining() };
+        editingYear = null;
+        $('is-edit-mode') && ($('is-edit-mode').value = 'false');
+        setMsg(`提交成功！本学期报名已提交至审核，剩余 ${remaining()} 次机会。`);
+        await refresh(true);
+    } catch (e) {
+        setMsg(e.message, '#b91c1c');
+    } finally {
+        if (btn) { btn.disabled = remaining() <= 0 && !editingYear; btn.textContent = `提交${yearKey}志愿报名`; }
+    }
+}
+
+/* ---------------- 我的报名 ---------------- */
+function renderMyRegistration() {
+    const card = $('my-info-card');
+    if (!card) return;
+    const list = (me.signups || []);
+    if (!list.length) {
+        card.innerHTML = `
+            <div style="text-align:center; padding:3rem 0; color:#64748b;">
+                <p style="font-size:1.1rem; margin-bottom:1rem;">您还没有提交过报名信息</p>
+                <button onclick="switchNav('fill')" class="btn-edit" style="background:#94070A;">去填写报名</button>
+            </div>`;
+        return;
+    }
+    card.innerHTML = list.map(s => {
+        const tagClass = s.status === 'approved' ? 'ok' : (s.status === 'rejected' ? 'bad' : 'wait');
+        return `
+        <div class="signup-block">
+            <div class="signup-head">
+                <span class="signup-year">${esc(s.year_key)}学年报名</span>
+                <span class="status-badge ${tagClass}">${STATUS_TEXT[s.status] || s.status}</span>
+            </div>
+            <div class="info-item"><div class="info-label">姓名</div><div class="info-value">${esc(s.name)}</div></div>
+            <div class="info-item"><div class="info-label">电话号</div><div class="info-value">${esc(s.phone)}</div></div>
+            <div class="info-item"><div class="info-label">高校/单位</div><div class="info-value">${esc(s.school)}</div></div>
+            <div class="info-item"><div class="info-label">毕业年份</div><div class="info-value">${esc(s.grad_year)}</div></div>
+            <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${esc(s.vol1)} / ${esc(s.vol2)} / ${esc(s.vol3)}</div></div>
+            <div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>
+            <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
+            <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc((s.updated_at || s.created_at || '').replace('T', ' ').slice(0, 16))}</div></div>
+            ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
+            <div class="edit-actions">
+                <button class="btn-edit" onclick="enterEditMode('${esc(s.year_key)}')" ${remaining() <= 0 ? 'disabled' : ''}>
+                    ${remaining() <= 0 ? '提交/修改机会已用尽' : '修改这条报名'}
+                </button>
+                <span class="edit-hint">提示：共 ${MAX_SUBMIT_COUNT} 次提交/修改机会，当前剩余 ${remaining()} 次。</span>
+            </div>
+        </div>`;
+    }).join('<div style="height:1.2rem;"></div>');
+}
+
+function enterEditMode(yearKey) {
+    if (remaining() <= 0) return;
+    const s = (me.signups || []).find(x => x.year_key === yearKey);
+    if (!s) return;
+    editingYear = yearKey;
+    switchNav('fill');
+    const prefix = YEAR_PREFIX[yearKey];
+    $('basic-name').value = s.name || '';
+    $('basic-phone').value = s.phone || '';
+    $('basic-school').value = s.school || '';
+    $('basic-gradYear').value = s.grad_year || '';
+    document.querySelectorAll('input[name="basic-adjust"]').forEach(r => { if (r.value === s.adjust) r.checked = true; });
+    document.querySelectorAll('input[name="basic-certificate"]').forEach(r => { if (r.value === s.certificate) r.checked = true; });
+    $('vol1-' + prefix).value = s.vol1 || '';
+    $('vol2-' + prefix).value = s.vol2 || '';
+    $('vol3-' + prefix).value = s.vol3 || '';
+    const tip = $('msg-' + prefix);
+    if (tip) { tip.textContent = `正在修改「${yearKey}学年」报名，提交后将重新进入审核队列。`; tip.style.color = '#b45309'; }
+    $('view-fill').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------------- 看板 ---------------- */
+function updateClassCounts() {
+    const cc = (stats && stats.class_counts) || {};
+    Object.keys(classesData).forEach(year => {
+        classesData[year].forEach(c => { c.count = Number(cc[c.name] || 0); });
+    });
+}
+
+function filterClassProgress(year, tabEl) {
+    currentYearFilter = year;
+    if (tabEl) {
+        const tabs = tabEl.parentElement.querySelectorAll('.year-tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        tabEl.classList.add('active');
+    }
+    const listEl = $('class-progress-list');
+    if (!listEl) return;
+    listEl.innerHTML = classesData[year].map(cls => {
+        const percent = Math.min((cls.count / cls.capacity) * 100, 100);
+        return `
+            <div class="class-item">
+                <div class="class-item-header">
+                    <span class="c-name">${esc(cls.name)}</span>
+                    <span class="c-status">${cls.count} / ${cls.capacity}</span>
+                </div>
+                <div class="mini-bar-bg">
+                    <div class="mini-bar-fill" style="width:${percent}%; background:${percent >= 100 ? '#ef4444' : '#2e7d32'};"></div>
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function renderClassProgress(year) { filterClassProgress(year, document.querySelector(`.year-tab[data-year="${year}"]`)); }
+
+function updateOverallProgress() {
+    const totalEl = $('total-count');
+    if (totalEl) totalEl.textContent = stats.total || 0;
+    const percent = Math.min(((stats.total || 0) / targetApplicants) * 100, 100);
+    const bar = $('overall-bar');
+    if (bar) bar.style.width = percent.toFixed(1) + '%';
+}
+
+function renderStream() {
+    const listEl = $('applicant-stream-list');
+    if (!listEl) return;
+    const recent = (stats && stats.recent) || [];
+    if (!recent.length) {
+        listEl.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:2rem 0; font-size:0.9rem;">暂无数据，提交报名后将实时展示</div>';
+        return;
+    }
+    listEl.innerHTML = recent.map(d => {
+        const t = (d.created_at || '').replace('T', ' ').slice(11, 16);
+        return `
+        <div class="applicant-card">
+            <div class="applicant-info">
+                <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school)}</span></h4>
+                <p>毕业年份：${esc(d.grad_year)} | ${esc(d.year_key)}学年</p>
+                <p class="volunteers">志愿：${esc(d.vol1 || '—')}</p>
+            </div>
+            <div class="applicant-meta">
+                <span class="time">${esc(t)}</span>
+                <span>${d.status === 'approved' ? '已通过' : '已提交'}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function renderClassDetails(year, tabEl) {
+    if (tabEl) {
+        const tabs = tabEl.parentElement.querySelectorAll('.year-tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        tabEl.classList.add('active');
+    }
+    const container = $('class-details-container');
+    if (!container) return;
+    container.innerHTML = classesData[year].map(cls => `
+        <div class="class-info-card">
+            <div class="class-info-header">${esc(cls.name)}</div>
+            <div class="class-detail-row"><div class="label">班型：</div><div class="val">${esc(cls.type || '待补充')}</div></div>
+            <div class="class-detail-row"><div class="label">班主任：</div><div class="val">${esc(cls.teacher)}</div></div>
+            <div class="class-detail-row"><div class="label">宣讲日期：</div><div class="val">2027年1月（以学校通知为准）</div></div>
+            <div class="class-detail-row"><div class="val" style="color:#94070A; font-weight:bold; font-size:0.85rem;">该班已报名 ${cls.count} 人</div></div>
+        </div>`).join('');
+}
+
+/* ---------------- 启动 ---------------- */
+document.addEventListener('DOMContentLoaded', function () {
+    if (!token()) { location.replace('login.html'); return; }
+    initSelects();
+    buildUserChip();
+    renderClassDetails('高一');
+    renderClassProgress('高一');
+    updateOverallProgress();
+    renderStream();
+    refresh();
+    setInterval(() => { if (document.visibilityState === 'visible') refreshStatsOnly(); }, 20000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshStatsOnly(); });
+});
+</script>
+</body>
+</html>

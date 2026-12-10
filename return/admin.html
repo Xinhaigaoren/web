@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>管理端｜2027年情系海高校友返校报名系统 · 海林市高级中学</title>
+<meta name="description" content="2027年情系海高校友返校报名系统管理端：审核校友返校报备信息、按学年与班级统计报名进度、导出报名名单。仅限校友会工作人员使用。">
+<meta name="keywords" content="返校报名审核,报名管理后台,海高校友会,2027返校,海林市高级中学">
+<meta name="author" content="海林市高级中学校友会">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://xinhaigaoren.github.io/web/return/admin.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="2027年情系海高校友返校报名系统">
+<meta property="og:title" content="管理端｜2027年情系海高校友返校报名系统 · 海林市高级中学">
+<meta property="og:description" content="2027年情系海高校友返校报名系统管理端：审核校友返校报备信息、按学年与班级统计报名进度、导出报名名单。仅限校友会工作人员使用。">
+<meta property="og:url" content="https://xinhaigaoren.github.io/web/return/admin.html">
+<meta property="og:image" content="https://xinhaigaoren.github.io/web/assets/haigao-logo.jpg">
+<meta name="theme-color" content="#94070A">
+<link rel="icon" href="../assets/haigao-logo.jpg">
+<link rel="apple-touch-icon" href="../assets/haigao-logo.jpg">
+<link rel="preconnect" href="https://hailin-alumni-api.onrender.com" crossorigin>
+<link rel="dns-prefetch" href="https://hailin-alumni-api.onrender.com">
+<style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 1vw; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
+        background-color: #f4f4f4;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ==========================================
+       顶部导航栏
+       ========================================== */
+    .topbar {
+        width: 100%; height: 5.5rem;
+        background-color: #94070A;
+        display: flex; align-items: center;
+        padding: 0 2rem; gap: 0.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        flex-shrink: 0;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; }
+    .topbar-left img {
+        height: 3rem; width: 3rem;
+        border-radius: 50%; object-fit: contain;
+        background-color: rgba(255,255,255,0.08);
+    }
+    .topbar-left .logo-text { display: flex; flex-direction: column; color: #fff; }
+    .topbar-left .logo-text .zh { font-size: 1rem; line-height: 1.3; }
+    .topbar-left .logo-text .en { font-size: 0.7rem; opacity: 0.85; line-height: 1.3; }
+    .topbar-left .system-name-big {
+        font-size: 1.5rem; color: #fff;
+        font-weight: bold; letter-spacing: 0.05rem;
+        margin-left: 1rem;
+    }
+    .topbar-spacer { flex: 1; }
+    .topbar-menu {
+        display: flex; align-items: center; gap: 1.5rem;
+        font-size: 1rem; color: #fff; white-space: nowrap;
+    }
+    .topbar-menu a {
+        color: #fff; text-decoration: none;
+        position: relative; padding-bottom: 0.5rem;
+        border-bottom: 3px solid transparent;
+        opacity: 0.85; transition: all 0.3s; cursor: pointer;
+    }
+    .topbar-menu a:hover, .topbar-menu a.active { 
+        border-bottom-color: #fff; opacity: 1; 
+    }
+
+    /* ==========================================
+       主体布局
+       ========================================== */
+    .main-layout {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+        background-color: #f4f4f4;
+    }
+
+    /* 左侧侧边栏菜单 */
+    .sidebar {
+        width: 14rem;
+        background-color: #fff;
+        border-right: 1px solid #ddd;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+    }
+    .sidebar-header {
+        padding: 1.5rem;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #333;
+        border-bottom: 1px solid #eee;
+    }
+    .sidebar-btn {
+        display: flex; align-items: center;
+        padding: 1rem 1.5rem;
+        font-size: 0.95rem; color: #555;
+        text-decoration: none;
+        border-left: 4px solid transparent;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    .sidebar-btn:hover { background-color: #f9f9f9; color: #94070A; }
+    .sidebar-btn.active {
+        background-color: #fef2f2;
+        border-left-color: #94070A;
+        color: #94070A;
+        font-weight: bold;
+    }
+
+    /* 右侧内容区 */
+    .content-area {
+        flex: 1;
+        padding: 2rem;
+        overflow-y: auto;
+    }
+    .page-title {
+        font-size: 1.5rem; font-weight: bold; color: #333;
+        margin-bottom: 0.5rem;
+    }
+    .page-subtitle { font-size: 0.9rem; color: #999; margin-bottom: 2rem; }
+
+    /* 表格区域 */
+    .table-container {
+        background: #fff;
+        border-radius: 0.6rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        border: 1px solid #e2e8f0;
+        overflow-x: auto;
+    }
+    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .data-table th, .data-table td { padding: 1rem 1.2rem; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+    .data-table th { background: #f8fafc; color: #64748b; font-weight: 600; white-space: nowrap; }
+    .data-table tbody tr:hover { background: #fcfcfd; }
+    .data-table td { color: #333; }
+
+    /* 状态标签 */
+    .status-tag {
+        display: inline-block; padding: 0.2rem 0.6rem; border-radius: 0.3rem;
+        font-size: 0.75rem; font-weight: bold;
+    }
+    .status-pending { background: #fef3c7; color: #d97706; } /* 待审核 */
+    .status-approved { background: #dcfce7; color: #15803d; } /* 已通过 */
+    .status-rejected { background: #fee2e2; color: #b91c1c; } /* 已拒绝 */
+
+    /* 须知阅读状态 */
+    .read-status { font-size: 0.8rem; color: #10b981; font-weight: bold; }
+    .read-status.no { color: #ef4444; }
+
+    /* 操作按钮 */
+    .btn-action {
+        padding: 0.3rem 0.8rem; border: none; border-radius: 0.3rem;
+        cursor: pointer; font-size: 0.8rem; font-weight: bold;
+        transition: opacity 0.2s; margin-right: 0.5rem;
+    }
+    .btn-action:hover { opacity: 0.8; }
+    .btn-approve { background: #10b981; color: #fff; }
+    .btn-reject { background: #ef4444; color: #fff; }
+    .btn-action:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+
+    /* 搜索框 */
+    .search-bar {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    .search-input {
+        padding: 0.6rem 1rem; border: 1px solid #d0d0d0; border-radius: 0.4rem;
+        font-size: 0.9rem; width: 20rem; outline: none; transition: border 0.3s;
+    }
+    .search-input:focus { border-color: #94070A; }
+    
+    /* 导出按钮 */
+    .btn-export {
+        background: #94070A; color: #fff; padding: 0.6rem 1.5rem;
+        border: none; border-radius: 0.4rem; cursor: pointer; font-weight: bold;
+    }
+    .btn-export:hover { background: #7a0608; }
+
+    /* 响应式 */
+    @media (max-width: 1024px) {
+        .main-layout { flex-direction: column; }
+        .sidebar { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid #ddd; }
+        .sidebar-header { display: none; }
+        .sidebar-btn { padding: 0.8rem 1rem; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+        .sidebar-btn.active { border-left: none; border-bottom-color: #94070A; }
+    }
+
+/* ===== 2027 返校系统 · 管理端补充样式 ===== */
+    [hidden] { display: none !important; }
+    .gate {
+        flex: 1; display: flex; align-items: center; justify-content: center;
+        padding: 2rem 1rem;
+        background: linear-gradient(135deg, #f4f4f4 0%, #e9ecef 100%);
+    }
+    .gate[hidden] { display: none; }
+    .gate-card {
+        background: #fff; width: 100%; max-width: 26rem; border-radius: 0.8rem;
+        padding: 2.4rem 2rem; border-top: 5px solid #94070A;
+        box-shadow: 0 12px 36px rgba(0,0,0,0.1);
+    }
+    .gate-card h2 { font-size: 1.3rem; color: #94070A; margin-bottom: 0.4rem; text-align: center; }
+    .gate-sub { font-size: 0.8rem; color: #94a3b8; text-align: center; margin-bottom: 1.6rem; }
+    .gate-field { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
+    .gate-field label { font-size: 0.85rem; color: #555; font-weight: 600; }
+    .gate-field input {
+        padding: 0.7rem 0.9rem; border: 1px solid #d8dee9; border-radius: 0.4rem;
+        font-size: 0.92rem; font-family: inherit; outline: none; width: 100%;
+    }
+    .gate-field input:focus { border-color: #94070A; box-shadow: 0 0 0 3px rgba(148,7,10,0.08); }
+    .gate-btn { width: 100%; margin-top: 0.6rem; padding: 0.75rem; font-size: 1rem; }
+    .gate-btn:disabled { background: #c9a0a1; cursor: not-allowed; }
+    .form-status { min-height: 1.1rem; margin-top: 0.8rem; font-size: 0.82rem; text-align: center; font-weight: bold; }
+    .form-status.error { color: #b91c1c; }
+    .form-status.success { color: #15803d; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 1.6rem; }
+    .stat-card {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 0.6rem;
+        padding: 1rem 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .stat-card .k { font-size: 0.8rem; color: #64748b; margin-bottom: 0.4rem; }
+    .stat-card .v { font-size: 1.6rem; font-weight: bold; color: #1e293b; line-height: 1.1; }
+    .stat-card.hot .v { color: #94070A; }
+    .stat-card.warn .v { color: #d97706; }
+    .stat-card.ok .v { color: #15803d; }
+
+    .search-bar { gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+    .search-left { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
+    .search-right { display: flex; gap: 0.8rem; }
+    .filter-tabs { display: flex; gap: 0.3rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 0.4rem; padding: 0.2rem; }
+    .filter-tab {
+        border: none; background: none; cursor: pointer; font-family: inherit;
+        font-size: 0.82rem; color: #64748b; padding: 0.4rem 0.8rem; border-radius: 0.3rem;
+    }
+    .filter-tab.active { background: #94070A; color: #fff; font-weight: bold; }
+    .btn-batch {
+        background: #fff; color: #94070A; border: 1px solid #94070A;
+        padding: 0.6rem 1.1rem; border-radius: 0.4rem; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+    }
+    .btn-batch:hover { background: #94070A; color: #fff; }
+    .btn-batch:disabled { border-color: #cbd5e1; color: #94a3b8; background: #f8fafc; cursor: not-allowed; }
+    .table-empty { padding: 2.5rem 1rem; text-align: center; color: #94a3b8; font-size: 0.9rem; }
+    .table-empty[hidden] { display: none; }
+    .cell-sub { display: block; font-size: 0.72rem; color: #94a3b8; margin-top: 0.15rem; }
+    .vol-cell { font-size: 0.8rem; line-height: 1.5; color: #475569; }
+    .vol-cell b { color: #94070A; }
+    .data-table td { vertical-align: middle; }
+
+    .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
+    .overview-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.4rem; }
+    .overview-box h3 { font-size: 1rem; color: #333; margin-bottom: 1rem; }
+    .bar-item { margin-bottom: 0.9rem; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; color: #475569; margin-bottom: 0.3rem; }
+    .bar-bg { height: 0.45rem; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #94070A; border-radius: 999px; }
+    .help-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.6rem 2rem; line-height: 2; color: #334155; font-size: 0.92rem; }
+    .help-card b { color: #94070A; }
+
+    @media (max-width: 1200px) {
+        html { font-size: 1.4vw; }
+        .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        .overview-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+        html { font-size: 3.6vw; }
+        .topbar { height: auto; padding: 0.6rem 1rem; flex-wrap: wrap; }
+        .topbar-left .system-name-big { font-size: 1rem; margin-left: 0.4rem; }
+        .topbar-menu { gap: 0.8rem; font-size: 0.85rem; }
+        .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        .search-input { width: 100%; }
+    }
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-left">
+        <img src="../assets/haigao-logo.jpg" alt="海林市高级中学校徽">
+        <div class="logo-text">
+            <span class="zh">海林市高级中学</span>
+            <span class="en">HAILIN SENIOR HIGH SCHOOL</span>
+        </div>
+        <span class="system-name-big">2027年情系海高校友返校报名系统 · 管理端</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <nav class="topbar-menu">
+        <a href="./login.html">统一认证中心</a>
+        <a href="./user.html">校友填报端</a>
+        <a href="https://xinhaigaoren.github.io/web/" rel="noopener">校友官网</a>
+    </nav>
+</header>
+
+<div class="gate" id="gate">
+    <div class="gate-card">
+        <h2>管理员登录</h2>
+        <p class="gate-sub">仅限海高校友会返校活动工作人员访问</p>
+        <div class="gate-field"><label for="gate-user">管理员账号</label><input type="text" id="gate-user" autocomplete="username" spellcheck="false" placeholder="请输入管理员账号"></div>
+        <div class="gate-field"><label for="gate-pwd">密码</label><input type="password" id="gate-pwd" autocomplete="current-password" placeholder="请输入密码"></div>
+        <button type="button" class="btn-export gate-btn" id="gate-btn">登 录</button>
+        <p class="form-status" id="gate-msg" role="status"></p>
+    </div>
+</div>
+
+<div class="main-layout" id="app" hidden>
+    <aside class="sidebar">
+        <div class="sidebar-header">报名管理</div>
+        <a class="sidebar-btn active" data-view="signups">报名审核</a>
+        <a class="sidebar-btn" data-view="overview">报名总览</a>
+        <a class="sidebar-btn" data-view="help">操作说明</a>
+        <a class="sidebar-btn" href="https://xinhaigaoren.github.io/web/" rel="noopener">返回校友官网</a>
+        <a class="sidebar-btn" href="javascript:void(0)" onclick="logout()">退出登录</a>
+    </aside>
+
+    <main class="content-area">
+        <section id="panel-signups">
+            <h2 class="page-title">报名审核</h2>
+            <p class="page-subtitle" id="sub-line">正在加载报名数据...</p>
+
+            <div class="stat-grid" id="stat-grid"></div>
+
+            <div class="search-bar">
+                <div class="search-left">
+                    <input class="search-input" id="q" placeholder="搜索姓名 / 高校 / 电话 / 毕业年份">
+                    <div class="filter-tabs">
+                        <button type="button" class="filter-tab active" data-status="">全部</button>
+                        <button type="button" class="filter-tab" data-status="pending">待审核</button>
+                        <button type="button" class="filter-tab" data-status="approved">已通过</button>
+                        <button type="button" class="filter-tab" data-status="rejected">未通过</button>
+                    </div>
+                </div>
+                <div class="search-right">
+                    <button type="button" class="btn-batch" id="btn-batch">批量通过当前待审核</button>
+                    <button type="button" class="btn-export" id="btn-export">导出 CSV</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>姓名</th><th>毕业年份</th><th>高校/单位</th><th>电话</th>
+                            <th>学年</th><th>志愿（一/二/三）</th><th>证明人</th><th>须知</th>
+                            <th>状态</th><th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+                <div class="table-empty" id="table-empty">暂无报名数据</div>
+            </div>
+        </section>
+
+        <section id="panel-overview" hidden>
+            <h2 class="page-title">报名总览</h2>
+            <p class="page-subtitle">按学年与班级统计的报名分布，数据实时刷新。</p>
+            <div class="overview-grid">
+                <div class="overview-box">
+                    <h3>各学年报名数</h3>
+                    <div class="bar-list" id="year-bars"></div>
+                </div>
+                <div class="overview-box">
+                    <h3>热门志愿班级 TOP 12</h3>
+                    <div class="bar-list" id="class-bars"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="panel-help" hidden>
+            <h2 class="page-title">操作说明</h2>
+            <p class="page-subtitle">面向校友会工作人员的使用指引。</p>
+            <div class="help-card">
+                <ol>
+                    <li><b>审核</b>：点击“通过”或“拒绝”，校友端会即时看到审核状态与意见。</li>
+                    <li><b>批量通过</b>：仅处理当前筛选结果中的“待审核”记录，适合活动前集中放行。</li>
+                    <li><b>导出 CSV</b>：导出全部报名（含完整姓名、手机号、志愿），可直接用 Excel 打开。</li>
+                    <li><b>名额参考</b>：每班容量按 5 人估算，超出会在看板中标红提示。</li>
+                    <li><b>数据安全</b>：报名信息仅用于本次活动组织与入校核验，不得外传或用于商业用途。</li>
+                </ol>
+            </div>
+        </section>
+    </main>
+</div>
+<script>
+/* ============================================================
+   2027 年情系海高校友返校报名系统 · 管理端
+   登录：/api/admin/login（校友会后台账号）
+   数据：/api/return/admin/*
+   ============================================================ */
+const API_BASE = 'https://hailin-alumni-api.onrender.com';
+const ADMIN_TOKEN = 'r2027_admin_token';
+const ADMIN_NAME = 'r2027_admin_name';
+const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '未通过' };
+
+let items = [];
+let overview = { total: 0, pending: 0, approved: 0, rejected: 0, accounts: 0, year_totals: {} };
+let filterStatus = '';
+let keyword = '';
+let timer = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function token() { return localStorage.getItem(ADMIN_TOKEN); }
+
+async function api(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    let res;
+    try {
+        res = await fetch(API_BASE + path, { ...opts, headers, cache: 'no-store' });
+    } catch (e) {
+        throw new Error('网络连接失败，请检查网络后重试');
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) { }
+    if (res.status === 401 || res.status === 403) {
+        const err = new Error((data && data.message) || '登录状态已失效，请重新登录');
+        err.auth = true;
+        throw err;
+    }
+    if (!res.ok || !data || data.ok === false) {
+        throw new Error((data && data.message) || ('请求失败（HTTP ' + res.status + '）'));
+    }
+    return data;
+}
+
+function setMsg(el, txt, type) {
+    el.textContent = txt || '';
+    el.className = 'form-status' + (txt ? ' ' + (type || 'error') : '');
+}
+
+/* ---------------- 登录 ---------------- */
+async function doAdminLogin() {
+    const btn = $('gate-btn');
+    const msg = $('gate-msg');
+    const username = $('gate-user').value.trim();
+    const password = $('gate-pwd').value;
+    if (!username || !password) return setMsg(msg, '请填写账号和密码');
+
+    btn.disabled = true; btn.textContent = '正在验证...';
+    setMsg(msg, '');
+    try {
+        const d = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+        localStorage.setItem(ADMIN_TOKEN, d.token);
+        localStorage.setItem(ADMIN_NAME, (d.user && (d.user.name || d.user.display_name)) || username);
+        if (d.must_change_password) {
+            alert('检测到该管理员仍在使用初始密码，为保障数据安全，请尽快在后台「账号安全」中修改密码。');
+        }
+        enterApp();
+    } catch (e) {
+        setMsg(msg, e.message, 'error');
+        btn.disabled = false; btn.textContent = '登 录';
+    }
+}
+
+function logout() {
+    localStorage.removeItem(ADMIN_TOKEN);
+    localStorage.removeItem(ADMIN_NAME);
+    if (timer) clearInterval(timer);
+    $('app').hidden = true;
+    $('gate').hidden = false;
+    $('gate-pwd').value = '';
+    setMsg($('gate-msg'), '已退出登录', 'success');
+}
+
+async function enterApp() {
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    $('sub-line').textContent = '正在加载报名数据...';
+    try {
+        await loadAll();
+    } catch (e) {
+        if (e.auth) { logout(); setMsg($('gate-msg'), '登录状态已失效，请重新登录', 'error'); return; }
+        $('sub-line').textContent = '加载失败：' + e.message;
+    }
+    if (timer) clearInterval(timer);
+    timer = setInterval(() => { if (document.visibilityState === 'visible') loadAll(true).catch(() => { }); }, 30000);
+}
+
+/* ---------------- 数据 ---------------- */
+async function loadAll(silent) {
+    const qs = new URLSearchParams();
+    if (filterStatus) qs.set('status', filterStatus);
+    if (keyword) qs.set('q', keyword);
+    const [ov, list] = await Promise.all([
+        api('/api/return/admin/overview'),
+        api('/api/return/admin/signups' + (qs.toString() ? '?' + qs.toString() : ''))
+    ]);
+    overview = ov;
+    items = list.items || [];
+    renderStats();
+    renderTable();
+    renderOverviewBars();
+    $('sub-line').textContent = `共 ${overview.total} 条报名（${overview.accounts} 个账号）· 待审核 ${overview.pending} 条 · 已通过 ${overview.approved} 条`;
+}
+
+function renderStats() {
+    const cards = [
+        { k: '报名总数', v: overview.total, cls: 'hot' },
+        { k: '待审核', v: overview.pending, cls: 'warn' },
+        { k: '已通过', v: overview.approved, cls: 'ok' },
+        { k: '未通过', v: overview.rejected, cls: '' },
+        { k: '报名账号', v: overview.accounts, cls: '' }
+    ];
+    $('stat-grid').innerHTML = cards.map(c => `
+        <div class="stat-card ${c.cls}">
+            <div class="k">${c.k}</div>
+            <div class="v">${c.v || 0}</div>
+        </div>`).join('');
+}
+
+function renderTable() {
+    const tbody = $('tbody');
+    const empty = $('table-empty');
+    if (!items.length) {
+        tbody.innerHTML = '';
+        empty.hidden = false;
+        empty.textContent = keyword || filterStatus ? '没有符合条件的报名记录' : '暂无报名数据';
+        $('btn-batch').disabled = true;
+        return;
+    }
+    empty.hidden = true;
+    const pendingHere = items.filter(i => i.status === 'pending').length;
+    $('btn-batch').disabled = pendingHere === 0;
+
+    tbody.innerHTML = items.map(it => {
+        const tag = it.status === 'approved' ? 'status-approved' : (it.status === 'rejected' ? 'status-rejected' : 'status-pending');
+        return `
+        <tr data-id="${it.id}">
+            <td><b>${esc(it.name)}</b><span class="cell-sub">@${esc(it.username || '')}</span></td>
+            <td>${esc(it.grad_year)}</td>
+            <td>${esc(it.school)}</td>
+            <td>${esc(it.phone)}</td>
+            <td>${esc(it.year_key)}</td>
+            <td class="vol-cell"><b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}</td>
+            <td>${esc(it.witness || '—')}</td>
+            <td><span class="read-status ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读' : '未阅读'}</span></td>
+            <td><span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span></td>
+            <td>
+                <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
+                <button class="btn-action btn-reject" onclick="review(${it.id},'rejected',this)" ${it.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function renderOverviewBars() {
+    const yt = overview.year_totals || {};
+    const years = ['高一', '高二', '高三'];
+    const maxY = Math.max(1, ...years.map(y => Number(yt[y] || 0)));
+    const yb = $('year-bars');
+    if (yb) {
+        yb.innerHTML = years.map(y => {
+            const n = Number(yt[y] || 0);
+            const p = (n / maxY) * 100;
+            return `<div class="bar-item"><div class="bar-head"><span>${y}学年</span><span>${n} 人</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${p}%"></div></div></div>`;
+        }).join('');
+    }
+
+    const counter = {};
+    items.forEach(i => {
+        [i.vol1, i.vol2, i.vol3].forEach((v, idx) => {
+            if (!v) return;
+            counter[v] = counter[v] || { first: 0, all: 0 };
+            counter[v].all += 1;
+            if (idx === 0) counter[v].first += 1;
+        });
+    });
+    const top = Object.keys(counter)
+        .map(k => ({ name: k, ...counter[k] }))
+        .sort((a, b) => b.first - a.first || b.all - a.all)
+        .slice(0, 12);
+    const maxC = Math.max(1, ...top.map(t => t.first));
+    const cb = $('class-bars');
+    if (cb) {
+        cb.innerHTML = top.length ? top.map(t => `
+            <div class="bar-item">
+                <div class="bar-head"><span>${esc(t.name)}</span><span>第一志愿 ${t.first} · 含备选 ${t.all}</span></div>
+                <div class="bar-bg"><div class="bar-fill" style="width:${(t.first / maxC) * 100}%"></div></div>
+            </div>`).join('') : '<div style="color:#94a3b8;font-size:0.85rem;">暂无报名数据</div>';
+    }
+}
+
+/* ---------------- 操作 ---------------- */
+async function review(id, status, btn) {
+    const note = status === 'rejected' ? (prompt('可选：填写拒绝原因（校友端可见，可留空）', '') || '') : '';
+    if (status === 'rejected' && note === null) return;
+    const row = btn ? btn.closest('tr') : null;
+    if (row) row.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+        await api('/api/return/admin/review', {
+            method: 'POST',
+            body: JSON.stringify({ id, status, note })
+        });
+        await loadAll(true);
+    } catch (e) {
+        alert(e.message);
+        await loadAll(true).catch(() => { });
+    }
+}
+
+async function batchApprove() {
+    const pending = items.filter(i => i.status === 'pending').map(i => i.id);
+    if (!pending.length) return alert('当前筛选结果中没有待审核记录');
+    if (!confirm(`确认将当前列表中的 ${pending.length} 条待审核报名全部标记为“已通过”？`)) return;
+    const btn = $('btn-batch');
+    btn.disabled = true;
+    try {
+        const d = await api('/api/return/admin/review-batch', {
+            method: 'POST',
+            body: JSON.stringify({ ids: pending, status: 'approved' })
+        });
+        alert(d.message + '（' + d.updated + ' 条）');
+        await loadAll(true);
+    } catch (e) {
+        alert(e.message);
+        btn.disabled = false;
+    }
+}
+
+async function exportCsv() {
+    const btn = $('btn-export');
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = '正在导出...';
+    try {
+        const res = await fetch(API_BASE + '/api/return/admin/export.csv', {
+            headers: { Authorization: 'Bearer ' + token() }
+        });
+        if (!res.ok) throw new Error('导出失败（HTTP ' + res.status + '）');
+        const blob = await res.blob();
+        const d = new Date();
+        const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `2027返校报名-${stamp}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = old;
+    }
+}
+
+function switchView(view) {
+    document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    $('panel-signups').hidden = view !== 'signups';
+    $('panel-overview').hidden = view !== 'overview';
+    $('panel-help').hidden = view !== 'help';
+}
+
+/* ---------------- 启动 ---------------- */
+document.addEventListener('DOMContentLoaded', function () {
+    $('gate-btn').onclick = doAdminLogin;
+    $('gate-pwd').addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
+    $('gate-user').addEventListener('keydown', e => { if (e.key === 'Enter') $('gate-pwd').focus(); });
+    $('btn-export').onclick = exportCsv;
+    $('btn-batch').onclick = batchApprove;
+
+    document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => {
+        b.onclick = () => switchView(b.dataset.view);
+    });
+
+    document.querySelectorAll('.filter-tab').forEach(t => {
+        t.onclick = () => {
+            document.querySelectorAll('.filter-tab').forEach(x => x.classList.remove('active'));
+            t.classList.add('active');
+            filterStatus = t.dataset.status;
+            loadAll(true).catch(e => alert(e.message));
+        };
+    });
+
+    let debounce = null;
+    $('q').addEventListener('input', function () {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => {
+            keyword = this.value.trim();
+            loadAll(true).catch(e => alert(e.message));
+        }, 350);
+    });
+
+    if (token()) enterApp();
+});
+</script>
+</body>
+</html>
