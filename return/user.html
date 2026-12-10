@@ -329,10 +329,12 @@
     /* 单栏视图：按当前页面只显示一个面板 */
     .main-layout[data-view="my"] .right-panel,
     .main-layout[data-view="dashboard"] .left-panel,
-    .main-layout[data-view="class-info"] .left-panel { display: none; }
+    .main-layout[data-view="class-info"] .left-panel,
+    .main-layout[data-view="checkin"] .right-panel { display: none; }
     .main-layout[data-view="my"] .left-panel,
     .main-layout[data-view="dashboard"] .right-panel,
-    .main-layout[data-view="class-info"] .right-panel { flex: 1 1 100%; max-width: 100%; }
+    .main-layout[data-view="class-info"] .right-panel,
+    .main-layout[data-view="checkin"] .left-panel { flex: 1 1 100%; max-width: 100%; }
 
     @media (max-width: 1200px) {
         .user-chip { margin-left: 0.5rem; padding-left: 0.6rem; }
@@ -360,6 +362,7 @@
         <a id="nav-fill" class="active" onclick="switchNav('fill')">校友返校报备信息填写</a>
         <a id="nav-my" onclick="switchNav('my')">我的报名</a>
         <a id="nav-dashboard" onclick="switchNav('dashboard')">实时报名数据看板</a>
+        <a id="nav-checkin" onclick="switchNav('checkin')">现场签到</a>
         <a id="nav-class-info" onclick="switchNav('class-info')">宣讲班级具体信息</a>
     </nav>
 </header>
@@ -426,6 +429,14 @@
             <h2 class="page-title">我的报名信息</h2>
             <p class="page-subtitle">您可以在这里查看已提交的信息。</p>
             <div class="my-registration-card" id="my-info-card"></div>
+        </div>
+    <!-- 视图 4：现场签到 -->
+        <div id="view-checkin" class="view-section">
+            <h2 class="page-title">现场签到</h2>
+            <p class="page-subtitle">签到由管理员发起，可按地点定位、扫码或输入签到码完成，签到名单实时同步到管理端。</p>
+            <div class="basic-info-card" id="checkin-box">
+                <h3>正在获取签到状态...</h3>
+            </div>
         </div>
     </div>
 
@@ -636,7 +647,7 @@ function logout() {
 
 /* ---------------- 视图切换 ---------------- */
 function switchNav(view) {
-    const map = { 'fill': 'view-fill', 'my': 'view-my', 'dashboard': 'view-dashboard', 'class-info': 'view-class-info' };
+    const map = { 'fill': 'view-fill', 'my': 'view-my', 'dashboard': 'view-dashboard', 'class-info': 'view-class-info', 'checkin': 'view-checkin' };
     Object.keys(map).forEach(k => {
         const sec = $(map[k]);
         if (sec) sec.classList.toggle('active', k === view);
@@ -645,7 +656,185 @@ function switchNav(view) {
     });
     const layout = document.querySelector('.main-layout');
     if (layout) layout.setAttribute('data-view', view);
+    if (view === 'checkin') startCheckinView();
+    else stopCheckinView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 现场签到 ---------------- */
+let checkinTimer = null;
+let checkinState = null;
+let scanStream = null;
+let scanTimer = null;
+
+function startCheckinView() {
+    loadCheckinView().catch(() => { });
+    if (checkinTimer) clearInterval(checkinTimer);
+    checkinTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') loadCheckinView(true).catch(() => { });
+    }, 5000);
+}
+
+function stopCheckinView() {
+    if (checkinTimer) clearInterval(checkinTimer);
+    checkinTimer = null;
+    stopScan();
+}
+
+async function loadCheckinView(silent) {
+    let d;
+    try {
+        d = await api('/api/return/checkin/active');
+    } catch (e) {
+        if (!silent) {
+            $('checkin-box').innerHTML = `<h3>签到状态获取失败</h3><p class="page-subtitle">${esc(e.message)}</p>`;
+        }
+        return;
+    }
+    const changed = !checkinState || (checkinState.session && d.session && checkinState.session.id !== d.session.id) || (!checkinState.session !== !d.session);
+    checkinState = d;
+    if (changed || !silent) renderCheckin();
+}
+
+function renderCheckin() {
+    const box = $('checkin-box');
+    const d = checkinState;
+    if (!d || !d.session) {
+        stopScan();
+        box.innerHTML = `
+            <h3>当前没有进行中的签到</h3>
+            <p class="page-subtitle">管理员发起签到后，这里会自动出现签到入口，请保持此页面打开。</p>
+            <div class="alert-box" style="margin-top:1rem"><span>🕒</span> 页面每 5 秒自动刷新签到状态。</div>`;
+        return;
+    }
+    const s = d.session;
+    const head = `<h3>${esc(s.title)}</h3>
+        <p class="page-subtitle">签到方式：<b>${esc(s.mode_text)}</b> · 已签到 <b>${d.count || 0}</b> 人</p>`;
+    if (d.mine) {
+        box.innerHTML = `${head}
+            <div class="remain-tip" style="color:#047857">✅ 你已完成签到（${esc(fmtCheckinTime(d.mine.at))}${d.mine.distance == null ? '' : ' · 距签到点 ' + d.mine.distance + ' 米'}）</div>`;
+        return;
+    }
+    let action = '';
+    if (s.mode === 'code') {
+        action = `
+            <div class="form-group" style="max-width:22rem;margin-top:1rem">
+                <label>请输入管理员公布的 6 位签到码<span class="required">*</span></label>
+                <input type="tel" id="checkin-code" maxlength="6" placeholder="如：123456">
+            </div>
+            <button class="btn-register" style="max-width:22rem" onclick="submitCheckinCode(this)">提交签到</button>`;
+    } else if (s.mode === 'qr') {
+        action = `
+            <div style="display:flex;flex-wrap:wrap;gap:0.8rem;margin-top:1rem">
+                <button class="btn-register" style="max-width:14rem" onclick="startScan()">打开摄像头扫码</button>
+                <button class="btn-register" style="max-width:14rem;background:#475569" onclick="stopScan()">停止扫码</button>
+            </div>
+            <video id="scan-video" playsinline muted style="display:none;width:100%;max-width:26rem;margin-top:0.8rem;border-radius:0.6rem;background:#000"></video>
+            <div class="form-group" style="max-width:22rem;margin-top:0.8rem">
+                <label>扫不出？手动输入签到码</label>
+                <input type="tel" id="checkin-code" maxlength="6" placeholder="6 位签到码">
+            </div>
+            <button class="btn-register" style="max-width:22rem" onclick="submitCheckinCode(this)">提交签到码</button>
+            <div class="feedback-msg" id="msg-checkin"></div>`;
+    } else {
+        action = `
+            <p class="page-subtitle">签到地点半径：${s.radius} 米。点击下方按钮获取你的位置并签到。</p>
+            <button class="btn-register" style="max-width:22rem" onclick="submitCheckinGeo(this)">获取定位并签到</button>`;
+    }
+    box.innerHTML = head + action + `<div class="feedback-msg" id="msg-checkin"></div>`;
+}
+
+function fmtCheckinTime(t) {
+    if (!t) return '';
+    const d = new Date(t);
+    if (isNaN(d.getTime())) return '';
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function setCheckinMsg(text, type) {
+    const el = $('msg-checkin');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'feedback-msg ' + (type || '');
+}
+
+async function doCheckin(payload, btn, old) {
+    if (btn) { btn.disabled = true; btn.textContent = '签到中...'; }
+    try {
+        const d = await api('/api/return/checkin/submit', { method: 'POST', body: JSON.stringify(payload) });
+        stopScan();
+        await loadCheckinView();
+        alert(d.message || '签到成功');
+    } catch (e) {
+        setCheckinMsg(e.message, 'error');
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+function submitCheckinCode(btn) {
+    const el = $('checkin-code');
+    const code = (el && el.value || '').trim();
+    if (!/^\d{6}$/.test(code)) { alert('请输入 6 位数字签到码'); return; }
+    doCheckin({ code }, btn, '提交签到');
+}
+
+function submitCheckinGeo(btn) {
+    if (!navigator.geolocation) { alert('当前浏览器不支持定位'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '定位中...'; }
+    navigator.geolocation.getCurrentPosition(
+        p => doCheckin({ lat: p.coords.latitude, lng: p.coords.longitude }, btn, '获取定位并签到'),
+        err => {
+            alert('定位失败：' + (err.message || '请允许浏览器获取位置'));
+            if (btn) { btn.disabled = false; btn.textContent = '获取定位并签到'; }
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+
+async function startScan() {
+    if (!('BarcodeDetector' in window)) {
+        alert('当前浏览器不支持摄像头扫码，请让管理员公布签到码后手动输入');
+        return;
+    }
+    try {
+        scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    } catch (e) {
+        alert('无法打开摄像头：' + (e.message || '请允许摄像头权限'));
+        return;
+    }
+    const video = $('scan-video');
+    video.style.display = 'block';
+    video.srcObject = scanStream;
+    await video.play();
+    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+    scanTimer = setInterval(async () => {
+        try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length) {
+                let raw = codes[0].rawValue || '';
+                const m = raw.match(/(\d{6})/);
+                const code = m ? m[1] : raw.trim();
+                stopScan();
+                if (code) {
+                    const btn = document.querySelector('#view-checkin .btn-register');
+                    doCheckin({ code }, btn, '提交签到');
+                }
+            }
+        } catch (e) { /* 忽略单帧失败 */ }
+    }, 700);
+}
+
+function stopScan() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (scanStream) {
+        scanStream.getTracks().forEach(t => t.stop());
+        scanStream = null;
+    }
+    const v = $('scan-video');
+    if (v) { v.srcObject = null; v.style.display = 'none'; }
 }
 
 /* ---------------- 初始化 ---------------- */

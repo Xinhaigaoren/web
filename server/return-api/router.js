@@ -7,10 +7,12 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+let QRCode = null;
+try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.3.1';
+const API_VERSION = '2027.4.0';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -82,6 +84,38 @@ module.exports = function createReturnRouter(ctx = {}) {
     await dbQuery(`alter table public.return_signups add column if not exists assign_class text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_source text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_at timestamptz`);
+    // 现场签到：签到场次 + 签到记录
+    await dbQuery(`
+      create table if not exists public.return_checkins (
+        id bigserial primary key,
+        mode text not null default 'code',
+        title text not null default '现场签到',
+        code text not null,
+        lat double precision,
+        lng double precision,
+        radius integer not null default 500,
+        status text not null default 'open',
+        created_by text,
+        created_at timestamptz not null default now(),
+        closed_at timestamptz
+      );
+      create table if not exists public.return_checkin_records (
+        id bigserial primary key,
+        checkin_id bigint not null references public.return_checkins(id) on delete cascade,
+        user_id bigint not null,
+        name text,
+        phone text,
+        school text,
+        mode text,
+        lat double precision,
+        lng double precision,
+        distance integer,
+        created_at timestamptz not null default now(),
+        constraint return_checkin_records_key unique (checkin_id, user_id)
+      );
+      create index if not exists return_checkins_status_idx on public.return_checkins (status);
+      create index if not exists return_checkin_records_checkin_idx on public.return_checkin_records (checkin_id);
+    `);
     tablesReady = true;
   }
 
@@ -687,6 +721,210 @@ module.exports = function createReturnRouter(ctx = {}) {
     } catch (e) {
       return fail(res, 500, '保存录取结果失败：' + e.message);
     }
+  });
+
+  // ======================= 现场签到 =======================
+  const CHECKIN_MODES = ['geo', 'qr', 'code'];
+  const CHECKIN_MODE_TEXT = { geo: '地点定位签到', qr: '扫码签到', code: '签到码签到' };
+
+  function haversine(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const rad = d => (d * Math.PI) / 180;
+    const dLat = rad(lat2 - lat1);
+    const dLng = rad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(a))));
+  }
+  function newCode() { return String(Math.floor(100000 + Math.random() * 900000)); }
+  function checkinPublic(row) {
+    if (!row) return null;
+    return {
+      id: Number(row.id),
+      mode: row.mode,
+      mode_text: CHECKIN_MODE_TEXT[row.mode] || row.mode,
+      title: row.title,
+      code: row.code,
+      lat: row.lat == null ? null : Number(row.lat),
+      lng: row.lng == null ? null : Number(row.lng),
+      radius: Number(row.radius) || 500,
+      status: row.status,
+      created_at: row.created_at,
+      closed_at: row.closed_at
+    };
+  }
+  async function activeCheckin() {
+    const r = await dbQuery(`select * from public.return_checkins where status='open' order by id desc limit 1`);
+    return r.rows[0] || null;
+  }
+  async function checkinRecords(id) {
+    const r = await dbQuery(
+      `select r.*, u.username from public.return_checkin_records r
+         left join public.return_users u on u.id = r.user_id
+        where r.checkin_id=$1 order by r.created_at asc`,
+      [id]
+    );
+    return r.rows.map(x => ({
+      id: Number(x.id),
+      user_id: Number(x.user_id),
+      username: x.username || '',
+      name: x.name || '',
+      phone: x.phone || '',
+      school: x.school || '',
+      mode: x.mode || '',
+      mode_text: CHECKIN_MODE_TEXT[x.mode] || x.mode || '',
+      distance: x.distance == null ? null : Number(x.distance),
+      created_at: x.created_at
+    }));
+  }
+
+  // 开启签到（管理员发起，同一时间只保留一个进行中的签到）
+  router.post('/admin/checkin/open', adminGuard, async (req, res) => {
+    const mode = String(req.body.mode || 'code');
+    if (!CHECKIN_MODES.includes(mode)) return fail(res, 400, '签到方式无效，只能是 geo / qr / code');
+    const title = str(req.body.title, 60) || '2027 年校友返校现场签到';
+    let lat = null, lng = null, radius = 500;
+    if (mode === 'geo') {
+      lat = Number(req.body.lat);
+      lng = Number(req.body.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return fail(res, 400, '地点定位签到需要先获取或填写签到地点坐标');
+      radius = Math.min(5000, Math.max(50, Number(req.body.radius) || 500));
+    }
+    await dbQuery(`update public.return_checkins set status='closed', closed_at=now() where status='open'`);
+    const r = await dbQuery(
+      `insert into public.return_checkins (mode, title, code, lat, lng, radius, status, created_by)
+       values ($1,$2,$3,$4,$5,$6,'open',$7) returning *`,
+      [mode, title, newCode(), lat, lng, radius, str(req.body.by, 60) || 'admin']
+    );
+    return ok(res, { message: '签到已开启，' + (CHECKIN_MODE_TEXT[mode] || mode), session: checkinPublic(r.rows[0]) });
+  });
+
+  // 当前签到状态 + 实时签到名单
+  router.get('/admin/checkin/active', adminGuard, async (req, res) => {
+    const s = await activeCheckin();
+    if (!s) return ok(res, { session: null, records: [], count: 0 });
+    const rows = await checkinRecords(s.id);
+    return ok(res, { session: checkinPublic(s), records: rows, count: rows.length });
+  });
+
+  // 结束签到
+  router.post('/admin/checkin/close', adminGuard, async (req, res) => {
+    const id = Number(req.body.id) || 0;
+    const r = id
+      ? await dbQuery(`update public.return_checkins set status='closed', closed_at=now() where id=$1 and status='open' returning *`, [id])
+      : await dbQuery(`update public.return_checkins set status='closed', closed_at=now() where status='open' returning *`);
+    if (!r.rows[0]) return fail(res, 404, '没有进行中的签到');
+    const rows = await checkinRecords(r.rows[0].id);
+    return ok(res, { message: `签到已结束，共 ${rows.length} 人签到`, session: checkinPublic(r.rows[0]), count: rows.length, records: rows });
+  });
+
+  // 历史签到场次
+  router.get('/admin/checkin/history', adminGuard, async (req, res) => {
+    const r = await dbQuery(
+      `select c.*, (select count(*)::int from public.return_checkin_records x where x.checkin_id=c.id) as n
+         from public.return_checkins c order by c.id desc limit 20`
+    );
+    return ok(res, {
+      sessions: r.rows.map(x => ({ ...checkinPublic(x), count: Number(x.n) || 0 }))
+    });
+  });
+
+  // 历史场次明细
+  router.get('/admin/checkin/records', adminGuard, async (req, res) => {
+    const id = Number(req.query.id) || 0;
+    if (!id) return fail(res, 400, '缺少场次 id');
+    const s = await dbQuery(`select * from public.return_checkins where id=$1 limit 1`, [id]);
+    if (!s.rows[0]) return fail(res, 404, '场次不存在');
+    const rows = await checkinRecords(id);
+    return ok(res, { session: checkinPublic(s.rows[0]), records: rows, count: rows.length });
+  });
+
+  // 二维码图片（扫码签到用；前端 <img> 无法带 token，因此公开，但必须匹配进行中的签到码）
+  router.get('/checkin/qr', async (req, res) => {
+    const code = str(req.query.code, 12);
+    if (!code) return res.status(400).send('缺少 code');
+    if (!QRCode) return res.status(503).send('二维码服务未安装');
+    const r = await dbQuery(`select * from public.return_checkins where code=$1 order by id desc limit 1`, [code]);
+    if (!r.rows[0]) return res.status(404).send('签到码不存在');
+    try {
+      const buf = await QRCode.toBuffer(code, { type: 'png', width: 720, margin: 1, errorCorrectionLevel: 'M' });
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(buf);
+    } catch (e) {
+      return res.status(500).send('二维码生成失败');
+    }
+  });
+
+  // 校友端：查看当前签到
+  router.get('/checkin/active', requireReturnUser, async (req, res) => {
+    const s = await activeCheckin();
+    if (!s) return ok(res, { session: null, mine: null, count: 0 });
+    const me = await dbQuery(
+      `select * from public.return_checkin_records where checkin_id=$1 and user_id=$2 limit 1`,
+      [s.id, req.returnUserId]
+    );
+    const c = await dbQuery(`select count(*)::int as n from public.return_checkin_records where checkin_id=$1`, [s.id]);
+    const mine = me.rows[0]
+      ? {
+        at: me.rows[0].created_at,
+        distance: me.rows[0].distance == null ? null : Number(me.rows[0].distance),
+        mode_text: CHECKIN_MODE_TEXT[me.rows[0].mode] || me.rows[0].mode || ''
+      }
+      : null;
+    return ok(res, {
+      session: {
+        id: Number(s.id), mode: s.mode, mode_text: CHECKIN_MODE_TEXT[s.mode] || s.mode,
+        title: s.title, radius: Number(s.radius) || 500,
+        created_at: s.created_at
+      },
+      mine,
+      count: Number(c.rows[0].n) || 0
+    });
+  });
+
+  // 校友端：签到
+  router.post('/checkin/submit', requireReturnUser, async (req, res) => {
+    const s = await activeCheckin();
+    if (!s) return fail(res, 404, '当前没有进行中的签到');
+    const dup = await dbQuery(
+      `select created_at from public.return_checkin_records where checkin_id=$1 and user_id=$2 limit 1`,
+      [s.id, req.returnUserId]
+    );
+    if (dup.rows[0]) {
+      return ok(res, { message: '你已完成签到，无需重复签到', already: true, at: dup.rows[0].created_at });
+    }
+    let lat = null, lng = null, distance = null;
+    if (s.mode === 'geo') {
+      lat = Number(req.body.lat);
+      lng = Number(req.body.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return fail(res, 400, '未能获取你的位置，请允许定位后重试');
+      distance = haversine(Number(s.lat), Number(s.lng), lat, lng);
+      if (distance > (Number(s.radius) || 500)) {
+        return fail(res, 400, `你距签到地点约 ${distance} 米，超出 ${s.radius} 米范围，签到失败`);
+      }
+    } else {
+      const code = str(req.body.code, 12);
+      if (!code) return fail(res, 400, s.mode === 'qr' ? '请扫码后签到' : '请输入签到码');
+      if (code !== s.code) return fail(res, 400, '签到码不正确');
+    }
+    const u = await loadUser(req.returnUserId);
+    const sg = await dbQuery(
+      `select school from public.return_signups where user_id=$1 and status='approved' order by id desc limit 1`,
+      [req.returnUserId]
+    );
+    const school = (sg.rows[0] && sg.rows[0].school) || '';
+    await dbQuery(
+      `insert into public.return_checkin_records (checkin_id, user_id, name, phone, school, mode, lat, lng, distance)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       on conflict (checkin_id, user_id) do nothing`,
+      [s.id, req.returnUserId, u ? u.name : '', u ? u.phone : '', school, s.mode, lat, lng, distance]
+    );
+    const c = await dbQuery(`select count(*)::int as n from public.return_checkin_records where checkin_id=$1`, [s.id]);
+    return ok(res, {
+      message: distance == null ? '签到成功' : `签到成功，距签到地点约 ${distance} 米`,
+      count: Number(c.rows[0].n) || 0,
+      at: new Date().toISOString()
+    });
   });
 
   return router;

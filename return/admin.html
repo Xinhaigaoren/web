@@ -263,6 +263,9 @@
 .assign-hint.ok { color: #047857; }
 .assign-board { margin-top: 1.4rem; }
 .assign-board .bar-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.6rem; }
+    .checkin-code-box { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .checkin-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.4rem; color: #94070A; line-height: 1.1; }
+    .checkin-qr { display: block; width: 13rem; height: 13rem; margin-top: 0.8rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff; padding: 0.4rem; }
     .data-table td { vertical-align: middle; }
 
     .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
@@ -326,6 +329,7 @@
         <a class="sidebar-btn active" data-view="signups">报名审核</a>
         <a class="sidebar-btn" data-view="accounts">注册审核 <span id="pending-account-count"></span></a>
         <a class="sidebar-btn" data-view="assign">志愿排序</a>
+        <a class="sidebar-btn" data-view="checkin">现场签到</a>
         <a class="sidebar-btn" data-view="overview">报名总览</a>
         <a class="sidebar-btn" data-view="help">操作说明</a>
         <a class="sidebar-btn" href="../index.html">返回新海高人官网</a>
@@ -423,6 +427,68 @@
             <div class="overview-box assign-board">
                 <h3>各班名额使用情况</h3>
                 <div class="bar-list" id="assign-class-bars"></div>
+            </div>
+        </section>
+
+        <section id="panel-checkin" hidden>
+            <h2 class="page-title">现场签到</h2>
+            <p class="page-subtitle">由管理员发起签到，支持三种方式：地点定位签到、扫码签到、签到码签到。校友端“现场签到”页会实时显示，签到名单每 3 秒自动刷新。</p>
+
+            <div class="search-bar">
+                <div class="search-left">
+                    <label class="assign-field">签到方式
+                        <select class="search-input" id="checkin-mode">
+                            <option value="code">签到码签到（报 6 位数字）</option>
+                            <option value="qr">扫码签到（现场出示二维码）</option>
+                            <option value="geo">地点定位签到（限半径范围内）</option>
+                        </select>
+                    </label>
+                    <label class="assign-field">活动名称
+                        <input class="search-input" id="checkin-title" placeholder="如：2027 校友返校日签到">
+                    </label>
+                </div>
+                <div class="search-right">
+                    <button type="button" class="btn-export" id="btn-checkin-open">发起签到</button>
+                </div>
+            </div>
+
+            <div class="search-bar" id="checkin-geo-bar" hidden>
+                <div class="search-left">
+                    <label class="assign-field">签到半径（米）
+                        <input class="search-input assign-capacity" id="checkin-radius" type="number" min="50" max="5000" step="50" value="500">
+                    </label>
+                    <label class="assign-field">纬度
+                        <input class="search-input" id="checkin-lat" placeholder="自动获取或手填">
+                    </label>
+                    <label class="assign-field">经度
+                        <input class="search-input" id="checkin-lng" placeholder="自动获取或手填">
+                    </label>
+                </div>
+                <div class="search-right">
+                    <button type="button" class="btn-batch" id="btn-checkin-locate">使用我当前的位置</button>
+                </div>
+            </div>
+
+            <div class="overview-box" id="checkin-live">
+                <h3>当前没有进行中的签到</h3>
+                <div class="bar-list" id="checkin-live-body"></div>
+            </div>
+
+            <div class="stat-grid" id="checkin-stats"></div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>#</th><th>姓名</th><th>电话</th><th>高校/单位</th><th>签到方式</th><th>距离</th><th>签到时间</th></tr>
+                    </thead>
+                    <tbody id="checkin-tbody"></tbody>
+                </table>
+                <div class="table-empty" id="checkin-empty">暂无签到记录</div>
+            </div>
+
+            <div class="overview-box assign-board">
+                <h3>历史签到场次</h3>
+                <div class="bar-list" id="checkin-history"></div>
             </div>
         </section>
 
@@ -875,9 +941,176 @@ function switchView(view) {
     $('panel-signups').hidden = view !== 'signups';
     $('panel-accounts').hidden = view !== 'accounts';
     $('panel-assign').hidden = view !== 'assign';
+    $('panel-checkin').hidden = view !== 'checkin';
     $('panel-overview').hidden = view !== 'overview';
     $('panel-help').hidden = view !== 'help';
     if (view === 'assign') loadAssign().catch(e => alert(e.message));
+    if (view === 'checkin') {
+        loadCheckin().then(loadCheckinHistory).catch(e => alert(e.message));
+        if (checkinTimer) clearInterval(checkinTimer);
+        checkinTimer = setInterval(() => {
+            if (document.visibilityState === 'visible' && !$('panel-checkin').hidden) loadCheckin(true).catch(() => { });
+        }, 3000);
+    } else if (checkinTimer) {
+        clearInterval(checkinTimer);
+        checkinTimer = null;
+    }
+}
+
+/* ---------------- 现场签到 ---------------- */
+let checkinTimer = null;
+let checkinSession = null;
+
+function fmtTime(t) {
+    if (!t) return '—';
+    const d = new Date(t);
+    if (isNaN(d.getTime())) return '—';
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function loadCheckin(silent) {
+    let d;
+    try {
+        d = await api('/api/return/admin/checkin/active');
+    } catch (e) {
+        if (silent) return;
+        throw e;
+    }
+    checkinSession = d.session;
+    renderCheckin(d);
+}
+
+function renderCheckin(d) {
+    const live = $('checkin-live');
+    const body = $('checkin-live-body');
+    const s = d.session;
+    $('checkin-geo-bar').hidden = $('checkin-mode').value !== 'geo';
+    if (!s) {
+        live.querySelector('h3').textContent = '当前没有进行中的签到';
+        body.innerHTML = '<div class="assign-hint">选择上方签到方式后点“发起签到”，校友端「现场签到」页面会立刻出现。</div>';
+        $('checkin-stats').innerHTML = '';
+    } else {
+        live.querySelector('h3').textContent = `进行中：${esc(s.title)}（${esc(s.mode_text)}）`;
+        const qr = s.mode === 'qr'
+            ? `<img class="checkin-qr" src="https://hailin-alumni-api.onrender.com/api/return/checkin/qr?code=${encodeURIComponent(s.code)}&v=${Date.now()}" alt="签到二维码">`
+            : '';
+        body.innerHTML = `
+            <div class="checkin-code-box">
+                <div class="checkin-code">${esc(s.code)}</div>
+                <div class="assign-hint">${s.mode === 'geo' ? `定位签到半径 ${s.radius} 米` : '让校友打开用户端「现场签到」输入此码'} · 开始于 ${esc(fmtTime(s.created_at))}</div>
+            </div>
+            ${qr}
+            <div style="margin-top:0.8rem">
+                <button type="button" class="btn-export" onclick="refreshCheckinNow()">刷新名单</button>
+                <button type="button" class="btn-batch" style="background:#94070A;color:#fff" onclick="closeCheckin()">结束签到</button>
+            </div>`;
+        const cards = [
+            { k: '已签到人数', v: d.count, cls: 'hot' },
+            { k: '签到方式', v: s.mode_text, cls: '' },
+            { k: '签到码', v: s.code, cls: '' }
+        ];
+        $('checkin-stats').innerHTML = cards.map(c => `
+            <div class="stat-card ${c.cls}"><div class="k">${c.k}</div><div class="v">${c.v || 0}</div></div>`).join('');
+    }
+    const tb = $('checkin-tbody');
+    const empty = $('checkin-empty');
+    if (!d.records || !d.records.length) {
+        tb.innerHTML = '';
+        empty.hidden = false;
+        empty.textContent = s ? '还没有人签到' : '暂无签到记录';
+    } else {
+        empty.hidden = true;
+        tb.innerHTML = d.records.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td><b>${esc(r.name)}</b></td>
+                <td>${esc(r.phone || '—')}</td>
+                <td>${esc(r.school || '—')}</td>
+                <td>${esc(r.mode_text)}</td>
+                <td>${r.distance == null ? '—' : r.distance + ' 米'}</td>
+                <td>${esc(fmtTime(r.created_at))}</td>
+            </tr>`).join('');
+    }
+}
+
+function refreshCheckinNow() {
+    loadCheckin().then(() => loadCheckinHistory()).catch(e => alert(e.message));
+}
+
+async function openCheckin() {
+    const mode = $('checkin-mode').value;
+    const title = $('checkin-title').value.trim();
+    const body = { mode, title };
+    if (mode === 'geo') {
+        body.lat = Number($('checkin-lat').value);
+        body.lng = Number($('checkin-lng').value);
+        body.radius = Number($('checkin-radius').value) || 500;
+        if (!Number.isFinite(body.lat) || !Number.isFinite(body.lng)) {
+            alert('地点定位签到需要先点“使用我当前的位置”，或手动填写经纬度');
+            return;
+        }
+    }
+    const btn = $('btn-checkin-open');
+    btn.disabled = true;
+    try {
+        const d = await api('/api/return/admin/checkin/open', { method: 'POST', body: JSON.stringify(body) });
+        await loadCheckin();
+        await loadCheckinHistory();
+        alert(`签到已开启\n方式：${d.session.mode_text}\n签到码：${d.session.code}`);
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function closeCheckin() {
+    if (!confirm('结束后校友端将不能再签到，已签到名单会保留在历史场次中。确认结束？')) return;
+    try {
+        const d = await api('/api/return/admin/checkin/close', { method: 'POST', body: JSON.stringify({ id: checkinSession ? checkinSession.id : 0 }) });
+        await loadCheckin();
+        await loadCheckinHistory();
+        alert(d.message || '签到已结束');
+    } catch (e) {
+        alert(e.message);
+    }
+}
+
+async function loadCheckinHistory() {
+    try {
+        const d = await api('/api/return/admin/checkin/history');
+        const box = $('checkin-history');
+        if (!d.sessions.length) {
+            box.innerHTML = '<div class="assign-hint">还没有历史场次</div>';
+            return;
+        }
+        box.innerHTML = d.sessions.map(s => `
+            <div class="bar-item">
+                <div class="bar-head">
+                    <span>${esc(fmtTime(s.created_at))} · ${esc(s.title)}</span>
+                    <span>${esc(s.mode_text)} · ${s.count} 人 · ${s.status === 'open' ? '进行中' : '已结束'}</span>
+                </div>
+            </div>`).join('');
+    } catch (e) { /* 历史列表失败不阻塞主流程 */ }
+}
+
+function locateForCheckin() {
+    if (!navigator.geolocation) { alert('当前浏览器不支持定位'); return; }
+    const btn = $('btn-checkin-locate');
+    btn.disabled = true; btn.textContent = '定位中...';
+    navigator.geolocation.getCurrentPosition(
+        p => {
+            $('checkin-lat').value = p.coords.latitude.toFixed(6);
+            $('checkin-lng').value = p.coords.longitude.toFixed(6);
+            btn.disabled = false; btn.textContent = '使用我当前的位置';
+        },
+        err => {
+            alert('定位失败：' + (err.message || '请检查浏览器定位权限'));
+            btn.disabled = false; btn.textContent = '使用我当前的位置';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
 }
 
 /* ---------------- 启动 ---------------- */
@@ -891,6 +1124,9 @@ document.addEventListener('DOMContentLoaded', function () {
     $('account-filter').onchange = renderAccounts;
     $('btn-assign-preview').onclick = () => loadAssign().catch(e => alert(e.message));
     $('btn-assign-apply').onclick = applyAssign;
+    $('btn-checkin-open').onclick = openCheckin;
+    $('btn-checkin-locate').onclick = locateForCheckin;
+    $('checkin-mode').onchange = () => { $('checkin-geo-bar').hidden = $('checkin-mode').value !== 'geo'; };
 
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => {
         b.onclick = () => switchView(b.dataset.view);
