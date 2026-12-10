@@ -416,7 +416,6 @@
     <nav class="topbar-menu">
         <a href="../index.html">新海高人官网</a>
         <a href="./login.html" class="active">统一认证中心</a>
-        <a href="./user.html">报名填报</a>
     </nav>
 </header>
 
@@ -506,7 +505,8 @@
                     <input type="checkbox" id="reg-agree">
                     <span>我已阅读并同意<a href="javascript:void(0)" id="open-notice">《2027年情系海高校友返校活动须知》</a></span>
                 </label>
-                <button type="submit" class="btn-submit" id="register-submit">注册并登录</button>
+                <button type="submit" class="btn-submit" id="register-submit">提交注册申请</button>
+                <p class="form-hint" style="margin-top:0.7rem;color:#64748b;line-height:1.7">注册后须由管理员审核，审核通过后才能登录并进入用户界面。</p>
                 <p class="form-status" id="register-status" role="status"></p>
             </form>
         </section>
@@ -723,15 +723,17 @@ async function doRegister(ev) {
             method: 'POST',
             body: JSON.stringify({ name, grad_year: gradYear, phone, witness, username, password, has_read_notice: true })
         });
-        localStorage.setItem(K.token, d.token);
-        localStorage.setItem(K.user, JSON.stringify(d.user || {}));
+        localStorage.removeItem(K.token);
+        localStorage.removeItem(K.user);
         localStorage.setItem('r2027_account', username);
-        setStatus(status, '注册成功，正在进入填报页...', 'success');
-        location.href = 'user.html';
+        setStatus(status, d.message || '注册申请已提交，请等待管理员审核通过后登录', 'success');
+        $('registerForm').reset();
+        btn.disabled = false;
+        btn.textContent = '提交注册申请';
     } catch (e) {
         setStatus(status, e.message, 'error');
         btn.disabled = false;
-        btn.textContent = '注册并登录';
+        btn.textContent = '提交注册申请';
     }
 }
 

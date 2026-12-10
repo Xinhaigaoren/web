@@ -407,40 +407,17 @@
                 </div>
             </div>
 
-            <!-- 高一志愿 -->
+            <!-- 综合志愿：三个志愿均可选择高一至高三所有班级 -->
             <div class="year-card">
-                <div class="year-header"><span class="year-badge">高一学年志愿</span></div>
+                <div class="year-header"><span class="year-badge">志愿填报</span></div>
+                <p class="page-subtitle">三个志愿均可选择高一、高二、高三的任意班级，且不能重复。</p>
                 <div class="form-grid volunteer-grid">
-                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaoyi"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaoyi"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaoyi"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-all"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-all"><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-all"><option value="">请选择</option></select></div>
                 </div>
-                <button class="btn-register" onclick="submitForm('高一')">提交高一志愿报名</button>
-                <div class="feedback-msg" id="msg-gaoyi"></div>
-            </div>
-
-            <!-- 高二志愿 -->
-            <div class="year-card">
-                <div class="year-header"><span class="year-badge">高二学年志愿</span></div>
-                <div class="form-grid volunteer-grid">
-                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaoer"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaoer"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaoer"><option value="">请选择</option></select></div>
-                </div>
-                <button class="btn-register" onclick="submitForm('高二')">提交高二志愿报名</button>
-                <div class="feedback-msg" id="msg-gaoer"></div>
-            </div>
-
-            <!-- 高三志愿 -->
-            <div class="year-card">
-                <div class="year-header"><span class="year-badge">高三学年志愿</span></div>
-                <div class="form-grid volunteer-grid">
-                    <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="vol1-gaosan"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第二志愿<span class="required">*</span></label><select id="vol2-gaosan"><option value="">请选择</option></select></div>
-                    <div class="form-group"><label>第三志愿<span class="required">*</span></label><select id="vol3-gaosan"><option value="">请选择</option></select></div>
-                </div>
-                <button class="btn-register" onclick="submitForm('高三')">提交高三志愿报名</button>
-                <div class="feedback-msg" id="msg-gaosan"></div>
+                <button class="btn-register" onclick="submitForm('综合')">提交综合志愿报名</button>
+                <div class="feedback-msg" id="msg-all"></div>
             </div>
         </div>
 
@@ -605,7 +582,7 @@ const API_BASE = 'https://hailin-alumni-api.onrender.com';
 const TOKEN_KEY = 'r2027_token';
 const MAX_SUBMIT_COUNT = 3;
 const targetApplicants = 1500;
-const YEAR_PREFIX = { '高一': 'gaoyi', '高二': 'gaoer', '高三': 'gaosan' };
+const YEAR_PREFIX = { '综合': 'all' };
 const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '未通过' };
 
 let classesData = {
@@ -640,7 +617,7 @@ async function api(path, opts = {}) {
     }
     let data = null;
     try { data = await res.json(); } catch (e) { }
-    if (res.status === 401) {
+    if (res.status === 401 || (res.status === 403 && /审核/.test((data && data.message) || ''))) {
         localStorage.removeItem(TOKEN_KEY);
         location.replace('login.html');
         throw new Error('登录状态已失效，请重新登录');
@@ -674,12 +651,12 @@ function switchNav(view) {
 /* ---------------- 初始化 ---------------- */
 function initSelects() {
     Object.keys(YEAR_PREFIX).forEach(yearKey => {
-        const prefix = YEAR_PREFIX[yearKey];
+        const prefix = YEAR_PREFIX[yearKey] || 'all';
         ['vol1', 'vol2', 'vol3'].forEach(v => {
             const sel = $(v + '-' + prefix);
             if (!sel) return;
             sel.innerHTML = '<option value="">请选择</option>' +
-                classesData[yearKey].map(c => `<option value="${esc(c.name)}">${esc(c.name)}（${esc(c.type || '')}）</option>`).join('');
+                Object.values(classesData).flat().map(c => `<option value="${esc(c.name)}">${esc(c.name)}（${esc(c.type || '')}）</option>`).join('');
         });
     });
 }
@@ -702,7 +679,7 @@ function updateRemainTip() {
     const left = remaining();
     tip.className = 'remain-tip ' + (left > 0 ? 'ok' : 'none');
     tip.textContent = left > 0
-        ? `您还有 ${left} 次提交/修改机会（每个学年各算一次，共 ${MAX_SUBMIT_COUNT} 次），修改后需重新审核。`
+        ? `您还有 ${left} 次提交/修改机会（每次提交或修改均计一次，共 ${MAX_SUBMIT_COUNT} 次），修改后需重新审核。`
         : `您的 ${MAX_SUBMIT_COUNT} 次提交/修改机会已用尽，如需更正请联系校友会管理员。`;
 }
 
@@ -755,7 +732,7 @@ function renderUser() {
 
 /* ---------------- 提交报名 ---------------- */
 async function submitForm(yearKey) {
-    const prefix = YEAR_PREFIX[yearKey];
+    const prefix = YEAR_PREFIX[yearKey] || 'all';
     const msg = $('msg-' + prefix);
     const setMsg = (txt, color) => { if (msg) { msg.textContent = txt; msg.style.color = color || '#2e7d32'; } };
     if (msg) msg.textContent = '';
@@ -818,7 +795,7 @@ function renderMyRegistration() {
         return `
         <div class="signup-block">
             <div class="signup-head">
-                <span class="signup-year">${esc(s.year_key)}学年报名</span>
+                <span class="signup-year">${s.year_key === '综合' ? '综合志愿填报' : esc(s.year_key) + '学年'}</span>
                 <span class="status-badge ${tagClass}">${STATUS_TEXT[s.status] || s.status}</span>
             </div>
             <div class="info-item"><div class="info-label">姓名</div><div class="info-value">${esc(s.name)}</div></div>
@@ -846,7 +823,7 @@ function enterEditMode(yearKey) {
     if (!s) return;
     editingYear = yearKey;
     switchNav('fill');
-    const prefix = YEAR_PREFIX[yearKey];
+    const prefix = YEAR_PREFIX[yearKey] || 'all';
     $('basic-name').value = s.name || '';
     $('basic-phone').value = s.phone || '';
     $('basic-school').value = s.school || '';

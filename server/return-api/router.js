@@ -9,8 +9,8 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
 const MAX_SUBMISSIONS = 3;
-const YEARS = ['高一', '高二', '高三'];
-const API_VERSION = '2027.1.0';
+const YEARS = ['综合', '高一', '高二', '高三'];
+const API_VERSION = '2027.2.0';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -35,6 +35,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         witness text,
         phone text,
         has_read_notice boolean not null default false,
+        approval_status text not null default 'pending',
         submit_count integer not null default 0,
         last_login_at timestamptz,
         created_at timestamptz not null default now(),
@@ -65,6 +66,10 @@ module.exports = function createReturnRouter(ctx = {}) {
       create index if not exists return_signups_status_idx on public.return_signups (status);
       create index if not exists return_signups_created_idx on public.return_signups (created_at desc);
     `);
+    // 老账号默认保留使用权限；新注册账号必须由管理员审核。
+    await dbQuery(`alter table public.return_users add column if not exists approval_status text not null default 'approved'`);
+    await dbQuery(`alter table public.return_users alter column approval_status set default 'pending'`);
+    await dbQuery(`create index if not exists return_users_approval_idx on public.return_users (approval_status)`);
     tablesReady = true;
   }
 
@@ -102,6 +107,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       witness: row.witness || '',
       phone: row.phone ? maskPhone(row.phone) : '',
       has_read_notice: !!row.has_read_notice,
+      approval_status: row.approval_status || 'approved',
       submit_count: Number(row.submit_count) || 0,
       remaining: Math.max(0, MAX_SUBMISSIONS - (Number(row.submit_count) || 0)),
       created_at: row.created_at
@@ -139,14 +145,18 @@ module.exports = function createReturnRouter(ctx = {}) {
     return jwt.sign({ kind: 'return', id: Number(id) }, TOKEN_SECRET || 'dev-secret-change-me', { expiresIn: '30d' });
   }
 
-  function requireReturnUser(req, res, next) {
+  async function requireReturnUser(req, res, next) {
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
     if (!token) return fail(res, 401, '请先登录');
     try {
       const payload = jwt.verify(token, TOKEN_SECRET || 'dev-secret-change-me');
       if (payload.kind !== 'return') return fail(res, 401, '登录状态无效，请重新登录');
-      req.returnUserId = Number(payload.id);
+      const userId = Number(payload.id);
+      const r = await dbQuery(`select approval_status from public.return_users where id=$1 limit 1`, [userId]);
+      if (!r.rows[0]) return fail(res, 401, '账号不存在，请重新登录');
+      if (r.rows[0].approval_status !== 'approved') return fail(res, 403, '账号尚未通过管理员审核，暂不能进入填报页');
+      req.returnUserId = userId;
       return next();
     } catch (e) {
       return fail(res, 401, '登录已过期，请重新登录');
@@ -202,12 +212,12 @@ module.exports = function createReturnRouter(ctx = {}) {
 
       const hash = await bcrypt.hash(password, 10);
       const r = await dbQuery(
-        `insert into public.return_users (username, password_hash, name, grad_year, witness, phone, has_read_notice)
-         values ($1,$2,$3,$4,$5,$6,true) returning *`,
+        `insert into public.return_users (username, password_hash, name, grad_year, witness, phone, has_read_notice, approval_status)
+         values ($1,$2,$3,$4,$5,$6,true,'pending') returning *`,
         [username, hash, name, gradYear, witness, phone]
       );
       const row = r.rows[0];
-      return ok(res, { message: '注册成功', token: signUserToken(row.id), user: publicUser(row) });
+      return ok(res, { message: '注册申请已提交，请等待管理员审核通过后登录', requiresApproval: true, user: publicUser(row) });
     } catch (e) {
       if (e && e.code === '23505') return fail(res, 409, '该用户名已被注册，请换一个');
       return fail(res, 500, '注册失败：' + e.message);
@@ -231,6 +241,8 @@ module.exports = function createReturnRouter(ctx = {}) {
       const okPwd = await bcrypt.compare(password, row.password_hash);
       if (!okPwd) { noteFail(key); return fail(res, 401, '用户名或密码错误'); }
       loginFails.delete(key);
+      if ((row.approval_status || 'approved') === 'pending') return fail(res, 403, '注册申请正在等待管理员审核，通过后才能进入用户界面');
+      if ((row.approval_status || 'approved') === 'rejected') return fail(res, 403, '注册申请未通过，如有疑问请联系管理员');
 
       await dbQuery(`update public.return_users set last_login_at=now() where id=$1`, [row.id]);
       return ok(res, { message: '登录成功', token: signUserToken(row.id), user: publicUser(row) });
@@ -285,7 +297,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const vol2 = str(body.vol2, 40);
       const vol3 = str(body.vol3, 40);
 
-      if (!YEARS.includes(yearKey)) return fail(res, 400, '请选择有效的高中学年');
+      if (!YEARS.includes(yearKey)) return fail(res, 400, '报名类型无效，请刷新页面后重试');
       if (!name || !school || !gradYear) return fail(res, 400, '请完整填写姓名、高校/单位和毕业年份');
       if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
       if (!vol1 || !vol2 || !vol3) return fail(res, 400, '请完整选择三个志愿');
@@ -342,7 +354,8 @@ module.exports = function createReturnRouter(ctx = {}) {
         where status <> 'rejected' and coalesce(vol1,'') <> ''
         group by 1,2`);
       const byYear = await dbQuery(`
-        select year_key, count(*)::int as n from public.return_signups where status <> 'rejected' group by 1`);
+        select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
+        from public.return_signups where status <> 'rejected' and coalesce(vol1,'') <> '' group by 1`);
       const recent = await dbQuery(`
         select name, phone, school, grad_year, year_key, vol1, status, created_at
         from public.return_signups
@@ -379,6 +392,38 @@ module.exports = function createReturnRouter(ctx = {}) {
 
   // ======================= 管理端 =======================
   const adminGuard = [requireAuth, requireAdmin];
+
+  // 注册账号审核：未通过前不签发用户 token，也不能读取或提交报名。
+  router.get('/admin/users', adminGuard, async (req, res) => {
+    try {
+      const r = await dbQuery(`
+        select id, username, name, grad_year, witness, phone, has_read_notice,
+               approval_status, submit_count, last_login_at, created_at
+        from public.return_users
+        order by case approval_status when 'pending' then 0 else 1 end, created_at desc
+        limit 500`);
+      return ok(res, { items: r.rows.map(publicUser), total: r.rows.length });
+    } catch (e) {
+      return fail(res, 500, '读取注册申请失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/users/review', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      const status = str(req.body && req.body.status, 20);
+      if (!id) return fail(res, 400, '缺少账号 ID');
+      if (!['approved', 'rejected', 'pending'].includes(status)) return fail(res, 400, '无效的审核状态');
+      const r = await dbQuery(
+        `update public.return_users set approval_status=$1, updated_at=now() where id=$2 returning *`,
+        [status, id]
+      );
+      if (!r.rows[0]) return fail(res, 404, '账号不存在');
+      return ok(res, { message: status === 'approved' ? '已批准该账号登录' : '注册审核状态已更新', user: publicUser(r.rows[0]) });
+    } catch (e) {
+      return fail(res, 500, '注册审核失败：' + e.message);
+    }
+  });
 
   router.get('/admin/signups', adminGuard, async (req, res) => {
     try {
@@ -458,7 +503,7 @@ module.exports = function createReturnRouter(ctx = {}) {
           count(*) filter (where status='approved')::int as approved,
           count(*) filter (where status='rejected')::int as rejected
         from public.return_signups`);
-      const years = await dbQuery(`select year_key, count(*)::int as n from public.return_signups group by 1`);
+      const years = await dbQuery(`select substring(vol1 from 1 for 2) as year_key, count(*)::int as n from public.return_signups where status <> 'rejected' and coalesce(vol1,'') <> '' group by 1`);
       const users = await dbQuery(`select count(*)::int as n from public.return_users`);
       return ok(res, {
         ...t.rows[0],

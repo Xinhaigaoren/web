@@ -313,6 +313,7 @@
     <aside class="sidebar">
         <div class="sidebar-header">报名管理</div>
         <a class="sidebar-btn active" data-view="signups">报名审核</a>
+        <a class="sidebar-btn" data-view="accounts">注册审核 <span id="pending-account-count"></span></a>
         <a class="sidebar-btn" data-view="overview">报名总览</a>
         <a class="sidebar-btn" data-view="help">操作说明</a>
         <a class="sidebar-btn" href="../index.html">返回新海高人官网</a>
@@ -354,6 +355,27 @@
                     <tbody id="tbody"></tbody>
                 </table>
                 <div class="table-empty" id="table-empty">暂无报名数据</div>
+            </div>
+        </section>
+
+        <section id="panel-accounts" hidden>
+            <h2 class="page-title">注册审核</h2>
+            <p class="page-subtitle">新注册校友必须审核通过后才能登录用户界面。拒绝后该账号仍不能登录。</p>
+            <div class="search-bar">
+                <div class="search-left">
+                    <select class="search-input" id="account-filter" style="max-width:12rem">
+                        <option value="">全部账号</option><option value="pending">待审核</option>
+                        <option value="approved">已通过</option><option value="rejected">未通过</option>
+                    </select>
+                </div>
+                <div class="search-right"><button type="button" class="btn-export" id="btn-accounts-refresh">刷新注册申请</button></div>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>证明人</th><th>联系电话</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
+                    <tbody id="accounts-tbody"></tbody>
+                </table>
+                <div class="table-empty" id="accounts-empty">暂无注册申请</div>
             </div>
         </section>
 
@@ -413,6 +435,7 @@ const ADMIN_NAME = 'r2027_admin_name';
 const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '未通过' };
 
 let items = [];
+let accounts = [];
 let overview = { total: 0, pending: 0, approved: 0, rejected: 0, accounts: 0, year_totals: {} };
 let filterStatus = '';
 let keyword = '';
@@ -504,14 +527,17 @@ async function loadAll(silent) {
     const qs = new URLSearchParams();
     if (filterStatus) qs.set('status', filterStatus);
     if (keyword) qs.set('q', keyword);
-    const [ov, list] = await Promise.all([
+    const [ov, list, accountList] = await Promise.all([
         api('/api/return/admin/overview'),
-        api('/api/return/admin/signups' + (qs.toString() ? '?' + qs.toString() : ''))
+        api('/api/return/admin/signups' + (qs.toString() ? '?' + qs.toString() : '')),
+        api('/api/return/admin/users')
     ]);
     overview = ov;
     items = list.items || [];
+    accounts = accountList.items || [];
     renderStats();
     renderTable();
+    renderAccounts();
     renderOverviewBars();
     $('sub-line').textContent = `共 ${overview.total} 条报名（${overview.accounts} 个账号）· 待审核 ${overview.pending} 条 · 已通过 ${overview.approved} 条`;
 }
@@ -564,6 +590,46 @@ function renderTable() {
             </td>
         </tr>`;
     }).join('');
+}
+
+function renderAccounts() {
+    const filter = $('account-filter') ? $('account-filter').value : '';
+    const list = accounts.filter(a => !filter || (a.approval_status || 'approved') === filter);
+    const pending = accounts.filter(a => a.approval_status === 'pending').length;
+    if ($('pending-account-count')) $('pending-account-count').textContent = pending ? `（${pending}）` : '';
+    const tbody = $('accounts-tbody');
+    const empty = $('accounts-empty');
+    if (!tbody || !empty) return;
+    empty.hidden = list.length > 0;
+    empty.textContent = filter ? '当前状态下暂无账号' : '暂无注册申请';
+    tbody.innerHTML = list.map(a => {
+        const status = a.approval_status || 'approved';
+        const tag = status === 'approved' ? 'status-approved' : (status === 'rejected' ? 'status-rejected' : 'status-pending');
+        return `<tr>
+            <td><b>${esc(a.name)}</b><span class="cell-sub">@${esc(a.username)}</span></td>
+            <td>${esc(a.grad_year)}</td><td>${esc(a.witness || '—')}</td><td>${esc(a.phone || '—')}</td>
+            <td>${esc((a.created_at || '').replace('T', ' ').slice(0, 16))}</td>
+            <td><span class="status-tag ${tag}">${STATUS_TEXT[status] || status}</span></td>
+            <td><button class="btn-action btn-approve" onclick="reviewAccount(${Number(a.id)},'approved',this)" ${status === 'approved' ? 'disabled' : ''}>批准</button>
+                <button class="btn-action btn-reject" onclick="reviewAccount(${Number(a.id)},'rejected',this)" ${status === 'rejected' ? 'disabled' : ''}>拒绝</button></td>
+        </tr>`;
+    }).join('');
+}
+
+async function reviewAccount(id, status, btn) {
+    if (status === 'rejected' && !confirm('确认拒绝该注册申请？该账号将无法登录用户界面。')) return;
+    const row = btn ? btn.closest('tr') : null;
+    if (row) row.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+        const d = await api('/api/return/admin/users/review', {
+            method: 'POST', body: JSON.stringify({ id, status })
+        });
+        await loadAll(true);
+        alert(d.message || '注册审核状态已更新');
+    } catch (e) {
+        alert(e.message);
+        await loadAll(true).catch(() => { });
+    }
 }
 
 function renderOverviewBars() {
@@ -669,6 +735,7 @@ async function exportCsv() {
 function switchView(view) {
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('panel-signups').hidden = view !== 'signups';
+    $('panel-accounts').hidden = view !== 'accounts';
     $('panel-overview').hidden = view !== 'overview';
     $('panel-help').hidden = view !== 'help';
 }
@@ -680,6 +747,8 @@ document.addEventListener('DOMContentLoaded', function () {
     $('gate-user').addEventListener('keydown', e => { if (e.key === 'Enter') $('gate-pwd').focus(); });
     $('btn-export').onclick = exportCsv;
     $('btn-batch').onclick = batchApprove;
+    $('btn-accounts-refresh').onclick = () => loadAll().catch(e => alert(e.message));
+    $('account-filter').onchange = renderAccounts;
 
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => {
         b.onclick = () => switchView(b.dataset.view);
