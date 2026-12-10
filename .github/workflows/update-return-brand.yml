@@ -1,0 +1,57 @@
+name: Update return site brand
+
+on:
+  push:
+    paths:
+      - '.github/workflows/update-return-brand.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-brand:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download and verify reviewed files
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --connect-timeout 20 'https://aka.doubaocdn.com/s/5xASZbRUfM' -o /tmp/return-login.html
+          curl -fL --retry 3 --connect-timeout 20 'https://aka.doubaocdn.com/s/R0rM9modwH' -o /tmp/return-user.html
+          curl -fL --retry 3 --connect-timeout 20 'https://aka.doubaocdn.com/s/BqvwuLe4vk' -o /tmp/return-admin.html
+          curl -fL --retry 3 --connect-timeout 20 'https://aka.doubaocdn.com/s/7ztjLI5aLh' -o /tmp/return-site-brand.css
+          echo 'f745a3a20419bd22476e75e3804e6dd176699aef7ad8ef14b6d862a8c5e0294d  /tmp/return-login.html' | sha256sum -c -
+          echo '2f0eb472a82146f0fe41c39cc4e44d6fffed9a33dd9fbb3563baf40f6b3f3f46  /tmp/return-user.html' | sha256sum -c -
+          echo 'd5c5099907a335c561b8c3f600623bb4fc1c1ab43f921671e643907b9e340607  /tmp/return-admin.html' | sha256sum -c -
+          echo 'ebacbdd85969ea2c12fcc182b3a5d76106587d776a1d6231a2bae9a6aff94c0c  /tmp/return-site-brand.css' | sha256sum -c -
+
+      - name: Install branded pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp /tmp/return-login.html return/login.html
+          cp /tmp/return-user.html return/user.html
+          cp /tmp/return-admin.html return/admin.html
+          cp /tmp/return-site-brand.css return/site-brand.css
+          grep -q '技术支持：新海高人' return/login.html
+          grep -q '技术支持：新海高人' return/user.html
+          grep -q '技术支持：新海高人' return/admin.html
+          grep -q '海林市高级中学校友（新海高人）' return/site-brand.css || grep -q '新海高人官网统一品牌样式' return/site-brand.css
+
+      - name: Commit and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add return/login.html return/user.html return/admin.html return/site-brand.css
+          if git diff --cached --quiet; then
+            echo 'Brand files already up to date.'
+            exit 0
+          fi
+          git commit -m 'feat(return): 统一新海高人官网品牌与技术支持页脚'
+          git push origin main
