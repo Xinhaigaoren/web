@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /server/
+Disallow: /_shots/
+
+Sitemap: https://xinhaigaoren.github.io/web/sitemap.xml

@@ -1,7 +1,7 @@
 name: Bootstrap Return Pages
 
 # 一次性引导：把本地构建好的返校报名系统页面与后端模块写入仓库，
-# 并把挂载代码并入 server/server.js（脚本幂等，可安全重跑）。
+# 并把挂载代码并入 server/server.js、在首页加报名入口（均幂等，可安全重跑）。
 on:
   workflow_dispatch:
   push:
@@ -50,11 +50,14 @@ jobs:
       - name: Mount router into server.js
         run: node server/return-api/apply-patch.mjs
 
+      - name: Patch homepage entry
+        run: python3 scripts/patch-home.py
+
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add return server/return-api server/server.js
+          git add return server/return-api server/server.js index.html
           if git diff --cached --quiet; then
             echo "没有需要提交的变更"
             exit 0
