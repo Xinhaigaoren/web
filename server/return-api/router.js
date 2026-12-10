@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.5.0';
+const API_VERSION = '2027.6.1';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -132,6 +132,30 @@ module.exports = function createReturnRouter(ctx = {}) {
       );
       create index if not exists return_pwd_resets_status_idx on public.return_pwd_resets (status);
       create index if not exists return_pwd_resets_user_idx on public.return_pwd_resets (user_id);
+    `);
+    // 征集志愿：设置项（通道开关/名额）+ 征集报名表
+    await dbQuery(`
+      create table if not exists public.return_settings (
+        key text primary key,
+        value text,
+        updated_at timestamptz not null default now()
+      );
+      create table if not exists public.return_collect (
+        id bigserial primary key,
+        user_id bigint not null references public.return_users(id) on delete cascade,
+        name text,
+        phone text,
+        grad_year text,
+        vol1 text,
+        vol2 text,
+        vol3 text,
+        assign_class text,
+        assign_source text,
+        assign_at timestamptz,
+        created_at timestamptz not null default now()
+      );
+      create unique index if not exists return_collect_user_idx on public.return_collect (user_id);
+      create index if not exists return_collect_created_idx on public.return_collect (created_at);
     `);
     tablesReady = true;
   }
@@ -550,8 +574,14 @@ module.exports = function createReturnRouter(ctx = {}) {
         [status, note || null, id]
       );
       if (!r.rows[0]) return fail(res, 404, '报名记录不存在');
+      // 自动提档：审核通过后立即按填报时间先后重排一次录取结果（存在手动/征集结果时自动跳过）
+      let auto = null;
+      if (status === 'approved') {
+        try { auto = await autoAssignAndSave(); } catch (e2) { auto = { skipped: true, message: '自动提档失败：' + e2.message }; }
+      }
       return ok(res, {
-        message: status === 'rejected' ? '已拒绝，该报名作废（不计入报名总数、不参与录取）' : '审核状态已更新',
+        message: (status === 'rejected' ? '已拒绝，该报名作废（不计入报名总数、不参与录取）' : '审核状态已更新') + (auto && !auto.skipped ? '；' + auto.message : ''),
+        auto,
         voided: status !== 'approved',
         signup: fullSignup(r.rows[0])
       });
@@ -574,7 +604,16 @@ module.exports = function createReturnRouter(ctx = {}) {
          where id = any($2::bigint[]) returning id`,
         [status, ids]
       );
-      return ok(res, { message: status === 'rejected' ? '已批量拒绝，相关报名作废' : '批量处理完成', updated: r.rowCount });
+      // 批量通过后同样按填报时间先后自动提档
+      let auto = null;
+      if (status === 'approved') {
+        try { auto = await autoAssignAndSave(); } catch (e2) { auto = { skipped: true, message: '自动提档失败：' + e2.message }; }
+      }
+      return ok(res, {
+        message: (status === 'rejected' ? '已批量拒绝，相关报名作废' : '批量处理完成') + (auto && !auto.skipped ? '；' + auto.message : ''),
+        auto,
+        updated: r.rowCount
+      });
     } catch (e) {
       return fail(res, 500, '批量审核失败：' + e.message);
     }
@@ -632,7 +671,7 @@ module.exports = function createReturnRouter(ctx = {}) {
   // ======================= 志愿排序（高考平行志愿规则） =======================
   // 规则：位次按报名先后；依次检索第一→第二→第三志愿，某班未满即录取；
   // 三个志愿都满时，服从调剂者调剂到同年级仍有空额的班（剩余名额多者优先），否则未录取。
-  const ASSIGN_SOURCE_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', manual: '管理员手动调剂', none: '未录取' };
+  const ASSIGN_SOURCE_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', manual: '管理员手动调剂', collect: '征集志愿', none: '未录取' };
 
   function classGrade(name) {
     const m = /^(高一|高二|高三)/.exec(String(name || ''));
@@ -740,6 +779,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       }
       // 未通过审核的记录不参与录取，清空其历史录取结果
       await dbQuery(`update public.return_signups set assign_class=null, assign_source=null, assign_at=null where status <> 'approved'`);
+      try { await setSetting('capacity', String(data.summary.capacity)); } catch (e2) { /* 忽略设置写入失败 */ }
       return ok(res, {
         ...data,
         message: `已保存录取结果：共 ${data.rows.length} 人，未录取 ${data.summary.none} 人`,
@@ -814,6 +854,214 @@ module.exports = function createReturnRouter(ctx = {}) {
       return ok(res, { message: `已取消 ${u.rows[0].name} 的录取结果`, signup: fullSignup(u.rows[0]) });
     } catch (e) {
       return fail(res, 500, '取消录取失败：' + e.message);
+    }
+  });
+
+  // ======================= 征集志愿（无人班级） + 自动提档 =======================
+  async function getSetting(key, def) {
+    const r = await dbQuery(`select value from public.return_settings where key=$1 limit 1`, [key]);
+    return (r.rows[0] && r.rows[0].value) || def;
+  }
+
+  async function setSetting(key, value) {
+    await dbQuery(
+      `insert into public.return_settings (key, value, updated_at) values ($1,$2,now())
+       on conflict (key) do update set value=excluded.value, updated_at=now()`,
+      [key, String(value)]
+    );
+  }
+
+  // 当前录取占用情况（以库里已保存的 assign_class 为准）
+  async function classUsage() {
+    const cap = Math.max(1, Math.min(200, Number(await getSetting('capacity', CLASS_CAPACITY_DEFAULT)) || CLASS_CAPACITY_DEFAULT));
+    const r = await dbQuery(
+      `select assign_class as name, count(*)::int as n from public.return_signups
+        where status='approved' and coalesce(assign_class,'') <> '' group by 1`
+    );
+    const used = {};
+    r.rows.forEach((row) => { used[row.name] = Number(row.n) || 0; });
+    const classes = CLASSES.map((c) => ({
+      name: c, grade: classGrade(c), used: used[c] || 0, capacity: cap, left: Math.max(0, cap - (used[c] || 0))
+    }));
+    const assigned = classes.reduce((a, c) => a + c.used, 0);
+    return { cap, classes, assigned, emptyClasses: classes.filter((c) => c.used === 0) };
+  }
+
+  // 自动提档：按填报时间先后（created_at asc）依次检索三个志愿并调剂，直接落库
+  async function autoAssignAndSave() {
+    // 已有管理员手动调剂 / 征集志愿结果时不再自动覆盖，避免冲掉人工安排
+    const manual = await dbQuery(
+      `select count(*)::int as n from public.return_signups where status='approved' and assign_source in ('manual','collect')`
+    );
+    if (Number((manual.rows[0] && manual.rows[0].n) || 0) > 0) {
+      return { skipped: true, message: '已存在手动调剂/征集志愿结果，本次未自动提档' };
+    }
+    const cap = Number(await getSetting('capacity', CLASS_CAPACITY_DEFAULT)) || CLASS_CAPACITY_DEFAULT;
+    const rows = await loadAssignable();
+    if (!rows.length) return { skipped: true, message: '暂无审核通过的报名' };
+    const data = allocate(rows, cap);
+    for (const row of data.rows) {
+      await dbQuery(
+        `update public.return_signups set assign_class=$1, assign_source=$2, assign_at=now() where id=$3`,
+        [row.assigned_class || null, row.assign_source || 'none', row.id]
+      );
+    }
+    return { skipped: false, total: data.rows.length, none: data.summary.none, message: `已自动提档录取 ${data.rows.length} 人，未录取 ${data.summary.none} 人` };
+  }
+
+  // ---------- 用户端 ----------
+  router.get('/collect', requireReturnUser, async (req, res) => {
+    try {
+      const status = await getSetting('collect_status', 'closed');
+      const usage = await classUsage();
+      const mine = await dbQuery(`select * from public.return_collect where user_id=$1 order by id desc limit 1`, [req.user.id]);
+      const list = await dbQuery(
+        `select c.*, u.username from public.return_collect c join public.return_users u on u.id=c.user_id
+          order by c.created_at asc limit 300`
+      );
+      const canFill = status === 'open';
+      return ok(res, {
+        status,
+        open: canFill,
+        classes: usage.classes.map((c) => ({ name: c.name, grade: c.grade, left: c.left, capacity: c.capacity })),
+        empty_classes: usage.emptyClasses.map((c) => ({ name: c.name, grade: c.grade, left: c.left })),
+        assigned: usage.assigned,
+        mine: mine.rows[0] ? {
+          id: Number(mine.rows[0].id),
+          vol1: mine.rows[0].vol1 || '', vol2: mine.rows[0].vol2 || '', vol3: mine.rows[0].vol3 || '',
+          assign_class: mine.rows[0].assign_class || '',
+          created_at: mine.rows[0].created_at
+        } : null,
+        // 名单只在通道关闭后公布
+        list: canFill ? [] : list.rows.map((r) => ({
+          name: r.name || '', username: r.username || '',
+          assign_class: r.assign_class || '',
+          vol1: r.vol1 || '', vol2: r.vol2 || '', vol3: r.vol3 || '',
+          created_at: r.created_at
+        }))
+      });
+    } catch (e) {
+      return fail(res, 500, '读取征集志愿失败：' + e.message);
+    }
+  });
+
+  router.post('/collect/submit', requireReturnUser, async (req, res) => {
+    try {
+      const status = await getSetting('collect_status', 'closed');
+      if (status !== 'open') return fail(res, 403, '征集志愿通道未开放');
+      const body = req.body || {};
+      const vols = [str(body.vol1, 40), str(body.vol2, 40), str(body.vol3, 40)];
+      if (!vols[0]) return fail(res, 400, '请至少选择第一志愿');
+      const usage = await classUsage();
+      const empties = usage.emptyClasses.map((c) => c.name);
+      const picked = vols.filter(Boolean);
+      if (new Set(picked).size !== picked.length) return fail(res, 400, '志愿不能重复选择');
+      for (const v of picked) {
+        if (!CLASSES.includes(v)) return fail(res, 400, '班级不存在：' + v);
+        if (!empties.includes(v)) return fail(res, 409, `${v} 已有人报名，不在征集名单内`);
+      }
+      const u = await dbQuery(`select * from public.return_users where id=$1 limit 1`, [req.user.id]);
+      const user = u.rows[0];
+      if (!user) return fail(res, 404, '账号不存在');
+      const s = await dbQuery(
+        `select * from public.return_signups where user_id=$1 and status='approved' order by id desc limit 1`, [user.id]
+      );
+      const signup = s.rows[0];
+      const r = await dbQuery(
+        `insert into public.return_collect (user_id, name, phone, grad_year, vol1, vol2, vol3)
+         values ($1,$2,$3,$4,$5,$6,$7)
+         on conflict (user_id) do update set vol1=excluded.vol1, vol2=excluded.vol2, vol3=excluded.vol3,
+           assign_class=null, assign_source=null, assign_at=null, created_at=now()
+         returning *`,
+        [user.id, (signup && signup.name) || user.name || user.username, (signup && signup.phone) || user.phone || '',
+         (signup && signup.grad_year) || '', vols[0], vols[1] || null, vols[2] || null]
+      );
+      return ok(res, { message: '征集志愿已提交，等待管理员确认（通道关闭后公布结果）', collect: { id: Number(r.rows[0].id), vol1: vols[0], vol2: vols[1], vol3: vols[2] } });
+    } catch (e) {
+      return fail(res, 500, '提交征集志愿失败：' + e.message);
+    }
+  });
+
+  // ---------- 管理端 ----------
+  router.get('/admin/collect', adminGuard, async (req, res) => {
+    try {
+      const status = await getSetting('collect_status', 'closed');
+      const usage = await classUsage();
+      const r = await dbQuery(
+        `select c.*, u.username from public.return_collect c join public.return_users u on u.id=c.user_id
+          order by c.created_at asc limit 500`
+      );
+      return ok(res, {
+        status,
+        capacity: usage.cap,
+        assigned: usage.assigned,
+        classes: usage.classes,
+        empty_classes: usage.emptyClasses,
+        items: r.rows.map((x) => ({
+          id: Number(x.id), name: x.name || '', username: x.username || '', phone: x.phone || '',
+          grad_year: x.grad_year || '', vol1: x.vol1 || '', vol2: x.vol2 || '', vol3: x.vol3 || '',
+          assign_class: x.assign_class || '', created_at: x.created_at
+        }))
+      });
+    } catch (e) {
+      return fail(res, 500, '读取征集志愿失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/collect/status', adminGuard, async (req, res) => {
+    try {
+      const status = str(req.body && req.body.status, 10);
+      if (!['open', 'closed'].includes(status)) return fail(res, 400, '无效的通道状态');
+      await setSetting('collect_status', status);
+      let message = status === 'open' ? '征集志愿通道已开放，校友端即可填报' : '征集志愿通道已关闭，名单已公布';
+      if (status === 'closed') {
+        // 关闭时按填报时间先后自动分配征集志愿
+        const usage = await classUsage();
+        const left = {};
+        usage.classes.forEach((c) => { left[c.name] = c.left; });
+        const items = await dbQuery(`select * from public.return_collect where coalesce(assign_class,'') = '' order by created_at asc, id asc limit 500`);
+        let n = 0;
+        for (const it of items.rows) {
+          const vols = [it.vol1, it.vol2, it.vol3].map((v) => String(v || '').trim()).filter(Boolean);
+          const pick = vols.find((v) => (left[v] || 0) > 0);
+          if (!pick) continue;
+          left[pick] -= 1;
+          await dbQuery(`update public.return_collect set assign_class=$1, assign_source='collect', assign_at=now() where id=$2`, [pick, it.id]);
+          await dbQuery(
+            `update public.return_signups set assign_class=$1, assign_source='collect', assign_at=now(), updated_at=now()
+              where id = (select id from public.return_signups where user_id=$2 and status='approved' order by id desc limit 1)`,
+            [pick, it.user_id]
+          );
+          n += 1;
+        }
+        if (n) message += `，系统已按填报时间自动分配 ${n} 人`;
+      }
+      return ok(res, { status, message });
+    } catch (e) {
+      return fail(res, 500, '切换征集通道失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/collect/assign', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      const className = str(req.body && req.body.class_name, 40);
+      if (!id) return fail(res, 400, '缺少征集记录 ID');
+      if (!className) return fail(res, 400, '请选择班级');
+      if (!CLASSES.includes(className)) return fail(res, 400, '班级不存在：' + className);
+      const r = await dbQuery(
+        `update public.return_collect set assign_class=$1, assign_source='manual', assign_at=now() where id=$2 returning *`,
+        [className, id]
+      );
+      if (!r.rows[0]) return fail(res, 404, '征集记录不存在');
+      await dbQuery(
+        `update public.return_signups set assign_class=$1, assign_source='collect', assign_at=now(), updated_at=now()
+          where id = (select id from public.return_signups where user_id=$2 and status='approved' order by id desc limit 1)`,
+        [className, r.rows[0].user_id]
+      );
+      return ok(res, { message: `已将 ${r.rows[0].name} 安排到 ${className}` });
+    } catch (e) {
+      return fail(res, 500, '征集志愿分配失败：' + e.message);
     }
   });
 

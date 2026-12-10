@@ -24,7 +24,7 @@
 <style>
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { font-size: 1vw; }
+    html { font-size: 1.08vw; }
     body {
         font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
         background-color: #f4f4f4;
@@ -318,6 +318,21 @@
 
     .signup-block { border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.2rem 1.5rem; background: #fff; }
     .vol-cleared { margin: 0.2rem 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: 0.45rem; background: #fef2f2; border-left: 3px solid #94070A; color: #94070A; font-size: 0.88rem; line-height: 1.6; }
+    /* ---------------- 征集志愿 ---------------- */
+    .collect-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+    .collect-status { font-size: 0.82rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+    .collect-status.on { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .collect-status.off { background: #f8fafc; color: #94a3b8; border-color: #e2e8f0; }
+    .collect-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.9rem 0 1rem; }
+    .collect-chip { font-size: 0.85rem; padding: 0.32rem 0.7rem; border-radius: 999px; background: #fff5f5; color: #94070A; border: 1px solid #f3d5d5; }
+    .collect-chip small { color: #b06a6a; margin-left: 0.3rem; }
+    .collect-mine { margin-top: 0.9rem; font-size: 0.9rem; color: #334155; line-height: 1.7; }
+    .collect-list-empty { color: #94a3b8; font-size: 0.9rem; padding: 0.8rem 0; }
+    .collect-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.9rem; }
+    .collect-row:last-child { border-bottom: none; }
+    .collect-row .who { color: #0f172a; font-weight: 600; }
+    .collect-row .what { color: #64748b; }
+    .collect-row .got { color: #94070A; font-weight: 600; white-space: nowrap; }
     .signup-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.8rem; border-bottom: 2px solid #f4f4f4; margin-bottom: 0.4rem; }
     .signup-year { font-size: 1.05rem; font-weight: bold; color: #94070A; }
     .status-badge { font-size: 0.78rem; font-weight: bold; padding: 0.22rem 0.7rem; border-radius: 0.3rem; }
@@ -377,6 +392,7 @@
         <a href="../index.html">新海高人官网</a>
         <a id="nav-fill" class="active" onclick="switchNav('fill')">校友返校报备信息填写</a>
         <a id="nav-my" onclick="switchNav('my')">我的报名</a>
+        <a id="nav-collect" onclick="switchNav('collect')" style="display:none;">征集志愿</a>
         <a id="nav-dashboard" onclick="switchNav('dashboard')">实时报名数据看板</a>
         <a id="nav-checkin" onclick="switchNav('checkin')">现场签到</a>
         <a id="nav-class-info" onclick="switchNav('class-info')">宣讲班级具体信息</a>
@@ -452,6 +468,32 @@
             <p class="page-subtitle">签到由管理员发起，可按地点定位、扫码或输入签到码完成，签到名单实时同步到管理端。</p>
             <div class="basic-info-card" id="checkin-box">
                 <h3>正在获取签到状态...</h3>
+            </div>
+        </div>
+    <!-- 视图 5：征集志愿 -->
+        <div id="view-collect" class="view-section">
+            <h2 class="page-title">征集志愿填报</h2>
+            <p class="page-subtitle">首轮录取后仍无人报名的班级会进入征集名单。通道由管理员开放，关闭时系统按提交时间先后自动分配班级。</p>
+            <div class="basic-info-card">
+                <div class="collect-head">
+                    <h3 id="collect-state">正在获取通道状态…</h3>
+                    <span class="collect-status" id="collect-badge">未开放</span>
+                </div>
+                <div class="collect-chips" id="collect-empty-chips"></div>
+                <div id="collect-form" hidden>
+                    <div class="form-grid volunteer-grid">
+                        <div class="form-group"><label>第一志愿<span class="required">*</span></label><select id="col-vol1"></select></div>
+                        <div class="form-group"><label>第二志愿</label><select id="col-vol2"></select></div>
+                        <div class="form-group"><label>第三志愿</label><select id="col-vol3"></select></div>
+                    </div>
+                    <button class="btn-register" onclick="submitCollect(this)">提交征集志愿</button>
+                    <div class="feedback-msg" id="msg-collect"></div>
+                </div>
+                <div class="collect-mine" id="collect-mine"></div>
+            </div>
+            <div class="basic-info-card" style="margin-top:1.2rem;">
+                <h3>征集名单与分配结果</h3>
+                <div id="collect-list" class="collect-list-empty">通道关闭后统一公布结果</div>
             </div>
         </div>
     </div>
@@ -611,6 +653,7 @@ const MAX_SUBMIT_COUNT = 3;
 const targetApplicants = 1500;
 const YEAR_PREFIX = { '综合': 'all' };
 const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '已作废' };
+const ASSIGN_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', manual: '管理员调剂', collect: '征集志愿', none: '未录取' };
 
 let classesData = {
     '高一': classDatabase['高一'].map(c => ({ ...c, count: 0, capacity: 5 })),
@@ -661,9 +704,117 @@ function logout() {
     location.replace('login.html');
 }
 
+/* ---------------- 征集志愿（通道由管理员开关，开放时导航才出现） ---------------- */
+let collectState = null;
+let collectTimer = null;
+
+async function refreshCollect(silent) {
+    try {
+        const d = await api('/api/return/collect');
+        collectState = d;
+        const nav = $('nav-collect');
+        if (nav) nav.style.display = d.open ? '' : 'none';
+        if ($('view-collect')) renderCollectView();
+    } catch (e) {
+        if (!silent) console.warn('读取征集志愿状态失败', e);
+    }
+}
+
+function startCollectPolling() {
+    refreshCollect(true);
+    if (collectTimer) clearInterval(collectTimer);
+    collectTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') refreshCollect(true);
+    }, 20000);
+}
+
+function fillCollectSelects(empties, mine) {
+    const preset = [mine && mine.vol1, mine && mine.vol2, mine && mine.vol3];
+    ['col-vol1', 'col-vol2', 'col-vol3'].forEach((id, i) => {
+        const sel = $(id);
+        if (!sel) return;
+        sel.innerHTML = '<option value="">' + (i === 0 ? '请选择' : '可不选') + '</option>' +
+            empties.map(c => '<option value="' + esc(c.name) + '">' + esc(c.name) + '（余 ' + c.left + '）</option>').join('');
+        const want = sel.value || preset[i] || '';
+        if (want) sel.value = want;
+    });
+}
+
+function renderCollectView() {
+    const d = collectState;
+    if (!d) return;
+    const empties = (d.empty_classes || []).filter(c => c.left > 0);
+    const stateEl = $('collect-state');
+    if (stateEl) stateEl.textContent = d.open ? '征集通道已开放' : '征集通道未开放';
+    const badge = $('collect-badge');
+    if (badge) {
+        badge.textContent = d.open ? '开放中' : '已关闭';
+        badge.className = 'collect-status ' + (d.open ? 'on' : 'off');
+    }
+    const chips = $('collect-empty-chips');
+    if (chips) {
+        chips.innerHTML = empties.length
+            ? '<span class="collect-chip" style="background:#f8fafc;color:#64748b;border-color:#e2e8f0;">无人报名班级 ' + empties.length + ' 个</span>'
+              + empties.map(c => '<span class="collect-chip">' + esc(c.name) + '<small>余 ' + c.left + '</small></span>').join('')
+            : '<span class="collect-chip" style="background:#f8fafc;color:#64748b;border-color:#e2e8f0;">本轮所有班级均有人报名，无需征集</span>';
+    }
+    const form = $('collect-form');
+    if (form) {
+        form.hidden = !d.open || !empties.length;
+        if (d.open && empties.length) fillCollectSelects(empties, d.mine);
+    }
+    const mineBox = $('collect-mine');
+    if (mineBox) {
+        if (d.mine) {
+            mineBox.innerHTML = '已提交征集志愿：<b>' + esc(d.mine.vol1 || '-') + '</b> / ' + esc(d.mine.vol2 || '-') + ' / ' + esc(d.mine.vol3 || '-')
+                + (d.mine.assign_class
+                    ? '　分配结果：<b style="color:#94070A;">' + esc(d.mine.assign_class) + '</b>'
+                    : (d.open ? '　（通道关闭后由系统按提交时间统一分配）' : ''));
+        } else {
+            mineBox.innerHTML = d.open ? '' : '<span style="color:#94a3b8;">通道未开放时无法提交征集志愿。</span>';
+        }
+    }
+    const listBox = $('collect-list');
+    if (listBox) {
+        const list = d.list || [];
+        if (d.open) {
+            listBox.className = 'collect-list-empty';
+            listBox.innerHTML = '通道开放中，关闭后统一公布结果';
+        } else if (!list.length) {
+            listBox.className = 'collect-list-empty';
+            listBox.innerHTML = '本次没有征集志愿填报记录';
+        } else {
+            listBox.className = '';
+            listBox.innerHTML = list.map(r => '<div class="collect-row">'
+                + '<span class="who">' + esc(r.name || r.username) + '</span>'
+                + '<span class="what">' + esc(r.vol1 || '-') + ' / ' + esc(r.vol2 || '-') + ' / ' + esc(r.vol3 || '-') + '</span>'
+                + '<span class="got">' + esc(r.assign_class || '未分配') + '</span>'
+                + '</div>').join('');
+        }
+    }
+}
+
+async function submitCollect(btn) {
+    const msg = $('msg-collect');
+    const vols = ['col-vol1', 'col-vol2', 'col-vol3'].map(id => (($(id) || {}).value || '').trim());
+    const picked = vols.filter(Boolean);
+    if (!vols[0]) { if (msg) { msg.textContent = '请选择第一志愿'; msg.style.color = '#b91c1c'; } return; }
+    if (new Set(picked).size !== picked.length) { if (msg) { msg.textContent = '志愿不能重复选择'; msg.style.color = '#b91c1c'; } return; }
+    if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+    try {
+        const d = await api('/api/return/collect/submit', { method: 'POST', body: JSON.stringify({ vol1: vols[0], vol2: vols[1], vol3: vols[2] }) });
+        if (msg) { msg.textContent = d.message || '征集志愿已提交'; msg.style.color = '#047857'; }
+        await refreshCollect(true);
+    } catch (e) {
+        if (msg) { msg.textContent = e.message; msg.style.color = '#b91c1c'; }
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '提交征集志愿'; }
+    }
+}
+
 /* ---------------- 视图切换 ---------------- */
 function switchNav(view) {
-    const map = { 'fill': 'view-fill', 'my': 'view-my', 'dashboard': 'view-dashboard', 'class-info': 'view-class-info', 'checkin': 'view-checkin' };
+    const map = { 'fill': 'view-fill', 'my': 'view-my', 'dashboard': 'view-dashboard', 'class-info': 'view-class-info', 'checkin': 'view-checkin', 'collect': 'view-collect' };
     Object.keys(map).forEach(k => {
         const sec = $(map[k]);
         if (sec) sec.classList.toggle('active', k === view);
@@ -676,6 +827,7 @@ function switchNav(view) {
     else stopCheckinView();
     if (view === 'my') startMyView();
     else stopMyView();
+    if (view === 'collect') refreshCollect(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1127,6 +1279,7 @@ function renderMyRegistration() {
             <div class="info-item"><div class="info-label">毕业年份</div><div class="info-value">${esc(s.grad_year)}</div></div>
             <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${cleared ? '未填报' : esc(s.vol1) + ' / ' + esc(s.vol2) + ' / ' + esc(s.vol3)}</div></div>
             <div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>
+            <div class="info-item"><div class="info-label">录取结果</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.assign_class ? esc(s.assign_class) + (s.assign_source ? '（' + esc(ASSIGN_TEXT[s.assign_source] || '') + '）' : '') : (s.status === 'approved' ? '暂未录取，可关注征集志愿通道' : '待审核通过后生成')}</div></div>
             <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
             <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc((s.updated_at || s.created_at || '').replace('T', ' ').slice(0, 16))}</div></div>
             ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
@@ -1256,6 +1409,7 @@ document.addEventListener('DOMContentLoaded', function () {
     updateOverallProgress();
     renderStream();
     refresh();
+    startCollectPolling();
     setInterval(() => { if (document.visibilityState === 'visible') refreshStatsOnly(); }, 20000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshStatsOnly(); });
 });

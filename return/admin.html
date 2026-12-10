@@ -24,7 +24,7 @@
 <style>
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html { font-size: 1vw; }
+    html { font-size: 1.08vw; }
     body {
         font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
         background-color: #f4f4f4;
@@ -282,12 +282,12 @@
     .help-card b { color: #94070A; }
 
     @media (max-width: 1200px) {
-        html { font-size: 1.4vw; }
+        html { font-size: 1.51vw; }
         .stat-grid { grid-template-columns: repeat(2, 1fr); }
         .overview-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 768px) {
-        html { font-size: 3.6vw; }
+        html { font-size: 3.89vw; }
         .topbar { height: auto; padding: 0.6rem 1rem; flex-wrap: wrap; }
         .topbar-left .system-name-big { font-size: 1rem; margin-left: 0.4rem; }
         .topbar-menu { gap: 0.8rem; font-size: 0.85rem; }
@@ -447,6 +447,26 @@
             <div class="overview-box assign-board">
                 <h3>各班名额使用情况</h3>
                 <div class="bar-list" id="assign-class-bars"></div>
+            </div>
+
+            <div class="overview-box collect-board">
+                <div class="collect-head">
+                    <h3>征集志愿（无人班级）</h3>
+                    <div class="collect-actions">
+                        <span class="collect-status" id="collect-status">通道：未开放</span>
+                        <button type="button" class="btn-batch" id="btn-collect-open">开放通道</button>
+                        <button type="button" class="btn-export" id="btn-collect-close">关闭通道并公布名单</button>
+                    </div>
+                </div>
+                <p class="page-subtitle">录取结束后，没有任何人被录取的班级自动进入征集名单。通道开放期间校友端可填报；关闭时系统按填报时间先后自动分配（每班上限同上方名额），也可在下方手动指派。</p>
+                <div class="collect-empty-list" id="collect-empty-classes"></div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead><tr><th>#</th><th>姓名</th><th>联系电话</th><th>填报时间</th><th>征集志愿（一 / 二 / 三）</th><th>安排班级</th><th>手动指派</th></tr></thead>
+                        <tbody id="collect-tbody"></tbody>
+                    </table>
+                    <div class="table-empty" id="collect-empty">暂无征集志愿填报</div>
+                </div>
             </div>
         </section>
 
@@ -975,6 +995,93 @@ async function applyAssign() {
     }
 }
 
+/* ---------------- 征集志愿 ---------------- */
+let collectData = null;
+
+async function loadCollect() {
+    const d = await api('/api/return/admin/collect');
+    collectData = d;
+    renderCollect(d);
+    return d;
+}
+
+function renderCollect(d) {
+    const statusEl = $('collect-status');
+    const open = d.status === 'open';
+    if (statusEl) {
+        statusEl.textContent = open ? '通道：开放中' : '通道：已关闭';
+        statusEl.className = 'collect-status ' + (open ? 'on' : 'off');
+    }
+    const btnOpen = $('btn-collect-open');
+    const btnClose = $('btn-collect-close');
+    if (btnOpen) btnOpen.disabled = open;
+    if (btnClose) btnClose.disabled = !open;
+
+    const empties = d.empty_classes || [];
+    const box = $('collect-empty-classes');
+    if (box) {
+        box.innerHTML = empties.length
+            ? `<span class="collect-label">无人班级 ${empties.length} 个：</span>` + empties.map(c => `<span class="collect-chip">${esc(c.name)}</span>`).join('')
+            : `<span class="collect-label">本次录取后所有班级均有人报名，无需征集。</span>`;
+    }
+
+    const items = d.items || [];
+    const classNames = (d.classes || []).map(c => c.name);
+    $('collect-empty').hidden = items.length > 0;
+    $('collect-tbody').innerHTML = items.map((it, i) => `
+        <tr>
+            <td>${i + 1}</td>
+            <td><b>${esc(it.name)}</b><div class="cell-mute">${esc(it.username)}</div></td>
+            <td>${esc(it.phone || '—')}</td>
+            <td>${esc(String(it.created_at || '').replace('T', ' ').slice(0, 16))}</td>
+            <td class="vol-cell"><b>${esc(it.vol1 || '—')}</b><br>${esc(it.vol2 || '—')}<br>${esc(it.vol3 || '—')}</td>
+            <td>${it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">待分配</span>'}</td>
+            <td class="assign-ops">
+                <select class="mini-select" id="cpick-${it.id}">
+                    <option value="">选择班级</option>
+                    ${classNames.map(c => `<option value="${esc(c)}" ${c === it.assign_class ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                </select>
+                <button class="btn-action btn-approve" onclick="collectAssign(${it.id},this)">指派</button>
+            </td>
+        </tr>`).join('');
+}
+
+async function setCollectStatus(status, btn) {
+    const tip = status === 'open'
+        ? '确认开放征集志愿通道？\n\n校友端“我的报名”会出现征集填报入口，仅能选择无人班级。'
+        : '确认关闭征集志愿通道？\n\n关闭后立即公布名单，并自动按填报时间先后为已填报的同学分配班级。';
+    if (!confirm(tip)) return;
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '处理中...'; }
+    try {
+        const d = await api('/api/return/admin/collect/status', { method: 'POST', body: JSON.stringify({ status }) });
+        await loadCollect();
+        alert(d.message || '已更新');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+async function collectAssign(id, btn) {
+    const sel = $('cpick-' + id);
+    const cls = sel ? sel.value : '';
+    if (!cls) { alert('请先选择要指派到的班级'); return; }
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+        const d = await api('/api/return/admin/collect/assign', { method: 'POST', body: JSON.stringify({ id, class_name: cls }) });
+        await loadCollect();
+        if (!$('panel-assign').hidden) await loadAssign().catch(() => { });
+        alert(d.message || '已指派');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
 async function clearVolunteers(id, btn) {
     const it = items.find(x => x.id === id);
     const who = it ? it.name : '该校友';
@@ -1101,7 +1208,7 @@ function switchView(view) {
     $('panel-checkin').hidden = view !== 'checkin';
     $('panel-overview').hidden = view !== 'overview';
     $('panel-help').hidden = view !== 'help';
-    if (view === 'assign') loadAssign().catch(e => alert(e.message));
+    if (view === 'assign') { loadAssign().catch(e => alert(e.message)); loadCollect().catch(() => { }); }
     if (view === 'checkin') {
         loadCheckin().then(loadCheckinHistory).catch(e => alert(e.message));
         if (checkinTimer) clearInterval(checkinTimer);
@@ -1282,6 +1389,8 @@ document.addEventListener('DOMContentLoaded', function () {
     $('account-filter').onchange = renderAccounts;
     $('btn-assign-preview').onclick = () => loadAssign().catch(e => alert(e.message));
     $('btn-assign-apply').onclick = applyAssign;
+    $('btn-collect-open').onclick = function () { setCollectStatus('open', this); };
+    $('btn-collect-close').onclick = function () { setCollectStatus('closed', this); };
     $('btn-checkin-open').onclick = openCheckin;
     $('btn-checkin-locate').onclick = locateForCheckin;
     $('checkin-mode').onchange = () => { $('checkin-geo-bar').hidden = $('checkin-mode').value !== 'geo'; };
