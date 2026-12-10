@@ -587,15 +587,15 @@ async function loadAll(silent) {
     renderTable();
     renderAccounts();
     renderOverviewBars();
-    $('sub-line').textContent = `共 ${overview.total} 条报名（${overview.accounts} 个账号）· 待审核 ${overview.pending} 条 · 已通过 ${overview.approved} 条`;
+    $('sub-line').textContent = `有效报名 ${overview.total} 条（累计提交 ${overview.submitted || 0} 条）· 待审核 ${overview.pending} 条 · 已作废 ${overview.rejected} 条 · ${overview.accounts} 个账号`;
 }
 
 function renderStats() {
     const cards = [
-        { k: '报名总数', v: overview.total, cls: 'hot' },
+        { k: '有效报名（已通过）', v: overview.total, cls: 'hot' },
         { k: '待审核', v: overview.pending, cls: 'warn' },
-        { k: '已通过', v: overview.approved, cls: 'ok' },
-        { k: '未通过', v: overview.rejected, cls: '' },
+        { k: '已作废（未通过）', v: overview.rejected, cls: '' },
+        { k: '累计提交', v: overview.submitted || 0, cls: '' },
         { k: '报名账号', v: overview.accounts, cls: '' }
     ];
     $('stat-grid').innerHTML = cards.map(c => `
@@ -633,7 +633,7 @@ function renderTable() {
             <td><span class="yn-tag ${it.certificate === '是' ? 'yes' : 'no'}">${esc(it.certificate || '—')}</span></td>
             <td>${esc(it.witness || '—')}</td>
             <td><span class="read-status ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读' : '未阅读'}</span></td>
-            <td>${it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>'}</td>
+            <td>${it.status === 'rejected' ? '<span class="cell-mute">已作废</span>' : (it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>')}</td>
             <td><span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span></td>
             <td>
                 <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
@@ -723,16 +723,18 @@ function renderOverviewBars() {
 
 /* ---------------- 操作 ---------------- */
 async function review(id, status, btn) {
+    if (status === 'rejected' && !confirm('拒绝后该报名立即作废：不计入报名总数，已分配的录取班级也会被清空。确认拒绝？')) return;
     const note = status === 'rejected' ? (prompt('可选：填写拒绝原因（校友端可见，可留空）', '') || '') : '';
     if (status === 'rejected' && note === null) return;
     const row = btn ? btn.closest('tr') : null;
     if (row) row.querySelectorAll('button').forEach(b => b.disabled = true);
     try {
-        await api('/api/return/admin/review', {
+        const d = await api('/api/return/admin/review', {
             method: 'POST',
             body: JSON.stringify({ id, status, note })
         });
         await loadAll(true);
+        if (status === 'rejected' && d && d.message) alert(d.message);
     } catch (e) {
         alert(e.message);
         await loadAll(true).catch(() => { });

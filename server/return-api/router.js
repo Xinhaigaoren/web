@@ -10,7 +10,7 @@ const bcrypt = require('bcryptjs');
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.3.0';
+const API_VERSION = '2027.3.1';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -139,9 +139,10 @@ module.exports = function createReturnRouter(ctx = {}) {
       vol1: row.vol1 || '',
       vol2: row.vol2 || '',
       vol3: row.vol3 || '',
-      assign_class: row.assign_class || '',
-      assign_source: row.assign_source || '',
+      assign_class: row.status === 'approved' ? (row.assign_class || '') : '',
+      assign_source: row.status === 'approved' ? (row.assign_source || '') : '',
       status: row.status,
+      voided: row.status === 'rejected',
       review_note: row.review_note || '',
       created_at: row.created_at,
       updated_at: row.updated_at
@@ -356,24 +357,24 @@ module.exports = function createReturnRouter(ctx = {}) {
     try {
       const totals = await dbQuery(`
         select
-          count(*)::int as total,
+          count(*) filter (where status='approved')::int as total,
           count(*) filter (where status='approved')::int as approved,
           count(*) filter (where status='pending')::int as pending,
           count(*) filter (where status='rejected')::int as rejected,
-          count(distinct user_id)::int as people
+          count(distinct user_id) filter (where status='approved')::int as people
         from public.return_signups`);
       const byClass = await dbQuery(`
         select year_key, vol1 as class_name, count(*)::int as n
         from public.return_signups
-        where status <> 'rejected' and coalesce(vol1,'') <> ''
+        where status='approved' and coalesce(vol1,'') <> ''
         group by 1,2`);
       const byYear = await dbQuery(`
         select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
-        from public.return_signups where status <> 'rejected' and coalesce(vol1,'') <> '' group by 1`);
+        from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
       const recent = await dbQuery(`
         select name, phone, school, grad_year, year_key, vol1, status, created_at
         from public.return_signups
-        where status <> 'rejected'
+        where status='approved'
         order by created_at desc limit 12`);
 
       const counts = {};
@@ -481,12 +482,19 @@ module.exports = function createReturnRouter(ctx = {}) {
       if (!id) return fail(res, 400, '缺少报名 ID');
       if (!['pending', 'approved', 'rejected'].includes(status)) return fail(res, 400, '无效的审核状态');
       const r = await dbQuery(
-        `update public.return_signups set status=$1, review_note=$2, reviewed_at=now(), updated_at=now()
+        `update public.return_signups set status=$1, review_note=$2, reviewed_at=now(), updated_at=now(),
+           assign_class = case when $1='approved' then assign_class else null end,
+           assign_source = case when $1='approved' then assign_source else null end,
+           assign_at = case when $1='approved' then assign_at else null end
          where id=$3 returning *`,
         [status, note || null, id]
       );
       if (!r.rows[0]) return fail(res, 404, '报名记录不存在');
-      return ok(res, { message: '审核状态已更新', signup: fullSignup(r.rows[0]) });
+      return ok(res, {
+        message: status === 'rejected' ? '已拒绝，该报名作废（不计入报名总数、不参与录取）' : '审核状态已更新',
+        voided: status !== 'approved',
+        signup: fullSignup(r.rows[0])
+      });
     } catch (e) {
       return fail(res, 500, '审核失败：' + e.message);
     }
@@ -499,11 +507,14 @@ module.exports = function createReturnRouter(ctx = {}) {
       if (!ids.length) return fail(res, 400, '请选择要处理的报名');
       if (!['approved', 'rejected', 'pending'].includes(status)) return fail(res, 400, '无效的审核状态');
       const r = await dbQuery(
-        `update public.return_signups set status=$1, reviewed_at=now(), updated_at=now()
+        `update public.return_signups set status=$1, reviewed_at=now(), updated_at=now(),
+           assign_class = case when $1='approved' then assign_class else null end,
+           assign_source = case when $1='approved' then assign_source else null end,
+           assign_at = case when $1='approved' then assign_at else null end
          where id = any($2::bigint[]) returning id`,
         [status, ids]
       );
-      return ok(res, { message: '批量处理完成', updated: r.rowCount });
+      return ok(res, { message: status === 'rejected' ? '已批量拒绝，相关报名作废' : '批量处理完成', updated: r.rowCount });
     } catch (e) {
       return fail(res, 500, '批量审核失败：' + e.message);
     }
@@ -512,12 +523,13 @@ module.exports = function createReturnRouter(ctx = {}) {
   router.get('/admin/overview', adminGuard, async (req, res) => {
     try {
       const t = await dbQuery(`
-        select count(*)::int as total,
+        select count(*)::int as submitted,
+          count(*) filter (where status='approved')::int as total,
           count(*) filter (where status='pending')::int as pending,
           count(*) filter (where status='approved')::int as approved,
           count(*) filter (where status='rejected')::int as rejected
         from public.return_signups`);
-      const years = await dbQuery(`select substring(vol1 from 1 for 2) as year_key, count(*)::int as n from public.return_signups where status <> 'rejected' and coalesce(vol1,'') <> '' group by 1`);
+      const years = await dbQuery(`select substring(vol1 from 1 for 2) as year_key, count(*)::int as n from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
       const users = await dbQuery(`select count(*)::int as n from public.return_users`);
       return ok(res, {
         ...t.rows[0],
@@ -645,7 +657,7 @@ module.exports = function createReturnRouter(ctx = {}) {
     try {
       const rows = await loadAssignable();
       const data = allocate(rows, req.query.capacity);
-      const saved = await dbQuery(`select count(*)::int as n, max(assign_at) as at from public.return_signups where coalesce(assign_class,'') <> ''`);
+      const saved = await dbQuery(`select count(*)::int as n, max(assign_at) as at from public.return_signups where status='approved' and coalesce(assign_class,'') <> ''`);
       return ok(res, {
         ...data,
         saved: { count: Number(saved.rows[0] && saved.rows[0].n) || 0, at: (saved.rows[0] && saved.rows[0].at) || null }
