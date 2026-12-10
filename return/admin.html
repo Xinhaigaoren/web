@@ -252,6 +252,17 @@
     .cell-sub { display: block; font-size: 0.72rem; color: #94a3b8; margin-top: 0.15rem; }
     .vol-cell { font-size: 0.8rem; line-height: 1.5; color: #475569; }
     .vol-cell b { color: #94070A; }
+.yn-tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.78rem; font-weight: 600; }
+.yn-tag.yes { background: #ecfdf5; color: #047857; }
+.yn-tag.no { background: #f1f5f9; color: #64748b; }
+.assign-class { color: #94070A; }
+.cell-mute { color: #94a3b8; font-size: 0.8rem; }
+.assign-field { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #475569; white-space: nowrap; }
+.assign-capacity { max-width: 6rem; }
+.assign-hint { font-size: 0.82rem; color: #94a3b8; }
+.assign-hint.ok { color: #047857; }
+.assign-board { margin-top: 1.4rem; }
+.assign-board .bar-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.6rem; }
     .data-table td { vertical-align: middle; }
 
     .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
@@ -314,6 +325,7 @@
         <div class="sidebar-header">报名管理</div>
         <a class="sidebar-btn active" data-view="signups">报名审核</a>
         <a class="sidebar-btn" data-view="accounts">注册审核 <span id="pending-account-count"></span></a>
+        <a class="sidebar-btn" data-view="assign">志愿排序</a>
         <a class="sidebar-btn" data-view="overview">报名总览</a>
         <a class="sidebar-btn" data-view="help">操作说明</a>
         <a class="sidebar-btn" href="../index.html">返回新海高人官网</a>
@@ -348,8 +360,8 @@
                     <thead>
                         <tr>
                             <th>姓名</th><th>毕业年份</th><th>高校/单位</th><th>电话</th>
-                            <th>学年</th><th>志愿（一/二/三）</th><th>证明人</th><th>须知</th>
-                            <th>状态</th><th>操作</th>
+                            <th>学年</th><th>志愿（一/二/三）</th><th>服从调剂</th><th>活动证明</th><th>证明人</th><th>须知</th>
+                            <th>录取班级</th><th>状态</th><th>操作</th>
                         </tr>
                     </thead>
                     <tbody id="tbody"></tbody>
@@ -379,6 +391,41 @@
             </div>
         </section>
 
+        <section id="panel-assign" hidden>
+            <h2 class="page-title">志愿排序</h2>
+            <p class="page-subtitle">按高考平行志愿规则自动录取：位次按报名先后确定，依次检索第一→第二→第三志愿，班级未满即录取；三个志愿都满额时，服从调剂的同学调剂到同年级仍有空额的班级，不服从调剂则未录取。</p>
+
+            <div class="search-bar">
+                <div class="search-left">
+                    <label class="assign-field">每班名额
+                        <input class="search-input assign-capacity" id="assign-capacity" type="number" min="1" max="60" value="5">
+                    </label>
+                    <span class="assign-hint" id="assign-saved">尚未生成录取结果</span>
+                </div>
+                <div class="search-right">
+                    <button type="button" class="btn-batch" id="btn-assign-preview">模拟录取（不保存）</button>
+                    <button type="button" class="btn-export" id="btn-assign-apply">保存录取结果</button>
+                </div>
+            </div>
+
+            <div class="stat-grid" id="assign-stats"></div>
+
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>位次</th><th>姓名</th><th>毕业年份</th><th>志愿（一 / 二 / 三）</th><th>服从调剂</th><th>录取班级</th><th>录取依据</th></tr>
+                    </thead>
+                    <tbody id="assign-tbody"></tbody>
+                </table>
+                <div class="table-empty" id="assign-empty">暂无审核通过的报名，无法进行录取</div>
+            </div>
+
+            <div class="overview-box assign-board">
+                <h3>各班名额使用情况</h3>
+                <div class="bar-list" id="assign-class-bars"></div>
+            </div>
+        </section>
+
         <section id="panel-overview" hidden>
             <h2 class="page-title">报名总览</h2>
             <p class="page-subtitle">按学年与班级统计的报名分布，数据实时刷新。</p>
@@ -403,6 +450,7 @@
                     <li><b>批量通过</b>：仅处理当前筛选结果中的“待审核”记录，适合活动前集中放行。</li>
                     <li><b>导出 CSV</b>：导出全部报名（含完整姓名、手机号、志愿），可直接用 Excel 打开。</li>
                     <li><b>名额参考</b>：每班容量按 5 人估算，超出会在看板中标红提示。</li>
+                    <li><b>志愿排序</b>：先设置每班名额，点“模拟录取”预览，确认无误后点“保存录取结果”。规则同高考平行志愿——按报名先后位次，依次检索一、二、三志愿，额满才看下一志愿；三志愿都满时，服从调剂的同学调剂到同年级有空额班级，不服从调剂则未录取。可反复重跑，以最后一次保存为准。</li>
                     <li><b>数据安全</b>：报名信息仅用于本次活动组织与入校核验，不得外传或用于商业用途。</li>
                 </ol>
             </div>
@@ -581,8 +629,11 @@ function renderTable() {
             <td>${esc(it.phone)}</td>
             <td>${esc(it.year_key)}</td>
             <td class="vol-cell"><b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}</td>
+            <td><span class="yn-tag ${it.adjust === '是' ? 'yes' : 'no'}">${esc(it.adjust || '—')}</span></td>
+            <td><span class="yn-tag ${it.certificate === '是' ? 'yes' : 'no'}">${esc(it.certificate || '—')}</span></td>
             <td>${esc(it.witness || '—')}</td>
             <td><span class="read-status ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读' : '未阅读'}</span></td>
+            <td>${it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>'}</td>
             <td><span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span></td>
             <td>
                 <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
@@ -732,12 +783,99 @@ async function exportCsv() {
     }
 }
 
+/* ---------------- 志愿排序（平行志愿） ---------------- */
+let assignData = null;
+
+function renderAssign(data) {
+    assignData = data;
+    const s = (data && data.summary) || {};
+    const cards = [
+        { k: '参与录取', v: s.total || 0, cls: 'hot' },
+        { k: '第一志愿录取', v: s.vol1 || 0, cls: 'ok' },
+        { k: '第二·三志愿录取', v: (s.vol2 || 0) + (s.vol3 || 0), cls: '' },
+        { k: '调剂录取', v: s.adjust || 0, cls: 'warn' },
+        { k: '未录取', v: s.none || 0, cls: '' }
+    ];
+    $('assign-stats').innerHTML = cards.map(c => `
+        <div class="stat-card ${c.cls}">
+            <div class="k">${c.k}</div>
+            <div class="v">${c.v}</div>
+        </div>`).join('');
+
+    const rows = (data && data.rows) || [];
+    $('assign-empty').hidden = rows.length > 0;
+    $('assign-tbody').innerHTML = rows.map(r => {
+        const tag = r.assign_source === 'none' ? 'status-rejected' : (r.assign_source === 'adjust' ? 'status-pending' : 'status-approved');
+        return `<tr>
+            <td>${r.order}</td>
+            <td><b>${esc(r.name)}</b></td>
+            <td>${esc(r.grad_year)}</td>
+            <td class="vol-cell"><b>${esc(r.vol1 || '—')}</b><br>${esc(r.vol2 || '—')}<br>${esc(r.vol3 || '—')}</td>
+            <td><span class="yn-tag ${r.adjust === '是' ? 'yes' : 'no'}">${esc(r.adjust || '—')}</span></td>
+            <td>${r.assigned_class ? `<b class="assign-class">${esc(r.assigned_class)}</b>` : '<span class="cell-mute">未录取</span>'}</td>
+            <td><span class="status-tag ${tag}">${esc(r.assign_text || '未录取')}</span></td>
+        </tr>`;
+    }).join('');
+
+    const classes = (data && data.classes) || [];
+    const used = classes.filter(c => c.used > 0);
+    const maxU = Math.max(1, ...classes.map(c => c.used));
+    $('assign-class-bars').innerHTML = used.length ? used.map(c => `
+        <div class="bar-item">
+            <div class="bar-head"><span>${esc(c.name)}</span><span>${c.used} / ${c.capacity}</span></div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${(c.used / maxU) * 100}%"></div></div>
+        </div>`).join('') : '<div style="color:#94a3b8;font-size:0.85rem;">暂无班级被占用</div>';
+
+    const savedEl = $('assign-saved');
+    if (data && data.saved && data.saved.count) {
+        savedEl.textContent = `已保存 ${data.saved.count} 人的录取结果 · ${String(data.saved.at || '').replace('T', ' ').slice(0, 16)}`;
+        savedEl.classList.add('ok');
+    } else {
+        savedEl.textContent = '尚未生成录取结果';
+        savedEl.classList.remove('ok');
+    }
+}
+
+async function loadAssign(previewOnly) {
+    const cap = Number($('assign-capacity').value) || 5;
+    const d = await api('/api/return/admin/assign?capacity=' + encodeURIComponent(cap));
+    renderAssign(d);
+    return d;
+}
+
+async function applyAssign() {
+    if (!assignData || !assignData.rows || !assignData.rows.length) {
+        alert('暂无可参与录取的报名（需审核通过）');
+        return;
+    }
+    const s = assignData.summary || {};
+    if (!confirm(`确认保存本次录取结果？\n\n参与 ${s.total || 0} 人 · 第一志愿 ${s.vol1 || 0} 人 · 第二三志愿 ${(s.vol2 || 0) + (s.vol3 || 0)} 人 · 调剂 ${s.adjust || 0} 人 · 未录取 ${s.none || 0} 人\n\n保存后可在“报名审核”和导出 CSV 中看到录取班级。`)) return;
+    const btn = $('btn-assign-apply');
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = '正在保存...';
+    try {
+        const d = await api('/api/return/admin/assign/apply', {
+            method: 'POST',
+            body: JSON.stringify({ capacity: Number($('assign-capacity').value) || 5 })
+        });
+        renderAssign(d);
+        await loadAll(true).catch(() => { });
+        alert(d.message || '录取结果已保存');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        btn.disabled = false; btn.textContent = old;
+    }
+}
+
 function switchView(view) {
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('panel-signups').hidden = view !== 'signups';
     $('panel-accounts').hidden = view !== 'accounts';
+    $('panel-assign').hidden = view !== 'assign';
     $('panel-overview').hidden = view !== 'overview';
     $('panel-help').hidden = view !== 'help';
+    if (view === 'assign') loadAssign().catch(e => alert(e.message));
 }
 
 /* ---------------- 启动 ---------------- */
@@ -749,6 +887,8 @@ document.addEventListener('DOMContentLoaded', function () {
     $('btn-batch').onclick = batchApprove;
     $('btn-accounts-refresh').onclick = () => loadAll().catch(e => alert(e.message));
     $('account-filter').onchange = renderAccounts;
+    $('btn-assign-preview').onclick = () => loadAssign().catch(e => alert(e.message));
+    $('btn-assign-apply').onclick = applyAssign;
 
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => {
         b.onclick = () => switchView(b.dataset.view);

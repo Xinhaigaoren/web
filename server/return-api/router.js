@@ -10,9 +10,17 @@ const bcrypt = require('bcryptjs');
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.2.0';
+const API_VERSION = '2027.3.0';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
+
+// 班级池（与用户端 classDatabase 一致）：高一 20 个班、高二 20 个班、高三 17 个班
+const CLASSES = [
+  ...Array.from({ length: 20 }, (_, i) => `高一${i + 1}班`),
+  ...Array.from({ length: 20 }, (_, i) => `高二${i + 1}班`),
+  ...Array.from({ length: 17 }, (_, i) => `高三${i + 1}班`)
+];
+const CLASS_CAPACITY_DEFAULT = 5;
 
 module.exports = function createReturnRouter(ctx = {}) {
   const { dbQuery, ok, fail, requireAuth, requireAdmin, TOKEN_SECRET } = ctx;
@@ -70,6 +78,10 @@ module.exports = function createReturnRouter(ctx = {}) {
     await dbQuery(`alter table public.return_users add column if not exists approval_status text not null default 'approved'`);
     await dbQuery(`alter table public.return_users alter column approval_status set default 'pending'`);
     await dbQuery(`create index if not exists return_users_approval_idx on public.return_users (approval_status)`);
+    // 志愿排序（模拟高考平行志愿录取）结果字段
+    await dbQuery(`alter table public.return_signups add column if not exists assign_class text`);
+    await dbQuery(`alter table public.return_signups add column if not exists assign_source text`);
+    await dbQuery(`alter table public.return_signups add column if not exists assign_at timestamptz`);
     tablesReady = true;
   }
 
@@ -127,6 +139,8 @@ module.exports = function createReturnRouter(ctx = {}) {
       vol1: row.vol1 || '',
       vol2: row.vol2 || '',
       vol3: row.vol3 || '',
+      assign_class: row.assign_class || '',
+      assign_source: row.assign_source || '',
       status: row.status,
       review_note: row.review_note || '',
       created_at: row.created_at,
@@ -522,13 +536,15 @@ module.exports = function createReturnRouter(ctx = {}) {
         join public.return_users u on u.id = s.user_id
         order by s.year_key, s.status, s.created_at`);
       const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const head = ['姓名', '毕业年份', '高校/单位', '电话', '高中学年', '第一志愿', '第二志愿', '第三志愿', '证明人', '服从调剂', '活动证明', '审核状态', '提交时间'];
+      const head = ['姓名', '毕业年份', '高校/单位', '电话', '高中学年', '第一志愿', '第二志愿', '第三志愿', '证明人', '服从调剂', '活动证明', '录取班级', '录取依据', '审核状态', '提交时间'];
       const statusText = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
       const lines = [head.map(esc).join(',')];
       r.rows.forEach((row) => {
         lines.push([
           row.name, row.grad_year, row.school, row.phone, row.year_key, row.vol1, row.vol2, row.vol3,
-          row.witness, row.adjust, row.certificate, statusText[row.status] || row.status,
+          row.witness, row.adjust, row.certificate,
+          row.assign_class || '', ASSIGN_SOURCE_TEXT[row.assign_source] || '',
+          statusText[row.status] || row.status,
           row.created_at ? new Date(row.created_at).toLocaleString('zh-CN', { hour12: false }) : ''
         ].map(esc).join(','));
       });
@@ -538,6 +554,126 @@ module.exports = function createReturnRouter(ctx = {}) {
       return res.send(csv);
     } catch (e) {
       return fail(res, 500, '导出失败：' + e.message);
+    }
+  });
+
+  // ======================= 志愿排序（高考平行志愿规则） =======================
+  // 规则：位次按报名先后；依次检索第一→第二→第三志愿，某班未满即录取；
+  // 三个志愿都满时，服从调剂者调剂到同年级仍有空额的班（剩余名额多者优先），否则未录取。
+  const ASSIGN_SOURCE_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', none: '未录取' };
+
+  function classGrade(name) {
+    const m = /^(高一|高二|高三)/.exec(String(name || ''));
+    return m ? m[1] : '';
+  }
+
+  function allocate(signups, capacityInput) {
+    const cap = Math.max(1, Math.min(200, Number(capacityInput) || CLASS_CAPACITY_DEFAULT));
+    const used = {};
+    CLASSES.forEach((c) => { used[c] = 0; });
+    const rows = [];
+
+    signups.forEach((s, idx) => {
+      const vols = [s.vol1 || '', s.vol2 || '', s.vol3 || ''];
+      let pick = '';
+      let source = 'none';
+      for (let i = 0; i < vols.length; i++) {
+        const v = String(vols[i] || '').trim();
+        if (!v) continue;
+        if (used[v] === undefined) used[v] = 0;
+        if (used[v] < cap) { pick = v; source = 'vol' + (i + 1); break; }
+      }
+      if (!pick && String(s.adjust || '').trim() === '是') {
+        const grade = classGrade(vols[0]);
+        const open = CLASSES.filter((c) => used[c] < cap);
+        const same = open.filter((c) => classGrade(c) === grade);
+        const pool = (same.length ? same : open).sort((a, b) => (used[a] - used[b]) || (CLASSES.indexOf(a) - CLASSES.indexOf(b)));
+        if (pool[0]) { pick = pool[0]; source = 'adjust'; }
+      }
+      if (pick) used[pick] += 1;
+      rows.push({
+        order: idx + 1,
+        id: Number(s.id),
+        name: s.name || '',
+        grad_year: s.grad_year || '',
+        adjust: s.adjust || '',
+        certificate: s.certificate || '',
+        vol1: vols[0],
+        vol2: vols[1],
+        vol3: vols[2],
+        assigned_class: pick,
+        assign_source: source,
+        assign_text: ASSIGN_SOURCE_TEXT[source] || ''
+      });
+    });
+
+    const classes = CLASSES.map((c) => ({
+      name: c,
+      grade: classGrade(c),
+      used: used[c] || 0,
+      capacity: cap,
+      left: Math.max(0, cap - (used[c] || 0))
+    }));
+    const count = (src) => rows.filter((r) => r.assign_source === src).length;
+    return {
+      classes,
+      rows,
+      summary: {
+        capacity: cap,
+        total: rows.length,
+        vol1: count('vol1'),
+        vol2: count('vol2'),
+        vol3: count('vol3'),
+        adjust: count('adjust'),
+        none: count('none'),
+        filled: classes.filter((c) => c.used >= cap).length,
+        leftover: classes.reduce((a, c) => a + c.left, 0)
+      }
+    };
+  }
+
+  async function loadAssignable() {
+    const r = await dbQuery(`
+      select s.* from public.return_signups s
+      where s.status='approved'
+      order by s.created_at asc, s.id asc
+      limit 2000`);
+    return r.rows;
+  }
+
+  router.get('/admin/assign', adminGuard, async (req, res) => {
+    try {
+      const rows = await loadAssignable();
+      const data = allocate(rows, req.query.capacity);
+      const saved = await dbQuery(`select count(*)::int as n, max(assign_at) as at from public.return_signups where coalesce(assign_class,'') <> ''`);
+      return ok(res, {
+        ...data,
+        saved: { count: Number(saved.rows[0] && saved.rows[0].n) || 0, at: (saved.rows[0] && saved.rows[0].at) || null }
+      });
+    } catch (e) {
+      return fail(res, 500, '志愿排序失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/assign/apply', adminGuard, async (req, res) => {
+    try {
+      const rows = await loadAssignable();
+      const data = allocate(rows, req.body && req.body.capacity);
+      for (const row of data.rows) {
+        await dbQuery(
+          `update public.return_signups set assign_class=$1, assign_source=$2, assign_at=now() where id=$3`,
+          [row.assigned_class || null, row.assign_source || 'none', row.id]
+        );
+      }
+      // 未通过审核的记录不参与录取，清空其历史录取结果
+      await dbQuery(`update public.return_signups set assign_class=null, assign_source=null, assign_at=null where status <> 'approved'`);
+      return ok(res, {
+        ...data,
+        message: `已保存录取结果：共 ${data.rows.length} 人，未录取 ${data.summary.none} 人`,
+        saved: { count: data.rows.filter((r) => r.assigned_class).length, at: new Date().toISOString() }
+      });
+    } catch (e) {
+      return fail(res, 500, '保存录取结果失败：' + e.message);
     }
   });
 
