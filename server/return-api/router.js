@@ -914,7 +914,7 @@ module.exports = function createReturnRouter(ctx = {}) {
     try {
       const status = await getSetting('collect_status', 'closed');
       const usage = await classUsage();
-      const mine = await dbQuery(`select * from public.return_collect where user_id=$1 order by id desc limit 1`, [req.user.id]);
+      const mine = await dbQuery(`select * from public.return_collect where user_id=$1 order by id desc limit 1`, [req.returnUserId]);
       const list = await dbQuery(
         `select c.*, u.username from public.return_collect c join public.return_users u on u.id=c.user_id
           order by c.created_at asc limit 300`
@@ -960,7 +960,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         if (!CLASSES.includes(v)) return fail(res, 400, '班级不存在：' + v);
         if (!empties.includes(v)) return fail(res, 409, `${v} 已有人报名，不在征集名单内`);
       }
-      const u = await dbQuery(`select * from public.return_users where id=$1 limit 1`, [req.user.id]);
+      const u = await dbQuery(`select * from public.return_users where id=$1 limit 1`, [req.returnUserId]);
       const user = u.rows[0];
       if (!user) return fail(res, 404, '账号不存在');
       const s = await dbQuery(
