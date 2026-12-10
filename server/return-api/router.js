@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.4.0';
+const API_VERSION = '2027.5.0';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -116,6 +116,23 @@ module.exports = function createReturnRouter(ctx = {}) {
       create index if not exists return_checkins_status_idx on public.return_checkins (status);
       create index if not exists return_checkin_records_checkin_idx on public.return_checkin_records (checkin_id);
     `);
+    // 忘记密码：姓名比对 + 管理员批准后自动重置
+    await dbQuery(`
+      create table if not exists public.return_pwd_resets (
+        id bigserial primary key,
+        user_id bigint not null references public.return_users(id) on delete cascade,
+        name text,
+        username text,
+        phone text,
+        status text not null default 'pending',
+        temp_password text,
+        handled_at timestamptz,
+        handled_by text,
+        created_at timestamptz not null default now()
+      );
+      create index if not exists return_pwd_resets_status_idx on public.return_pwd_resets (status);
+      create index if not exists return_pwd_resets_user_idx on public.return_pwd_resets (user_id);
+    `);
     tablesReady = true;
   }
 
@@ -156,8 +173,15 @@ module.exports = function createReturnRouter(ctx = {}) {
       approval_status: row.approval_status || 'approved',
       submit_count: Number(row.submit_count) || 0,
       remaining: Math.max(0, MAX_SUBMISSIONS - (Number(row.submit_count) || 0)),
-      created_at: row.created_at
+      created_at: row.created_at,
+      last_login_at: row.last_login_at || null
     };
+  }
+  // 管理员可见注册信息全量（不做手机号脱敏）
+  function fullUser(row) {
+    const u = publicUser(row);
+    if (u) u.phone = row.phone || '';
+    return u;
   }
   function publicSignup(row) {
     if (!row) return null;
@@ -294,6 +318,8 @@ module.exports = function createReturnRouter(ctx = {}) {
       if ((row.approval_status || 'approved') === 'rejected') return fail(res, 403, '注册申请未通过，如有疑问请联系管理员');
 
       await dbQuery(`update public.return_users set last_login_at=now() where id=$1`, [row.id]);
+      // 临时密码一旦登录成功即失效展示（避免长期暴露明文）
+      try { await dbQuery(`update public.return_pwd_resets set status='used' where user_id=$1 and status='approved'`, [row.id]); } catch (e2) { }
       return ok(res, { message: '登录成功', token: signUserToken(row.id), user: publicUser(row) });
     } catch (e) {
       return fail(res, 500, '登录失败：' + e.message);
@@ -451,7 +477,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         from public.return_users
         order by case approval_status when 'pending' then 0 else 1 end, created_at desc
         limit 500`);
-      return ok(res, { items: r.rows.map(publicUser), total: r.rows.length });
+      return ok(res, { items: r.rows.map(fullUser), total: r.rows.length });
     } catch (e) {
       return fail(res, 500, '读取注册申请失败：' + e.message);
     }
@@ -606,7 +632,7 @@ module.exports = function createReturnRouter(ctx = {}) {
   // ======================= 志愿排序（高考平行志愿规则） =======================
   // 规则：位次按报名先后；依次检索第一→第二→第三志愿，某班未满即录取；
   // 三个志愿都满时，服从调剂者调剂到同年级仍有空额的班（剩余名额多者优先），否则未录取。
-  const ASSIGN_SOURCE_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', none: '未录取' };
+  const ASSIGN_SOURCE_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', manual: '管理员手动调剂', none: '未录取' };
 
   function classGrade(name) {
     const m = /^(高一|高二|高三)/.exec(String(name || ''));
@@ -629,8 +655,9 @@ module.exports = function createReturnRouter(ctx = {}) {
         if (used[v] === undefined) used[v] = 0;
         if (used[v] < cap) { pick = v; source = 'vol' + (i + 1); break; }
       }
-      if (!pick && String(s.adjust || '').trim() === '是') {
-        const grade = classGrade(vols[0]);
+      const hasVol = vols.some((v) => String(v || '').trim());
+      if (!pick && hasVol && String(s.adjust || '').trim() === '是') {
+        const grade = classGrade(vols.find((v) => String(v || '').trim()) || '');
         const open = CLASSES.filter((c) => used[c] < cap);
         const same = open.filter((c) => classGrade(c) === grade);
         const pool = (same.length ? same : open).sort((a, b) => (used[a] - used[b]) || (CLASSES.indexOf(a) - CLASSES.indexOf(b)));
@@ -720,6 +747,229 @@ module.exports = function createReturnRouter(ctx = {}) {
       });
     } catch (e) {
       return fail(res, 500, '保存录取结果失败：' + e.message);
+    }
+  });
+
+  // ======================= 志愿清空 / 手动调剂 =======================
+  router.post('/admin/signup/clear-volunteers', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      if (!id) return fail(res, 400, '缺少报名 ID');
+      const r = await dbQuery(
+        `update public.return_signups
+           set vol1=null, vol2=null, vol3=null,
+               assign_class=null, assign_source=null, assign_at=null,
+               updated_at=now()
+         where id=$1 returning *`,
+        [id]
+      );
+      if (!r.rows[0]) return fail(res, 404, '报名记录不存在');
+      return ok(res, { message: '已清空该校友的三个志愿，本人刷新页面后即可重新填报', signup: fullSignup(r.rows[0]) });
+    } catch (e) {
+      return fail(res, 500, '清空志愿失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/assign/manual', adminGuard, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const id = Number(body.id);
+      const className = str(body.class_name || body.className, 40);
+      const force = body.force === true;
+      if (!id) return fail(res, 400, '缺少报名 ID');
+      if (!className) return fail(res, 400, '请选择要调剂到的班级');
+      if (!CLASSES.includes(className)) return fail(res, 400, '班级不存在：' + className);
+      const s = await dbQuery(`select * from public.return_signups where id=$1 limit 1`, [id]);
+      const row = s.rows[0];
+      if (!row) return fail(res, 404, '报名记录不存在');
+      if (row.status !== 'approved') return fail(res, 400, '该报名未通过审核，不能调剂');
+      const cap = Math.max(1, Math.min(200, Number(body.capacity) || CLASS_CAPACITY_DEFAULT));
+      const used = await dbQuery(
+        `select count(*)::int as n from public.return_signups where status='approved' and assign_class=$1 and id<>$2`,
+        [className, id]
+      );
+      const n = Number((used.rows[0] && used.rows[0].n) || 0);
+      if (n >= cap && !force) {
+        return fail(res, 409, `${className} 已满（${n}/${cap}），如仍需安排请使用强制调剂`);
+      }
+      const u = await dbQuery(
+        `update public.return_signups set assign_class=$1, assign_source='manual', assign_at=now(), updated_at=now() where id=$2 returning *`,
+        [className, id]
+      );
+      return ok(res, { message: `已将 ${row.name} 手动调剂到 ${className}`, signup: fullSignup(u.rows[0]) });
+    } catch (e) {
+      return fail(res, 500, '手动调剂失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/assign/unassign', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      if (!id) return fail(res, 400, '缺少报名 ID');
+      const u = await dbQuery(
+        `update public.return_signups set assign_class=null, assign_source=null, assign_at=null, updated_at=now() where id=$1 returning *`,
+        [id]
+      );
+      if (!u.rows[0]) return fail(res, 404, '报名记录不存在');
+      return ok(res, { message: `已取消 ${u.rows[0].name} 的录取结果`, signup: fullSignup(u.rows[0]) });
+    } catch (e) {
+      return fail(res, 500, '取消录取失败：' + e.message);
+    }
+  });
+
+  // ======================= 忘记密码（姓名比对 + 管理员批准后自动重置） =======================
+  function makeTempPassword() {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  async function findUsersByName(name, phone) {
+    const params = [name];
+    let sql = `select * from public.return_users where lower(name)=lower($1)`;
+    if (phone) { params.push(phone); sql += ` and phone=$2`; }
+    const r = await dbQuery(sql + ' order by id asc limit 6', params);
+    return r.rows;
+  }
+
+  router.post('/forgot', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const name = str(body.name, 40);
+      const phone = str(body.phone, 11);
+      if (!name) return fail(res, 400, '请填写注册时使用的真实姓名');
+      const rows = await findUsersByName(name, phone);
+      if (!rows.length) {
+        return fail(res, 404, phone ? '没有找到姓名和手机号都匹配的账号，请核对后重试' : '系统中没有找到该姓名的账号，请补充注册手机号后重试');
+      }
+      if (rows.length > 1) {
+        return fail(res, 409, '检测到多个同名账号，请补充注册手机号后再试');
+      }
+      const user = rows[0];
+      const existed = await dbQuery(
+        `select * from public.return_pwd_resets where user_id=$1 and status in ('pending','approved') order by id desc limit 1`,
+        [user.id]
+      );
+      let row = existed.rows[0];
+      if (!row) {
+        const ins = await dbQuery(
+          `insert into public.return_pwd_resets (user_id, name, username, phone, status) values ($1,$2,$3,$4,'pending') returning *`,
+          [user.id, user.name, user.username, user.phone]
+        );
+        row = ins.rows[0];
+      }
+      const approved = row.status === 'approved';
+      return ok(res, {
+        message: approved
+          ? '管理员已批准你的重置申请，请使用新密码登录'
+          : '重置申请已提交，管理员批准后系统会自动重置密码',
+        request: {
+          id: Number(row.id),
+          status: row.status,
+          username: user.username,
+          temp_password: approved ? (row.temp_password || '') : '',
+          created_at: row.created_at
+        }
+      });
+    } catch (e) {
+      return fail(res, 500, '提交申请失败：' + e.message);
+    }
+  });
+
+  router.post('/forgot/query', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const name = str(body.name, 40);
+      const phone = str(body.phone, 11);
+      if (!name) return fail(res, 400, '请填写真实姓名');
+      const rows = await findUsersByName(name, phone);
+      if (!rows.length) return fail(res, 404, '没有找到匹配的账号，请核对姓名');
+      if (rows.length > 1) return fail(res, 409, '检测到多个同名账号，请补充注册手机号');
+      const user = rows[0];
+      const q = await dbQuery(
+        `select * from public.return_pwd_resets where user_id=$1 order by id desc limit 1`,
+        [user.id]
+      );
+      const row = q.rows[0];
+      if (!row) return ok(res, { request: null, message: '还没有提交过重置申请' });
+      return ok(res, {
+        message: row.status === 'approved' ? '管理员已批准，请用新密码登录' :
+          row.status === 'rejected' ? '申请未通过，请联系管理员' :
+            row.status === 'used' ? '临时密码已使用过，如仍无法登录请重新提交申请' : '申请正在等待管理员批准',
+        request: {
+          id: Number(row.id),
+          status: row.status,
+          username: user.username,
+          temp_password: row.status === 'approved' ? (row.temp_password || '') : '',
+          created_at: row.created_at,
+          handled_at: row.handled_at
+        }
+      });
+    } catch (e) {
+      return fail(res, 500, '查询失败：' + e.message);
+    }
+  });
+
+  router.get('/admin/reset-requests', adminGuard, async (req, res) => {
+    try {
+      const r = await dbQuery(`
+        select r.*, u.approval_status, u.last_login_at
+        from public.return_pwd_resets r
+        join public.return_users u on u.id = r.user_id
+        order by case r.status when 'pending' then 0 else 1 end, r.created_at desc
+        limit 300`);
+      return ok(res, {
+        items: r.rows.map((row) => ({
+          id: Number(row.id),
+          user_id: Number(row.user_id),
+          name: row.name || '',
+          username: row.username || '',
+          phone: row.phone || '',
+          status: row.status,
+          temp_password: row.temp_password || '',
+          approval_status: row.approval_status || 'approved',
+          last_login_at: row.last_login_at,
+          created_at: row.created_at,
+          handled_at: row.handled_at
+        })),
+        pending: r.rows.filter((row) => row.status === 'pending').length
+      });
+    } catch (e) {
+      return fail(res, 500, '读取重置申请失败：' + e.message);
+    }
+  });
+
+  router.post('/admin/reset-requests/decide', adminGuard, async (req, res) => {
+    try {
+      const id = Number(req.body && req.body.id);
+      const status = str(req.body && req.body.status, 20);
+      const operator = str((req.user && (req.user.username || req.user.account || req.user.name || req.user.email)) || '', 40) || 'admin';
+      if (!id) return fail(res, 400, '缺少申请 ID');
+      if (!['approved', 'rejected'].includes(status)) return fail(res, 400, '无效的处理状态');
+      const q = await dbQuery(`select * from public.return_pwd_resets where id=$1 limit 1`, [id]);
+      const reqRow = q.rows[0];
+      if (!reqRow) return fail(res, 404, '申请不存在');
+      if (status === 'rejected') {
+        const u = await dbQuery(
+          `update public.return_pwd_resets set status='rejected', handled_at=now(), handled_by=$1 where id=$2 returning *`,
+          [operator, id]
+        );
+        return ok(res, { message: '已拒绝该重置申请', request: { id: Number(u.rows[0].id), status: 'rejected' } });
+      }
+      const temp = makeTempPassword();
+      const hash = await bcrypt.hash(temp, 10);
+      await dbQuery(`update public.return_users set password_hash=$1, updated_at=now() where id=$2`, [hash, reqRow.user_id]);
+      const u = await dbQuery(
+        `update public.return_pwd_resets set status='approved', temp_password=$1, handled_at=now(), handled_by=$2 where id=$3 returning *`,
+        [temp, operator, id]
+      );
+      return ok(res, {
+        message: `已批准，${reqRow.name} 的密码已重置为临时密码，请告知本人登录后立即修改`,
+        request: { id: Number(u.rows[0].id), status: 'approved', temp_password: temp }
+      });
+    } catch (e) {
+      return fail(res, 500, '处理重置申请失败：' + e.message);
     }
   });
 

@@ -317,6 +317,7 @@
     .global-msg.show { display: block; }
 
     .signup-block { border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.2rem 1.5rem; background: #fff; }
+    .vol-cleared { margin: 0.2rem 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: 0.45rem; background: #fef2f2; border-left: 3px solid #94070A; color: #94070A; font-size: 0.88rem; line-height: 1.6; }
     .signup-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 0.8rem; border-bottom: 2px solid #f4f4f4; margin-bottom: 0.4rem; }
     .signup-year { font-size: 1.05rem; font-weight: bold; color: #94070A; }
     .status-badge { font-size: 0.78rem; font-weight: bold; padding: 0.22rem 0.7rem; border-radius: 0.3rem; }
@@ -673,7 +674,36 @@ function switchNav(view) {
     if (layout) layout.setAttribute('data-view', view);
     if (view === 'checkin') startCheckinView();
     else stopCheckinView();
+    if (view === 'my') startMyView();
+    else stopMyView();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 我的报名：实时刷新（管理员清空志愿/审核后可即时看到） ---------------- */
+let myTimer = null;
+
+function startMyView() {
+    refreshMy(true);
+    if (myTimer) clearInterval(myTimer);
+    myTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') refreshMy(true);
+    }, 15000);
+}
+
+function stopMyView() {
+    if (myTimer) clearInterval(myTimer);
+    myTimer = null;
+}
+
+async function refreshMy(silent) {
+    try {
+        const d = await api('/api/return/me');
+        me = d;
+        if (typeof renderMyRegistration === 'function') renderMyRegistration();
+        if (!$('my-info-card').innerHTML.trim()) return;
+    } catch (e) {
+        if (!silent) console.warn('刷新我的报名失败', e);
+    }
 }
 
 /* ---------------- 现场签到 ---------------- */
@@ -1083,24 +1113,26 @@ function renderMyRegistration() {
     }
     card.innerHTML = list.map(s => {
         const tagClass = s.status === 'approved' ? 'ok' : (s.status === 'rejected' ? 'bad' : 'wait');
+        const cleared = !s.vol1 && !s.vol2 && !s.vol3;
         return `
         <div class="signup-block">
             <div class="signup-head">
                 <span class="signup-year">${s.year_key === '综合' ? '综合志愿填报' : esc(s.year_key) + '学年'}</span>
                 <span class="status-badge ${tagClass}">${STATUS_TEXT[s.status] || s.status}</span>
             </div>
+            ${cleared ? `<div class="vol-cleared">管理员已清空你的志愿，请点击下方“重新填报志愿”重新选择。</div>` : ''}
             <div class="info-item"><div class="info-label">姓名</div><div class="info-value">${esc(s.name)}</div></div>
             <div class="info-item"><div class="info-label">电话号</div><div class="info-value">${esc(s.phone)}</div></div>
             <div class="info-item"><div class="info-label">高校/单位</div><div class="info-value">${esc(s.school)}</div></div>
             <div class="info-item"><div class="info-label">毕业年份</div><div class="info-value">${esc(s.grad_year)}</div></div>
-            <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${esc(s.vol1)} / ${esc(s.vol2)} / ${esc(s.vol3)}</div></div>
+            <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${cleared ? '未填报' : esc(s.vol1) + ' / ' + esc(s.vol2) + ' / ' + esc(s.vol3)}</div></div>
             <div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>
             <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
             <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc((s.updated_at || s.created_at || '').replace('T', ' ').slice(0, 16))}</div></div>
             ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
             <div class="edit-actions">
                 <button class="btn-edit" onclick="enterEditMode('${esc(s.year_key)}')" ${remaining() <= 0 ? 'disabled' : ''}>
-                    ${remaining() <= 0 ? '提交/修改机会已用尽' : '修改这条报名'}
+                    ${remaining() <= 0 ? '提交/修改机会已用尽' : (cleared ? '重新填报志愿' : '修改这条报名')}
                 </button>
                 <span class="edit-hint">提示：共 ${MAX_SUBMIT_COUNT} 次提交/修改机会，当前剩余 ${remaining()} 次。</span>
             </div>

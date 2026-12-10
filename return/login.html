@@ -390,6 +390,9 @@
     .agreement a { color: #94070A; text-decoration: none; }
     .agreement a:hover { text-decoration: underline; }
     .form-status { min-height: 1.2rem; margin-top: 0.9rem; font-size: 0.85rem; text-align: center; font-weight: bold; letter-spacing: 0.02rem; }
+    .forgot-tip { font-size: 0.85rem; line-height: 1.7; color: #475569; background: #f8fafc; border-left: 3px solid #94070A; border-radius: 0.4rem; padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
+    .forgot-result { margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.7; }
+    .forgot-result .pwd-box { margin-top: 0.5rem; padding: 0.7rem 0.9rem; background: #fff7f7; border: 1px dashed #94070A; border-radius: 0.5rem; color: #94070A; font-family: Consolas, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.12em; text-align: center; }
     .form-status.error { color: #b91c1c; }
     .form-status.success { color: #15803d; }
     .form-status.info { color: #b45309; }
@@ -454,6 +457,26 @@
                 <p class="form-status" id="login-status" role="status"></p>
             </form>
             <div class="login-extra" id="login-extra"></div>
+        </section>
+
+        <section class="form-section" id="section-forgot">
+            <form id="forgotForm" novalidate>
+                <p class="forgot-tip">填写注册时使用的真实姓名，系统自动比对；管理员批准后系统会生成新的临时密码并自动重置。</p>
+                <div class="form-group">
+                    <label for="forgot-name">真实姓名<span class="required">*</span></label>
+                    <input type="text" id="forgot-name" placeholder="注册时填写的姓名" autocomplete="name">
+                </div>
+                <div class="form-group">
+                    <label for="forgot-phone">注册手机号（同名时必须填写）</label>
+                    <input type="tel" id="forgot-phone" maxlength="11" placeholder="11 位手机号，选填" autocomplete="tel">
+                </div>
+                <button type="submit" class="btn-submit" id="forgot-submit">提交重置申请</button>
+                <p class="form-status" id="forgot-status" role="status"></p>
+                <div class="forgot-result" id="forgot-result"></div>
+                <div class="form-options" style="justify-content:center">
+                    <a href="javascript:void(0)" id="back-login">← 返回登录</a>
+                </div>
+            </form>
         </section>
 
         <section class="form-section" id="section-register">
@@ -654,6 +677,9 @@ function setAction(next) {
     document.querySelectorAll('.action-tab').forEach(t => t.classList.toggle('active', t.dataset.action === next));
     $('section-login').classList.toggle('active', next === 'login');
     $('section-register').classList.toggle('active', next === 'register');
+    if ($('section-forgot')) $('section-forgot').classList.remove('active');
+    if ($('forgot-status')) setStatus($('forgot-status'), '');
+    if ($('forgot-result')) $('forgot-result').innerHTML = '';
     setStatus($('login-status'), '');
     setStatus($('register-status'), '');
 }
@@ -762,6 +788,51 @@ function closeNoticeModal() {
     noticeAgreed = true;
 }
 
+/* ---------------- 忘记密码 ---------------- */
+function showForgot() {
+    $('section-login').classList.remove('active');
+    $('section-register').classList.remove('active');
+    $('section-forgot').classList.add('active');
+    document.querySelectorAll('.action-tab').forEach(t => t.classList.remove('active'));
+    const nameInput = $('forgot-name');
+    if (nameInput) { nameInput.value = $('login-username').value || nameInput.value; nameInput.focus(); }
+}
+
+async function doForgot(ev) {
+    ev.preventDefault();
+    const name = ($('forgot-name').value || '').trim();
+    const phone = ($('forgot-phone').value || '').trim();
+    const st = $('forgot-status');
+    const box = $('forgot-result');
+    box.innerHTML = '';
+    if (!name) { setStatus(st, '请填写注册时使用的真实姓名', 'error'); return; }
+    if (phone && !/^1\d{10}$/.test(phone)) { setStatus(st, '手机号格式不正确', 'error'); return; }
+    const btn = $('forgot-submit');
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = '提交中...';
+    setStatus(st, '', '');
+    try {
+        const d = await api('/api/return/forgot', { method: 'POST', body: JSON.stringify({ name, phone }) });
+        const r = d.request || {};
+        if (r.status === 'approved' && r.temp_password) {
+            setStatus(st, '管理员已批准，密码已重置', 'success');
+            box.innerHTML = `你的用户名：<b>${r.username || ''}</b><div class="pwd-box">${r.temp_password}</div>
+                <div style="margin-top:0.5rem;color:#475569">请用上面的临时密码登录，登录后尽快在用户端修改密码。</div>`;
+        } else {
+            setStatus(st, d.message || '申请已提交，请等待管理员批准', 'success');
+            box.innerHTML = `<div style="color:#475569">用户名：<b>${r.username || ''}</b><br>申请编号：#${r.id || '—'}　状态：待管理员批准<br>
+                批准后回来再点一次“提交重置申请”，就能看到临时密码。</div>`;
+        }
+    } catch (e) {
+        setStatus(st, e.message, 'error');
+        if (/同名/.test(e.message)) {
+            box.innerHTML = '<div style="color:#475569">请在“注册手机号”一栏补充你注册时填写的 11 位手机号后重试。</div>';
+        }
+    } finally {
+        btn.disabled = false; btn.textContent = old;
+    }
+}
+
 /* ---------------- 初始化 ---------------- */
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.role-tab').forEach(t => t.onclick = () => setRole(t.dataset.role));
@@ -772,10 +843,12 @@ document.addEventListener('DOMContentLoaded', function () {
     $('forgot-pwd-link').onclick = function () {
         if (role === 'admin') {
             alert('管理员密码由系统统一维护，请联系校友会技术负责人重置。');
-        } else {
-            alert('请联系校友会管理员重置密码：xinhaigaoren@126.com\n\n温馨提示：注册时填写的用户名与手机号将用于身份核验。');
+            return;
         }
+        showForgot();
     };
+    $('back-login').onclick = function () { setAction('login'); };
+    $('forgotForm').addEventListener('submit', doForgot);
 
     setRole('user');
 

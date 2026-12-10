@@ -258,6 +258,9 @@
 .assign-class { color: #94070A; }
 .cell-mute { color: #94a3b8; font-size: 0.8rem; }
 .assign-field { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #475569; white-space: nowrap; }
+    .assign-ops { white-space: nowrap; }
+    .mini-select { max-width: 7.2rem; padding: 0.3rem 0.4rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 0.35rem; background: #fff; color: #334155; }
+    .reset-code { font-family: Consolas, monospace; font-size: 1rem; font-weight: 700; color: #94070A; letter-spacing: 0.08em; }
 .assign-capacity { max-width: 6rem; }
 .assign-hint { font-size: 0.82rem; color: #94a3b8; }
 .assign-hint.ok { color: #047857; }
@@ -328,6 +331,7 @@
         <div class="sidebar-header">报名管理</div>
         <a class="sidebar-btn active" data-view="signups">报名审核</a>
         <a class="sidebar-btn" data-view="accounts">注册审核 <span id="pending-account-count"></span></a>
+            <a class="sidebar-btn" data-view="reset">密码重置 <span id="pending-reset-count"></span></a>
         <a class="sidebar-btn" data-view="assign">志愿排序</a>
         <a class="sidebar-btn" data-view="checkin">现场签到</a>
         <a class="sidebar-btn" data-view="overview">报名总览</a>
@@ -388,10 +392,26 @@
             </div>
             <div class="table-container">
                 <table class="data-table">
-                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>证明人</th><th>联系电话</th><th>注册时间</th><th>状态</th><th>操作</th></tr></thead>
+                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>证明人</th><th>联系电话</th><th>须知</th><th>提交次数</th><th>注册时间</th><th>最后登录</th><th>状态</th><th>操作</th></tr></thead>
                     <tbody id="accounts-tbody"></tbody>
                 </table>
                 <div class="table-empty" id="accounts-empty">暂无注册申请</div>
+            </div>
+        </section>
+
+        <section id="panel-reset" hidden>
+            <h2 class="page-title">密码重置</h2>
+            <p class="page-subtitle">校友在登录页提交“忘记密码”并填写姓名后，申请会出现在这里。批准后系统自动生成临时密码并重置该账号，请把临时密码告知本人，登录后建议立即修改。</p>
+            <div class="search-bar">
+                <div class="search-left"><span class="assign-hint" id="reset-hint">正在加载...</span></div>
+                <div class="search-right"><button type="button" class="btn-export" id="btn-reset-refresh">刷新申请</button></div>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead><tr><th>姓名 / 用户名</th><th>联系电话</th><th>申请时间</th><th>状态</th><th>临时密码</th><th>操作</th></tr></thead>
+                    <tbody id="reset-tbody"></tbody>
+                </table>
+                <div class="table-empty" id="reset-empty">暂无密码重置申请</div>
             </div>
         </section>
 
@@ -417,7 +437,7 @@
             <div class="table-container">
                 <table class="data-table">
                     <thead>
-                        <tr><th>位次</th><th>姓名</th><th>毕业年份</th><th>志愿（一 / 二 / 三）</th><th>服从调剂</th><th>录取班级</th><th>录取依据</th></tr>
+                        <tr><th>位次</th><th>姓名</th><th>毕业年份</th><th>志愿（一 / 二 / 三）</th><th>服从调剂</th><th>录取班级</th><th>录取依据</th><th>手动调剂</th></tr>
                     </thead>
                     <tbody id="assign-tbody"></tbody>
                 </table>
@@ -550,6 +570,7 @@ const STATUS_TEXT = { pending: '待审核', approved: '已通过', rejected: '�
 
 let items = [];
 let accounts = [];
+let resetItems = [];
 let overview = { total: 0, pending: 0, approved: 0, rejected: 0, accounts: 0, year_totals: {} };
 let filterStatus = '';
 let keyword = '';
@@ -641,18 +662,23 @@ async function loadAll(silent) {
     const qs = new URLSearchParams();
     if (filterStatus) qs.set('status', filterStatus);
     if (keyword) qs.set('q', keyword);
-    const [ov, list, accountList] = await Promise.all([
+    const [ov, list, accountList, resetList] = await Promise.all([
         api('/api/return/admin/overview'),
         api('/api/return/admin/signups' + (qs.toString() ? '?' + qs.toString() : '')),
-        api('/api/return/admin/users')
+        api('/api/return/admin/users'),
+        api('/api/return/admin/reset-requests')
     ]);
     overview = ov;
     items = list.items || [];
     accounts = accountList.items || [];
+    resetItems = resetList.items || [];
     renderStats();
     renderTable();
     renderAccounts();
+    renderResetRequests();
     renderOverviewBars();
+    const pendReset = resetItems.filter(r => r.status === 'pending').length;
+    if ($('pending-reset-count')) $('pending-reset-count').textContent = pendReset ? `（${pendReset}）` : '';
     $('sub-line').textContent = `有效报名 ${overview.total} 条（累计提交 ${overview.submitted || 0} 条）· 待审核 ${overview.pending} 条 · 已作废 ${overview.rejected} 条 · ${overview.accounts} 个账号`;
 }
 
@@ -704,6 +730,7 @@ function renderTable() {
             <td>
                 <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
                 <button class="btn-action btn-reject" onclick="review(${it.id},'rejected',this)" ${it.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+                <button class="btn-action" onclick="clearVolunteers(${it.id},this)">清空志愿</button>
             </td>
         </tr>`;
     }).join('');
@@ -725,7 +752,10 @@ function renderAccounts() {
         return `<tr>
             <td><b>${esc(a.name)}</b><span class="cell-sub">@${esc(a.username)}</span></td>
             <td>${esc(a.grad_year)}</td><td>${esc(a.witness || '—')}</td><td>${esc(a.phone || '—')}</td>
-            <td>${esc((a.created_at || '').replace('T', ' ').slice(0, 16))}</td>
+            <td><span class="read-status ${a.has_read_notice ? '' : 'no'}">${a.has_read_notice ? '已阅读' : '未阅读'}</span></td>
+            <td>${Number(a.submit_count) || 0} 次</td>
+            <td>${esc(fmtTime(a.created_at))}</td>
+            <td>${esc(a.last_login_at ? fmtTime(a.last_login_at) : '从未登录')}</td>
             <td><span class="status-tag ${tag}">${STATUS_TEXT[status] || status}</span></td>
             <td><button class="btn-action btn-approve" onclick="reviewAccount(${Number(a.id)},'approved',this)" ${status === 'approved' ? 'disabled' : ''}>批准</button>
                 <button class="btn-action btn-reject" onclick="reviewAccount(${Number(a.id)},'rejected',this)" ${status === 'rejected' ? 'disabled' : ''}>拒绝</button></td>
@@ -871,6 +901,7 @@ function renderAssign(data) {
         </div>`).join('');
 
     const rows = (data && data.rows) || [];
+    const classNames = ((data && data.classes) || []).map(c => c.name);
     $('assign-empty').hidden = rows.length > 0;
     $('assign-tbody').innerHTML = rows.map(r => {
         const tag = r.assign_source === 'none' ? 'status-rejected' : (r.assign_source === 'adjust' ? 'status-pending' : 'status-approved');
@@ -882,6 +913,14 @@ function renderAssign(data) {
             <td><span class="yn-tag ${r.adjust === '是' ? 'yes' : 'no'}">${esc(r.adjust || '—')}</span></td>
             <td>${r.assigned_class ? `<b class="assign-class">${esc(r.assigned_class)}</b>` : '<span class="cell-mute">未录取</span>'}</td>
             <td><span class="status-tag ${tag}">${esc(r.assign_text || '未录取')}</span></td>
+            <td class="assign-ops">
+                <select class="mini-select" id="pick-${r.id}">
+                    <option value="">选择班级</option>
+                    ${classNames.map(c => `<option value="${esc(c)}" ${c === r.assigned_class ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                </select>
+                <button class="btn-action btn-approve" onclick="manualAssign(${r.id},this)">调剂</button>
+                <button class="btn-action btn-reject" onclick="unassign(${r.id},this)">取消</button>
+            </td>
         </tr>`;
     }).join('');
 
@@ -936,10 +975,128 @@ async function applyAssign() {
     }
 }
 
+async function clearVolunteers(id, btn) {
+    const it = items.find(x => x.id === id);
+    const who = it ? it.name : '该校友';
+    if (!confirm(`确认清空 ${who} 的三个志愿？\n\n清空后该记录不参与自动录取，本人刷新页面会立即看到志愿为空，可重新填报。`)) return;
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '处理中...'; }
+    try {
+        const d = await api('/api/return/admin/signup/clear-volunteers', {
+            method: 'POST', body: JSON.stringify({ id })
+        });
+        await loadAll(true);
+        if (!$('panel-assign').hidden) await loadAssign().catch(() => { });
+        alert(d.message || '已清空志愿');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+async function manualAssign(id, btn) {
+    const sel = $('pick-' + id);
+    const cls = sel ? sel.value : '';
+    if (!cls) { alert('请先在右侧下拉框中选出要调剂到的班级'); return; }
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+        let d;
+        try {
+            d = await api('/api/return/admin/assign/manual', {
+                method: 'POST',
+                body: JSON.stringify({ id, class_name: cls, capacity: Number($('assign-capacity').value) || 5 })
+            });
+        } catch (e) {
+            if (!/已满/.test(e.message)) throw e;
+            if (!confirm(e.message + '\n\n仍要强制调剂到该班吗？')) { if (btn) { btn.disabled = false; btn.textContent = old; } return; }
+            d = await api('/api/return/admin/assign/manual', {
+                method: 'POST',
+                body: JSON.stringify({ id, class_name: cls, force: true, capacity: Number($('assign-capacity').value) || 5 })
+            });
+        }
+        await loadAssign().catch(() => { });
+        await loadAll(true);
+        alert(d.message || '手动调剂已完成');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+async function unassign(id, btn) {
+    if (!confirm('确认取消该校友的录取班级？取消后可重新参与录取或手动调剂。')) return;
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    try {
+        const d = await api('/api/return/admin/assign/unassign', {
+            method: 'POST', body: JSON.stringify({ id })
+        });
+        await loadAssign().catch(() => { });
+        await loadAll(true);
+        alert(d.message || '已取消录取');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
+function renderResetRequests() {
+    const tbody = $('reset-tbody');
+    const empty = $('reset-empty');
+    if (!tbody || !empty) return;
+    const list = resetItems || [];
+    empty.hidden = list.length > 0;
+    const pend = list.filter(r => r.status === 'pending').length;
+    if ($('reset-hint')) $('reset-hint').textContent = `共 ${list.length} 条申请 · 待处理 ${pend} 条`;
+    const text = { pending: '待批准', approved: '已批准', rejected: '已拒绝', used: '已使用' };
+    tbody.innerHTML = list.map(r => {
+        const cls = r.status === 'approved' ? 'status-approved' : (r.status === 'rejected' ? 'status-rejected' : 'status-pending');
+        return `<tr>
+            <td><b>${esc(r.name)}</b><span class="cell-sub">@${esc(r.username || '')}</span></td>
+            <td>${esc(r.phone || '—')}</td>
+            <td>${esc(fmtTime(r.created_at))}</td>
+            <td><span class="status-tag ${cls}">${text[r.status] || r.status}</span></td>
+            <td>${r.status === 'approved' && r.temp_password ? `<span class="reset-code">${esc(r.temp_password)}</span>` : '<span class="cell-mute">—</span>'}</td>
+            <td>
+                <button class="btn-action btn-approve" onclick="decideReset(${r.id},'approved',this)" ${r.status === 'approved' || r.status === 'used' ? 'disabled' : ''}>批准并重置</button>
+                <button class="btn-action btn-reject" onclick="decideReset(${r.id},'rejected',this)" ${r.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+async function decideReset(id, status, btn) {
+    const row = resetItems.find(r => r.id === id);
+    const who = row ? row.name : '该校友';
+    if (status === 'approved' && !confirm(`批准后系统会立即为 ${who} 生成新的临时密码并重置其登录密码，确认批准？`)) return;
+    if (status === 'rejected' && !confirm(`确认拒绝 ${who} 的密码重置申请？`)) return;
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '处理中...'; }
+    try {
+        const d = await api('/api/return/admin/reset-requests/decide', {
+            method: 'POST', body: JSON.stringify({ id, status })
+        });
+        await loadAll(true);
+        const tip = d.request && d.request.temp_password
+            ? `已批准，${who} 的临时密码：${d.request.temp_password}\n（请告知本人，登录后可在用户端修改密码）`
+            : (d.message || '已处理');
+        alert(tip);
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+}
+
 function switchView(view) {
     document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
     $('panel-signups').hidden = view !== 'signups';
     $('panel-accounts').hidden = view !== 'accounts';
+    $('panel-reset').hidden = view !== 'reset';
     $('panel-assign').hidden = view !== 'assign';
     $('panel-checkin').hidden = view !== 'checkin';
     $('panel-overview').hidden = view !== 'overview';
@@ -1121,6 +1278,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('btn-export').onclick = exportCsv;
     $('btn-batch').onclick = batchApprove;
     $('btn-accounts-refresh').onclick = () => loadAll().catch(e => alert(e.message));
+    $('btn-reset-refresh').onclick = () => loadAll().catch(e => alert(e.message));
     $('account-filter').onchange = renderAccounts;
     $('btn-assign-preview').onclick = () => loadAssign().catch(e => alert(e.message));
     $('btn-assign-apply').onclick = applyAssign;
