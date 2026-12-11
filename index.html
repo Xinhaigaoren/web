@@ -306,10 +306,6 @@ body { margin: 0; padding: 0; background-color: #111; }
    响应式适配（2026-12）：平板 / 手机
    桌面端仍按 1.25vw 等比缩放，手机端改为固定基准字号
    ========================================= */
-@media (max-width: 1200px) {
-    html { font-size: clamp(15px, 1.55vw, 18px); }
-}
-
 @media (max-width: 768px) {
     html { font-size: clamp(15px, 4.4vw, 19px); }
     body { overflow-x: hidden; }
