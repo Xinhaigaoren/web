@@ -358,6 +358,10 @@
         background: #ccc; cursor: not-allowed;
     }
 
+    @media (max-width: 1200px) and (min-width: 769px) {
+        html { font-size: clamp(15px, 1.6vw, 18px); }
+    }
+
     /* 响应式 */
     @media (max-width: 768px) {
         html { font-size: clamp(15px, 4.2vw, 19px); }
