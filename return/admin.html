@@ -393,7 +393,7 @@
             </div>
             <div class="table-container">
                 <table class="data-table">
-                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>证明人</th><th>联系电话</th><th>须知</th><th>提交次数</th><th>注册时间</th><th>最后登录</th><th>状态</th><th>操作</th></tr></thead>
+                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>院校 / 单位</th><th>证明人</th><th>联系电话</th><th>须知</th><th>提交次数</th><th>注册时间</th><th>最后登录</th><th>状态</th><th>操作</th></tr></thead>
                     <tbody id="accounts-tbody"></tbody>
                 </table>
                 <div class="table-empty" id="accounts-empty">暂无注册申请</div>
@@ -772,7 +772,7 @@ function renderAccounts() {
         const tag = status === 'approved' ? 'status-approved' : (status === 'rejected' ? 'status-rejected' : 'status-pending');
         return `<tr>
             <td><b>${esc(a.name)}</b><span class="cell-sub">@${esc(a.username)}</span></td>
-            <td>${esc(a.grad_year)}</td><td>${esc(a.witness || '—')}</td><td>${esc(a.phone || '—')}</td>
+            <td>${esc(a.grad_year)}</td><td>${esc(a.school || '—')}</td><td>${esc(a.witness || '—')}</td><td>${esc(a.phone || '—')}</td>
             <td><span class="read-status ${a.has_read_notice ? '' : 'no'}">${a.has_read_notice ? '已阅读' : '未阅读'}</span></td>
             <td>${Number(a.submit_count) || 0} 次</td>
             <td>${esc(fmtTime(a.created_at))}</td>

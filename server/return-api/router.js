@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.4';
+const API_VERSION = '2027.6.5';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -43,6 +43,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         name text not null,
         grad_year text,
         witness text,
+        school text,
         phone text,
         has_read_notice boolean not null default false,
         approval_status text not null default 'pending',
@@ -80,6 +81,8 @@ module.exports = function createReturnRouter(ctx = {}) {
     await dbQuery(`alter table public.return_users add column if not exists approval_status text not null default 'approved'`);
     await dbQuery(`alter table public.return_users alter column approval_status set default 'pending'`);
     await dbQuery(`create index if not exists return_users_approval_idx on public.return_users (approval_status)`);
+    // 注册信息补充：所在院校/单位（初始可空，便于老账号兼容）
+    await dbQuery(`alter table public.return_users add column if not exists school text`);
     // 志愿排序（模拟高考平行志愿录取）结果字段
     await dbQuery(`alter table public.return_signups add column if not exists assign_class text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_source text`);
@@ -192,6 +195,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       name: row.name,
       grad_year: row.grad_year || '',
       witness: row.witness || '',
+      school: row.school || '',
       phone: row.phone ? maskPhone(row.phone) : '',
       has_read_notice: !!row.has_read_notice,
       approval_status: row.approval_status || 'approved',
@@ -293,6 +297,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const name = str(body.name, 40);
       const gradYear = str(body.gradYear || body.grad_year, 20);
       const witness = str(body.witness, 40);
+      const school = str(body.school, 80);
       const phone = str(body.phone, 11);
       const hasReadNotice = body.hasReadNotice === true || body.has_read_notice === true;
 
@@ -301,6 +306,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       if (!name) return fail(res, 400, '请填写真实姓名');
       if (!gradYear) return fail(res, 400, '请填写毕业届别');
       if (!witness) return fail(res, 400, '请填写证明人');
+      if (!school) return fail(res, 400, '请填写所在院校或单位');
       if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
       if (!hasReadNotice) return fail(res, 400, '请先阅读并同意《活动须知》');
 
@@ -309,9 +315,9 @@ module.exports = function createReturnRouter(ctx = {}) {
 
       const hash = await bcrypt.hash(password, 10);
       const r = await dbQuery(
-        `insert into public.return_users (username, password_hash, name, grad_year, witness, phone, has_read_notice, approval_status)
-         values ($1,$2,$3,$4,$5,$6,true,'pending') returning *`,
-        [username, hash, name, gradYear, witness, phone]
+        `insert into public.return_users (username, password_hash, name, grad_year, witness, school, phone, has_read_notice, approval_status)
+         values ($1,$2,$3,$4,$5,$6,$7,true,'pending') returning *`,
+        [username, hash, name, gradYear, witness, school, phone]
       );
       const row = r.rows[0];
       return ok(res, { message: '注册申请已提交，请等待管理员审核通过后登录', requiresApproval: true, user: publicUser(row) });
@@ -502,7 +508,7 @@ module.exports = function createReturnRouter(ctx = {}) {
   router.get('/admin/users', adminGuard, async (req, res) => {
     try {
       const r = await dbQuery(`
-        select id, username, name, grad_year, witness, phone, has_read_notice,
+        select id, username, name, grad_year, witness, school, phone, has_read_notice,
                approval_status, submit_count, last_login_at, created_at
         from public.return_users
         order by case approval_status when 'pending' then 0 else 1 end, created_at desc

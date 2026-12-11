@@ -510,28 +510,35 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="reg-phone">手机号码<span class="required">*</span></label>
-                        <input type="tel" id="reg-phone" placeholder="11位手机号" maxlength="11" autocomplete="tel">
+                        <label for="reg-school">所在院校 / 单位<span class="required">*</span></label>
+                        <input type="text" id="reg-school" placeholder="如：哈尔滨工业大学 / 中国一重集团" maxlength="80" autocomplete="organization">
                     </div>
                     <div class="form-group">
-                        <label for="reg-witness">证明人<span class="required">*</span></label>
-                        <input type="text" id="reg-witness" placeholder="原班主任或任课教师姓名">
+                        <label for="reg-phone">手机号码<span class="required">*</span></label>
+                        <input type="tel" id="reg-phone" placeholder="11位手机号" maxlength="11" autocomplete="tel">
                     </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group">
+                        <label for="reg-witness">证明人<span class="required">*</span></label>
+                        <input type="text" id="reg-witness" placeholder="原班主任或任课教师姓名">
+                    </div>
+                    <div class="form-group">
                         <label for="reg-username">用户名<span class="required">*</span></label>
                         <input type="text" id="reg-username" placeholder="3-20位字母、数字或下划线" autocomplete="username" spellcheck="false">
                     </div>
+                </div>
+                <div class="form-row">
                     <div class="form-group">
                         <label for="reg-password">密码<span class="required">*</span></label>
                         <input type="password" id="reg-password" placeholder="至少6位" autocomplete="new-password">
                     </div>
+                    <div class="form-group">
+                        <label for="reg-confirm">确认密码<span class="required">*</span></label>
+                        <input type="password" id="reg-confirm" placeholder="请再次输入密码" autocomplete="new-password">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="reg-confirm">确认密码<span class="required">*</span></label>
-                    <input type="password" id="reg-confirm" placeholder="请再次输入密码" autocomplete="new-password">
-                </div>
+
                 <label class="agreement" id="agree-label">
                     <input type="checkbox" id="reg-agree" disabled>
                     <span>我已阅读并同意<a href="javascript:void(0)" id="open-notice">《2027年情系海高校友返校活动须知》</a><em class="agree-lock" id="agree-lock">（须先阅读到底部并点击确认）</em></span>
@@ -736,6 +743,7 @@ async function doRegister(ev) {
     const gradYear = $('reg-gradYear').value;
     const phone = $('reg-phone').value.trim();
     const witness = $('reg-witness').value.trim();
+    const school = $('reg-school').value.trim();
     const username = $('reg-username').value.trim();
     const password = $('reg-password').value;
     const confirm = $('reg-confirm').value;
@@ -744,6 +752,7 @@ async function doRegister(ev) {
     if (!gradYear) return setStatus(status, '请选择毕业年份');
     if (!/^1\d{10}$/.test(phone)) return setStatus(status, '请填写正确的 11 位手机号');
     if (!witness) return setStatus(status, '请填写证明人姓名');
+    if (!school) return setStatus(status, '请填写所在院校或单位');
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setStatus(status, '用户名须为 3-20 位字母、数字或下划线');
     if (password.length < 6) return setStatus(status, '密码长度不能少于 6 位');
     if (password !== confirm) return setStatus(status, '两次输入的密码不一致');
@@ -755,7 +764,7 @@ async function doRegister(ev) {
     try {
         const d = await api('/api/return/register', {
             method: 'POST',
-            body: JSON.stringify({ name, grad_year: gradYear, phone, witness, username, password, has_read_notice: true })
+            body: JSON.stringify({ name, grad_year: gradYear, phone, witness, school, username, password, has_read_notice: true })
         });
         localStorage.removeItem(K.token);
         localStorage.removeItem(K.user);
