@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.3';
+const API_VERSION = '2027.6.4';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -456,7 +456,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
         from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
       const recent = await dbQuery(`
-        select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, status, created_at
+        select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, assign_class, status, created_at
         from public.return_signups
         where status='approved'
         order by created_at desc limit 1000`);
@@ -485,6 +485,7 @@ module.exports = function createReturnRouter(ctx = {}) {
           vol3: row.vol3 || '',
           adjust: row.adjust || '',
           certificate: row.certificate || '',
+          assign_class: row.assign_class || '',
           created_at: row.created_at
         })),
         recent_total: recent.rows.length

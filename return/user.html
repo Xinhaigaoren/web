@@ -1379,13 +1379,13 @@ function renderStream() {
     }
     listEl.innerHTML = recent.map((d, i) => {
         const t = fmtBJ(d.created_at, false);
-        const vols = [d.vol1, d.vol2, d.vol3].filter(Boolean);
+        const cls = d.assign_class || d.vol1 || '';
         return `
         <div class="applicant-card">
             <div class="applicant-info">
                 <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school || '')}</span></h4>
                 <p>毕业年份：${esc(d.grad_year || '—')} | ${esc(d.year_key || '综合')}学年</p>
-                <p class="volunteers">志愿：${vols.length ? vols.map((v, idx) => esc(v)).join(' / ') : '—'}</p>
+                <p class="volunteers" style="color:#94070A; font-weight:bold;">录取宣讲班级：${esc(cls || '—')}</p>
                 <p class="volunteers" style="color:#64748b;">服从调剂：${esc(d.adjust || '—')} ｜ 需要盖章证明：${esc(d.certificate || '—')}</p>
             </div>
             <div class="applicant-meta">
