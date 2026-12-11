@@ -956,7 +956,7 @@ function renderAssign(data) {
 
     const savedEl = $('assign-saved');
     if (data && data.saved && data.saved.count) {
-        savedEl.textContent = `已保存 ${data.saved.count} 人的录取结果 · ${String(data.saved.at || '').replace('T', ' ').slice(0, 16)}`;
+        savedEl.textContent = `已保存 ${data.saved.count} 人的录取结果 · ${fmtTime(data.saved.at)}`;
         savedEl.classList.add('ok');
     } else {
         savedEl.textContent = '尚未生成录取结果';
@@ -1034,7 +1034,7 @@ function renderCollect(d) {
             <td>${i + 1}</td>
             <td><b>${esc(it.name)}</b><div class="cell-mute">${esc(it.username)}</div></td>
             <td>${esc(it.phone || '—')}</td>
-            <td>${esc(String(it.created_at || '').replace('T', ' ').slice(0, 16))}</td>
+            <td>${esc(fmtTime(it.created_at))}</td>
             <td class="vol-cell"><b>${esc(it.vol1 || '—')}</b><br>${esc(it.vol2 || '—')}<br>${esc(it.vol3 || '—')}</td>
             <td>${it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">待分配</span>'}</td>
             <td class="assign-ops">
@@ -1242,12 +1242,16 @@ function switchView(view) {
 let checkinTimer = null;
 let checkinSession = null;
 
+/* 全站时间统一按北京时间（Asia/Shanghai）展示，不受服务器/设备时区影响 */
 function fmtTime(t) {
     if (!t) return '—';
     const d = new Date(t);
     if (isNaN(d.getTime())) return '—';
-    const p = n => String(n).padStart(2, '0');
-    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const p = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
 async function loadCheckin(silent) {

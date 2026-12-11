@@ -947,11 +947,8 @@ function renderCheckin() {
 }
 
 function fmtCheckinTime(t) {
-    if (!t) return '';
-    const d = new Date(t);
-    if (isNaN(d.getTime())) return '';
-    const p = n => String(n).padStart(2, '0');
-    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    const s = fmtBJ(t, false);
+    return s === '—' ? '' : s;
 }
 
 function setCheckinMsg(text, type) {
@@ -1282,7 +1279,7 @@ function renderMyRegistration() {
             <div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>
             <div class="info-item"><div class="info-label">录取结果</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.assign_class ? esc(s.assign_class) + (s.assign_source ? '（' + esc(ASSIGN_TEXT[s.assign_source] || '') + '）' : '') : (s.status === 'approved' ? '暂未录取，可关注征集志愿通道' : '待审核通过后生成')}</div></div>
             <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
-            <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc((s.updated_at || s.created_at || '').replace('T', ' ').slice(0, 16))}</div></div>
+            <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc(fmtBJ(s.updated_at || s.created_at))}（北京时间）</div></div>
             ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
             <div class="edit-actions">
                 <button class="btn-edit" onclick="enterEditMode('${esc(s.year_key)}')" ${remaining() <= 0 ? 'disabled' : ''}>
@@ -1357,6 +1354,19 @@ function updateOverallProgress() {
     if (bar) bar.style.width = percent.toFixed(1) + '%';
 }
 
+/* 全站时间统一按北京时间（Asia/Shanghai）展示，不受设备时区影响 */
+function fmtBJ(t, withYear) {
+    if (!t) return '—';
+    const d = new Date(t);
+    if (isNaN(d.getTime())) return '—';
+    const p = new Intl.DateTimeFormat('zh-CN', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+    const md = `${p.month}-${p.day} ${p.hour}:${p.minute}`;
+    return withYear === false ? md : `${p.year}-${md}`;
+}
+
 function renderStream() {
     const listEl = $('applicant-stream-list');
     if (!listEl) return;
@@ -1368,8 +1378,7 @@ function renderStream() {
         return;
     }
     listEl.innerHTML = recent.map((d, i) => {
-        const raw = (d.created_at || '').replace('T', ' ');
-        const t = raw.slice(5, 16);
+        const t = fmtBJ(d.created_at, false);
         const vols = [d.vol1, d.vol2, d.vol3].filter(Boolean);
         return `
         <div class="applicant-card">

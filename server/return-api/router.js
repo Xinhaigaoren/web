@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.2';
+const API_VERSION = '2027.6.3';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -661,7 +661,7 @@ module.exports = function createReturnRouter(ctx = {}) {
           row.witness, row.adjust, row.certificate,
           row.assign_class || '', ASSIGN_SOURCE_TEXT[row.assign_source] || '',
           statusText[row.status] || row.status,
-          row.created_at ? new Date(row.created_at).toLocaleString('zh-CN', { hour12: false }) : ''
+          row.created_at ? new Date(row.created_at).toLocaleString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' }) + '（北京时间）' : ''
         ].map(esc).join(','));
       });
       const csv = '\uFEFF' + lines.join('\r\n');

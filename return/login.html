@@ -390,6 +390,9 @@
     .agreement input { margin-top: 0.2rem; accent-color: #94070A; }
     .agreement a { color: #94070A; text-decoration: none; }
     .agreement a:hover { text-decoration: underline; }
+    .agreement input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .55; }
+    .agreement input[type="checkbox"]:disabled + span { opacity: .62; }
+    .agree-lock { font-style: normal; color: #b45309; font-size: 0.76rem; margin-left: 0.25rem; }    .agreement.confirmed .agree-lock { color: #15803d; }
     .form-status { min-height: 1.2rem; margin-top: 0.9rem; font-size: 0.85rem; text-align: center; font-weight: bold; letter-spacing: 0.02rem; }
     .forgot-tip { font-size: 0.85rem; line-height: 1.7; color: #475569; background: #f8fafc; border-left: 3px solid #94070A; border-radius: 0.4rem; padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
     .forgot-result { margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.7; }
@@ -525,9 +528,9 @@
                     <label for="reg-confirm">确认密码<span class="required">*</span></label>
                     <input type="password" id="reg-confirm" placeholder="请再次输入密码" autocomplete="new-password">
                 </div>
-                <label class="agreement">
-                    <input type="checkbox" id="reg-agree">
-                    <span>我已阅读并同意<a href="javascript:void(0)" id="open-notice">《2027年情系海高校友返校活动须知》</a></span>
+                <label class="agreement" id="agree-label">
+                    <input type="checkbox" id="reg-agree" disabled>
+                    <span>我已阅读并同意<a href="javascript:void(0)" id="open-notice">《2027年情系海高校友返校活动须知》</a><em class="agree-lock" id="agree-lock">（须先阅读到底部并点击确认）</em></span>
                 </label>
                 <button type="submit" class="btn-submit" id="register-submit">提交注册申请</button>
                 <p class="form-hint" style="margin-top:0.7rem;color:#64748b;line-height:1.7">注册后须由管理员审核，审核通过后才能登录并进入用户界面。</p>
@@ -755,6 +758,7 @@ async function doRegister(ev) {
         localStorage.setItem('r2027_account', username);
         setStatus(status, d.message || '注册申请已提交，请等待管理员审核通过后登录', 'success');
         $('registerForm').reset();
+        lockAgree();
         btn.disabled = false;
         btn.textContent = '提交注册申请';
     } catch (e) {
@@ -783,11 +787,29 @@ function checkScroll() {
         $('scroll-tip').textContent = '已阅读完毕，请点击右侧确认';
     }
 }
-function closeNoticeModal() {
+function closeNoticeModal() {{
     $('notice-modal').classList.remove('active');
-    $('reg-agree').checked = true;
+    const cb = $('reg-agree');
+    cb.disabled = false;
+    cb.checked = true;
     noticeAgreed = true;
-}
+    const wrap = $('agree-label');
+    if (wrap) wrap.classList.add('confirmed');
+    const lock = $('agree-lock');
+    if (lock) lock.textContent = '（已确认阅读）';
+    setStatus($('register-status'), '已完成阅读确认，勾选框已自动打勾', 'success');
+}}
+function lockAgree() {{
+    const cb = $('reg-agree');
+    if (!cb) return;
+    cb.checked = false;
+    cb.disabled = true;
+    noticeAgreed = false;
+    const wrap = $('agree-label');
+    if (wrap) wrap.classList.remove('confirmed');
+    const lock = $('agree-lock');
+    if (lock) lock.textContent = '（须先阅读到底部并点击确认）';
+}}
 
 /* ---------------- 忘记密码 ---------------- */
 function showForgot() {
@@ -841,6 +863,17 @@ document.addEventListener('DOMContentLoaded', function () {
     $('loginForm').addEventListener('submit', doLogin);
     $('registerForm').addEventListener('submit', doRegister);
     $('open-notice').onclick = openNoticeModal;
+const _agreeLabel = $('agree-label');
+if (_agreeLabel) {
+    _agreeLabel.addEventListener('click', function (ev) {
+        const cb = $('reg-agree');
+        if (cb && cb.disabled) {
+            ev.preventDefault();
+            setStatus($('register-status'), '请先点开《活动须知》，滑动阅读到底部后点击「我已阅读并知晓」，勾选框会自动打勾', 'error');
+            openNoticeModal();
+        }
+    });
+}
     $('forgot-pwd-link').onclick = function () {
         if (role === 'admin') {
             alert('管理员密码由系统统一维护，请联系校友会技术负责人重置。');
