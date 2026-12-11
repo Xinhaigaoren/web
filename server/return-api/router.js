@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.1';
+const API_VERSION = '2027.6.2';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -456,10 +456,10 @@ module.exports = function createReturnRouter(ctx = {}) {
         select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
         from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
       const recent = await dbQuery(`
-        select name, phone, school, grad_year, year_key, vol1, status, created_at
+        select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, status, created_at
         from public.return_signups
         where status='approved'
-        order by created_at desc limit 12`);
+        order by created_at desc limit 1000`);
 
       const counts = {};
       byClass.rows.forEach((row) => { counts[row.class_name] = Number(row.n); });
@@ -481,8 +481,13 @@ module.exports = function createReturnRouter(ctx = {}) {
           grad_year: row.grad_year || '',
           year_key: row.year_key,
           vol1: row.vol1 || '',
+          vol2: row.vol2 || '',
+          vol3: row.vol3 || '',
+          adjust: row.adjust || '',
+          certificate: row.certificate || '',
           created_at: row.created_at
-        }))
+        })),
+        recent_total: recent.rows.length
       });
     } catch (e) {
       return fail(res, 500, '读取统计数据失败：' + e.message);

@@ -247,7 +247,7 @@
         box-shadow: 0 2px 10px rgba(0,0,0,0.03); border: 1px solid #e2e8f0;
     }
     .applicant-stream h3 { font-size: 1.1rem; color: #334155; margin-bottom: 1rem; }
-    .stream-list { display: flex; flex-direction: column; gap: 0.8rem; max-height: 20rem; overflow-y: auto; padding-right: 0.5rem; }
+    .stream-list { display: flex; flex-direction: column; gap: 0.8rem; max-height: 34rem; overflow-y: auto; padding-right: 0.5rem; }
     .applicant-card {
         display: flex; justify-content: space-between; align-items: center;
         padding: 1rem; border: 1px solid #f1f5f9; background: #fcfcfd; border-radius: 0.4rem;
@@ -534,7 +534,7 @@
 
             <!-- 最新信息流 -->
             <div class="applicant-stream">
-                <h3>最新报名信息</h3>
+                <h3>最新报名信息 <span id="stream-count" style="font-size:0.8rem; color:#64748b; font-weight:normal;"></span></h3>
                 <div class="stream-list" id="applicant-stream-list">
                     <div style="text-align: center; color: #94a3b8; padding: 2rem 0; font-size: 0.9rem;">暂无数据，请提交报名体验实时动态</div>
                 </div>
@@ -1361,18 +1361,23 @@ function renderStream() {
     const listEl = $('applicant-stream-list');
     if (!listEl) return;
     const recent = (stats && stats.recent) || [];
+    const cntEl = $('stream-count');
+    if (cntEl) cntEl.textContent = recent.length ? `（已通过 ${stats.approved || recent.length} 人，按提交时间倒序）` : '';
     if (!recent.length) {
         listEl.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:2rem 0; font-size:0.9rem;">暂无数据，提交报名后将实时展示</div>';
         return;
     }
-    listEl.innerHTML = recent.map(d => {
-        const t = (d.created_at || '').replace('T', ' ').slice(11, 16);
+    listEl.innerHTML = recent.map((d, i) => {
+        const raw = (d.created_at || '').replace('T', ' ');
+        const t = raw.slice(5, 16);
+        const vols = [d.vol1, d.vol2, d.vol3].filter(Boolean);
         return `
         <div class="applicant-card">
             <div class="applicant-info">
-                <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school)}</span></h4>
-                <p>毕业年份：${esc(d.grad_year)} | ${esc(d.year_key)}学年</p>
-                <p class="volunteers">志愿：${esc(d.vol1 || '—')}</p>
+                <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school || '')}</span></h4>
+                <p>毕业年份：${esc(d.grad_year || '—')} | ${esc(d.year_key || '综合')}学年</p>
+                <p class="volunteers">志愿：${vols.length ? vols.map((v, idx) => esc(v)).join(' / ') : '—'}</p>
+                <p class="volunteers" style="color:#64748b;">服从调剂：${esc(d.adjust || '—')} ｜ 需要盖章证明：${esc(d.certificate || '—')}</p>
             </div>
             <div class="applicant-meta">
                 <span class="time">${esc(t)}</span>
