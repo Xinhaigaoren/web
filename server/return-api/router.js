@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.7';
+const API_VERSION = '2027.6.8';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -207,7 +207,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       grad_year: row.grad_year || '',
       witness: row.witness || '',
       school: row.school || '',
-      phone: row.phone ? maskPhone(row.phone) : '',
+      phone: row.phone || '',
       has_read_notice: !!row.has_read_notice,
       approval_status: row.approval_status || 'approved',
       submit_count: Number(row.submit_count) || 0,
@@ -228,7 +228,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       id: Number(row.id),
       year_key: row.year_key,
       name: row.name,
-      phone: row.phone ? maskPhone(row.phone) : '',
+      phone: row.phone || '',
       school: row.school || '',
       grad_year: row.grad_year || '',
       adjust: row.adjust || '',
@@ -507,7 +507,7 @@ module.exports = function createReturnRouter(ctx = {}) {
           if (!acc[key]) acc[key] = [];
           acc[key].push({
             name: row.name || '',
-            phone: row.phone ? maskPhone(row.phone) : '',
+            phone: row.phone || '',
             school: row.school || '',
             source: row.assign_source || 'vol1'
           });
@@ -515,7 +515,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         }, {}),
         recent: recent.rows.map((row) => ({
           name: row.name || '',
-          phone: row.phone ? maskPhone(row.phone) : '',
+          phone: row.phone || '',
           school: row.school || '',
           grad_year: row.grad_year || '',
           year_key: row.year_key,
