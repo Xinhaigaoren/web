@@ -15,12 +15,10 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/NjzmpsV02u" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/7yLTuTOE5S" -o return/user.html
-          grep -q "2027.6.10" server/return-api/router.js
-          grep -q "basic-certificate" return/user.html
-          node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/68f1UvXLTp" -o index.html
+          grep -q "nav-open" index.html
+          grep -q "max-width: 768px" index.html
+          wc -c index.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -28,5 +26,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 仅参观预约不显示调剂与盖章证明"
+          git commit -m "feat(home): 官网首页手机端适配"
           git push origin HEAD:main
