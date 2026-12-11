@@ -12,18 +12,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch patched files
+      - name: Fetch patched file
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Pi1ezHDUII" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Gy5omY7lUT" -o return/login.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/MpTXnM8tw4" -o return/admin.html
-          grep -q "2027.6.5" server/return-api/router.js
-          grep -q "add column if not exists school text" server/return-api/router.js
-          grep -q "reg-school" return/login.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/8NRftvb9rU" -o return/admin.html
+          grep -q "min-width: 72rem" return/admin.html
           grep -q "院校 / 单位" return/admin.html
-          node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/login.html return/admin.html
+          wc -c return/admin.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -31,5 +26,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 注册新增所在院校/单位，后台审核可见"
+          git commit -m "style(admin): 表格列宽与不折行"
           git push origin HEAD:main
