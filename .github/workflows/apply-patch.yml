@@ -15,10 +15,14 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/AnMsa9W4F2" -o return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/kbf3Bdnr6R" -o return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/1xQEgGdshC" -o return/login.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Hiq3t6XbWb" -o return/admin.html
           grep -q "max-width: 768px" return/user.html
-          grep -q "flex-wrap: wrap; align-items: center" return/user.html
-          wc -c return/user.html
+          grep -q "font-size: 0.78rem" return/user.html
+          grep -q "clamp(15px, 4.2vw, 19px)" return/login.html
+          grep -q "clamp(15px, 4.2vw, 19px)" return/admin.html
+          wc -c return/user.html return/login.html return/admin.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -26,5 +30,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(return): 手机端表单单列、导航换行"
+          git commit -m "style(return): 手机端字号与布局统一"
           git push origin HEAD:main
