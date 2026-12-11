@@ -15,15 +15,12 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/StlnkGlgIi" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/bw9PIYviYJ" -o return/login.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/K7CYqWauoj" -o return/user.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/u6kmjCWzuV" -o return/admin.html
-          grep -q "2027.6.3" server/return-api/router.js
-          grep -q "agree-lock" return/login.html
-          grep -q "Asia/Shanghai" return/admin.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/o6xq53rkcN" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/XocKUOgp8x" -o return/user.html
+          grep -q "2027.6.4" server/return-api/router.js
+          grep -q "录取宣讲班级" return/user.html
           node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/login.html return/user.html return/admin.html
+          wc -c server/return-api/router.js return/user.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -31,7 +28,7 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 全站时间统一北京时间 + 须知勾选框须阅读确认后自动勾选"
+          git commit -m "feat(return): 最新报名信息只显示录取宣讲班级（第一志愿）"
           git push origin HEAD:main
       - name: Deploy Render
         continue-on-error: true
@@ -39,5 +36,4 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
         run: |
           if [ -z "$RENDER_API_KEY" ]; then echo "NO_RENDER_KEY"; exit 0; fi
-          curl -sS -o /tmp/r.json -w "HTTP:%{http_code}\n" -X POST "https://api.render.com/v1/services/srv-d8paej9o3t8c73eh3p20/deploys" -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d '{}'
-          head -c 400 /tmp/r.json
+          curl -sS -X POST "https://api.render.com/v1/services/srv-d8paej9o3t8c73eh3p20/deploys" -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d '{}'
