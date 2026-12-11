@@ -15,18 +15,18 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/idHVgIZzbx" -o return/admin.html
-          grep -q "注册 / 最后登录" return/admin.html
-          grep -q "accounts-tbody" return/admin.html
-          test "$(grep -c 'signup-table' return/admin.html)" -ge 25
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/99ROCnXsAB" -o return/user.html
+          grep -q "高三13班', type: '物化政实验班" return/user.html
+          grep -q "高三15班', type: '政史地平行班" return/user.html
+          test "$(grep -c "物化生平行班" return/user.html)" -ge 7
           python3 - <<'EOF'
           import re
-          html = open('return/admin.html', encoding='utf-8').read()
+          html = open('return/user.html', encoding='utf-8').read()
           js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
           open('/tmp/check.js', 'w', encoding='utf-8').write(js)
           EOF
           node --check /tmp/check.js
-          wc -c return/admin.html
+          wc -c return/user.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -34,5 +34,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(admin): 注册审核表电脑端适配（11 列收7列）"
+          git commit -m "feat(classes): 更新高三 17 个班型（物化生/物化地/物化政/政史地）"
           git push origin HEAD:main
