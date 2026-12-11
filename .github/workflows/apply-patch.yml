@@ -15,12 +15,15 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/JOF52wslWa" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/n2BwAt0GVv" -o return/user.html
-          grep -q "2027.6.2" server/return-api/router.js
-          grep -q "stream-count" return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/StlnkGlgIi" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/bw9PIYviYJ" -o return/login.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/K7CYqWauoj" -o return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/u6kmjCWzuV" -o return/admin.html
+          grep -q "2027.6.3" server/return-api/router.js
+          grep -q "agree-lock" return/login.html
+          grep -q "Asia/Shanghai" return/admin.html
           node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/user.html
+          wc -c server/return-api/router.js return/login.html return/user.html return/admin.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -28,7 +31,7 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 最新报名信息全量展示（backend 2027.6.2）"
+          git commit -m "feat(return): 全站时间统一北京时间 + 须知勾选框须阅读确认后自动勾选"
           git push origin HEAD:main
       - name: Deploy Render
         continue-on-error: true
