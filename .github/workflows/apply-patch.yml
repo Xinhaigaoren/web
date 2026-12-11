@@ -12,12 +12,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch patched files
+      - name: Fetch user.html
+        run: |
+          set -euxo pipefail
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/rdcVhHlz67" -o /tmp/user.html
+          mv /tmp/user.html return/user.html
+          wc -c return/user.html
+      - name: Fetch admin.html
+        run: |
+          set -euxo pipefail
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/lIJ2Oa20m8" -o /tmp/admin.html
+          mv /tmp/admin.html return/admin.html
+          wc -c return/admin.html
+      - name: Fetch router.js
+        run: |
+          set -euxo pipefail
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/AnivH7XIR7" -o /tmp/router.js
+          mv /tmp/router.js server/return-api/router.js
+          wc -c server/return-api/router.js
+      - name: Verify
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/rdcVhHlz67" -o return/user.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/lIJ2Oa20m8" -o return/admin.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/AnivH7XIR7" -o server/return-api/router.js
           grep -q "applyStaffMode" return/user.html
           grep -q "staff-notice" return/user.html
           grep -q "can_signup" return/user.html
@@ -35,7 +50,6 @@ jobs:
           node --check /tmp/u.js
           node --check /tmp/a.js
           node --check server/return-api/router.js
-          wc -c return/user.html return/admin.html server/return-api/router.js
       - name: Commit and push
         run: |
           set -euo pipefail
