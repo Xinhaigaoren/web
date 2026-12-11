@@ -273,6 +273,42 @@
     .checkin-qr { display: block; width: 15rem; height: 15rem; margin-top: 0.8rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; background: #fff; padding: 0.5rem; cursor: zoom-in; }
     .data-table td { vertical-align: middle; }
 
+    /* ===== 报名审核表 · 电脑端自适应（紧凑列 + 吸顶表头 + 首列吸附） ===== */
+    .signup-wrap { overflow-x: auto; }
+    .signup-table { width: 100%; min-width: 55rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+    .signup-table td { overflow-wrap: anywhere; }
+    .data-table.signup-table th, .data-table.signup-table td { padding: 0.62rem 0.7rem; font-size: 0.85rem; vertical-align: middle; }
+    .signup-table thead th { position: sticky; top: 0; z-index: 3; background: #f8fafc; box-shadow: inset 0 -1px 0 #e2e8f0; }
+    .signup-table th:first-child, .signup-table td:first-child { position: sticky; left: 0; z-index: 2; background: #fff; }
+    .signup-table thead th:first-child { z-index: 4; background: #f8fafc; }
+    .signup-table tbody tr:hover td { background: #fcfcfd; }
+    .signup-table .cell-sub { font-size: 0.7rem; line-height: 1.55; }
+    .signup-table .name-cell { min-width: 8rem; }
+    .signup-table .name-cell b { font-size: 0.9rem; }
+    .signup-table .school-cell { white-space: normal; max-width: 12rem; line-height: 1.45; }
+    .signup-table .phone-cell { font-variant-numeric: tabular-nums; }
+    .signup-table .vol-cell { font-size: 0.78rem; line-height: 1.42; }
+    .signup-table .read-tip { color: #15803d; }
+    .signup-table .read-tip.no { color: #b45309; }
+    .signup-table .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.26rem; min-width: 7.6rem; width: 100%; }
+    .signup-table .ops .btn-action { text-align: center; width: 100%; }
+    .signup-table .ops .ops-full { grid-column: 1 / -1; }
+    .signup-table .btn-action { padding: 0.28rem 0.45rem; font-size: 0.74rem; border-radius: 0.3rem; }
+    .signup-table .status-tag { white-space: nowrap; }
+    /* 桌面端：顶栏与页脚固定，内容区独立滚动，表头随之吸附 */
+    @media (min-width: 1025px) {
+        body { height: 100vh; overflow: hidden; }
+        .main-layout { min-height: 0; }
+        .content-area { overscroll-behavior: contain; padding-top: 0; }
+        .content-area > section { padding-top: 2rem; }
+        /* 全站表格桌面端加密，减少横向挤压 */
+        .data-table th, .data-table td { padding: 0.7rem 0.9rem; font-size: 0.86rem; }
+        .signup-wrap { overflow-x: visible; }
+        .signup-table thead th { position: sticky; top: 0; z-index: 6; }
+        .signup-table th:first-child { z-index: 7; }
+    }
+    .signup-table .yn-tag { white-space: nowrap; }
+
     .overview-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2rem; }
     .overview-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.6rem; padding: 1.4rem; }
     .overview-box h3 { font-size: 1rem; color: #333; margin-bottom: 1rem; }
@@ -365,12 +401,17 @@
                 </div>
             </div>
 
-            <div class="table-container">
-                <table class="data-table">
+            <div class="table-container signup-wrap">
+                <table class="data-table signup-table">
+                    <colgroup>
+                        <col style="width:15%"><col style="width:16%"><col style="width:10%"><col style="width:4.5%">
+                        <col style="width:12%"><col style="width:6%"><col style="width:6%"><col style="width:8.5%">
+                        <col style="width:8%"><col style="width:14%">
+                    </colgroup>
                     <thead>
                         <tr>
-                            <th>姓名</th><th>毕业年份</th><th>高校/单位</th><th>电话</th>
-                            <th>学年</th><th>志愿（一/二/三）</th><th>服从调剂</th><th>活动证明</th><th>证明人</th><th>须知</th>
+                            <th>报名人</th><th>高校 / 单位</th><th>电话</th><th>学年</th>
+                            <th>志愿（一 / 二 / 三）</th><th>服从调剂</th><th>活动证明</th>
                             <th>录取班级</th><th>状态</th><th>操作</th>
                         </tr>
                     </thead>
@@ -737,22 +778,30 @@ function renderTable() {
         const tag = it.status === 'approved' ? 'status-approved' : (it.status === 'rejected' ? 'status-rejected' : 'status-pending');
         return `
         <tr data-id="${it.id}">
-            <td><b>${esc(it.name)}</b><span class="cell-sub">@${esc(it.username || '')}</span></td>
-            <td>${esc(it.grad_year)}</td>
-            <td>${esc(it.school)}</td>
-            <td>${esc(it.phone)}</td>
+            <td class="name-cell">
+                <b>${esc(it.name)}</b>
+                <span class="cell-sub">@${esc(it.username || '')} · ${esc(it.grad_year || '—')}</span>
+            </td>
+            <td class="school-cell">
+                ${esc(it.school || '—')}
+                ${it.witness ? `<span class="cell-sub">证明人：${esc(it.witness)}</span>` : ''}
+            </td>
+            <td class="phone-cell">${esc(it.phone)}</td>
             <td>${esc(it.year_key)}</td>
             <td class="vol-cell">${it.only_visit ? '<span class="visit-tag">仅返校参观</span>' : `<b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}`}</td>
             <td><span class="yn-tag ${it.adjust === '是' ? 'yes' : 'no'}">${it.only_visit ? '不适用' : esc(it.adjust || '—')}</span></td>
             <td><span class="yn-tag ${it.certificate === '是' ? 'yes' : 'no'}">${esc(it.certificate || '—')}</span></td>
-            <td>${esc(it.witness || '—')}</td>
-            <td><span class="read-status ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读' : '未阅读'}</span></td>
             <td>${it.status === 'rejected' ? '<span class="cell-mute">已作废</span>' : (it.only_visit ? '<span class="cell-mute">不参加宣讲</span>' : (it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>'))}</td>
-            <td><span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span></td>
             <td>
-                <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
-                <button class="btn-action btn-reject" onclick="review(${it.id},'rejected',this)" ${it.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
-                <button class="btn-action" onclick="clearVolunteers(${it.id},this)">清空志愿</button>
+                <span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span>
+                <span class="cell-sub read-tip ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读须知' : '未阅读须知'}</span>
+            </td>
+            <td>
+                <div class="ops">
+                    <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
+                    <button class="btn-action btn-reject" onclick="review(${it.id},'rejected',this)" ${it.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+                    <button class="btn-action ops-full" onclick="clearVolunteers(${it.id},this)">清空志愿</button>
+                </div>
             </td>
         </tr>`;
     }).join('');
