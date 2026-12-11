@@ -15,9 +15,9 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/HVPSxjweF5" -o return/user.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/AnMsa9W4F2" -o return/user.html
           grep -q "max-width: 768px" return/user.html
-          grep -q "录取宣讲班级" return/user.html
+          grep -q "flex-wrap: wrap; align-items: center" return/user.html
           wc -c return/user.html
       - name: Commit and push
         run: |
@@ -26,5 +26,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(return): 校友用户端手机端适配（字号/导航/表单/卡片单列）"
+          git commit -m "style(return): 手机端表单单列、导航换行"
           git push origin HEAD:main
