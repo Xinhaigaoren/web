@@ -290,11 +290,17 @@
     .signup-table .vol-cell { font-size: 0.78rem; line-height: 1.42; }
     .signup-table .read-tip { color: #15803d; }
     .signup-table .read-tip.no { color: #b45309; }
-    .signup-table .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.26rem; min-width: 7.6rem; width: 100%; }
+    .signup-table .ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.26rem; width: 100%; }
     .signup-table .ops .btn-action { text-align: center; width: 100%; }
     .signup-table .ops .ops-full { grid-column: 1 / -1; }
     .signup-table .btn-action { padding: 0.28rem 0.45rem; font-size: 0.74rem; border-radius: 0.3rem; }
     .signup-table .status-tag { white-space: nowrap; }
+    .signup-table .time-cell { line-height: 1.5; }
+    @media (max-width: 1100px) {
+        .signup-table .btn-action { padding: 0.28rem 0.28rem; font-size: 0.72rem; }
+        .signup-table .ops { gap: 0.2rem; }
+    }
+    .signup-table .time-cell .cell-sub { white-space: nowrap; font-size: 0.68rem; }
     /* 桌面端：顶栏与页脚固定，内容区独立滚动，表头随之吸附 */
     @media (min-width: 1025px) {
         body { height: 100vh; overflow: hidden; }
@@ -433,9 +439,13 @@
                 </div>
                 <div class="search-right"><button type="button" class="btn-export" id="btn-accounts-refresh">刷新注册申请</button></div>
             </div>
-            <div class="table-container">
-                <table class="data-table">
-                    <thead><tr><th>姓名 / 用户名</th><th>毕业年份</th><th>院校 / 单位</th><th>证明人</th><th>联系电话</th><th>须知</th><th>提交次数</th><th>注册时间</th><th>最后登录</th><th>状态</th><th>操作</th></tr></thead>
+            <div class="table-container signup-wrap">
+                <table class="data-table signup-table">
+                    <colgroup>
+                        <col style="width:19%"><col style="width:21%"><col style="width:12%"><col style="width:8%">
+                        <col style="width:17%"><col style="width:12%"><col style="width:11%">
+                    </colgroup>
+                    <thead><tr><th>报名人</th><th>院校 / 单位</th><th>电话</th><th>提交</th><th>注册 / 最后登录</th><th>状态</th><th>操作</th></tr></thead>
                     <tbody id="accounts-tbody"></tbody>
                 </table>
                 <div class="table-empty" id="accounts-empty">暂无注册申请</div>
@@ -821,15 +831,30 @@ function renderAccounts() {
         const status = a.approval_status || 'approved';
         const tag = status === 'approved' ? 'status-approved' : (status === 'rejected' ? 'status-rejected' : 'status-pending');
         return `<tr>
-            <td><b>${esc(a.name)}</b><span class="cell-sub">@${esc(a.username)}</span></td>
-            <td>${esc(a.grad_year)}</td><td>${esc(a.school || '—')}</td><td>${esc(a.witness || '—')}</td><td>${esc(a.phone || '—')}</td>
-            <td><span class="read-status ${a.has_read_notice ? '' : 'no'}">${a.has_read_notice ? '已阅读' : '未阅读'}</span></td>
+            <td class="name-cell">
+                <b>${esc(a.name)}</b>
+                <span class="cell-sub">@${esc(a.username)} · ${esc(a.grad_year || '—')}</span>
+            </td>
+            <td class="school-cell">
+                ${esc(a.school || '—')}
+                ${a.witness ? `<span class="cell-sub">证明人：${esc(a.witness)}</span>` : ''}
+            </td>
+            <td class="phone-cell">${esc(a.phone || '—')}</td>
             <td>${Number(a.submit_count) || 0} 次</td>
-            <td>${esc(fmtTime(a.created_at))}</td>
-            <td>${esc(a.last_login_at ? fmtTime(a.last_login_at) : '从未登录')}</td>
-            <td><span class="status-tag ${tag}">${STATUS_TEXT[status] || status}</span></td>
-            <td><button class="btn-action btn-approve" onclick="reviewAccount(${Number(a.id)},'approved',this)" ${status === 'approved' ? 'disabled' : ''}>批准</button>
-                <button class="btn-action btn-reject" onclick="reviewAccount(${Number(a.id)},'rejected',this)" ${status === 'rejected' ? 'disabled' : ''}>拒绝</button></td>
+            <td class="time-cell">
+                ${esc(fmtTime(a.created_at))}
+                <span class="cell-sub">登录 ${esc(a.last_login_at ? fmtTime(a.last_login_at) : '从未登录')}</span>
+            </td>
+            <td>
+                <span class="status-tag ${tag}">${STATUS_TEXT[status] || status}</span>
+                <span class="cell-sub read-tip ${a.has_read_notice ? '' : 'no'}">${a.has_read_notice ? '已阅读须知' : '未阅读须知'}</span>
+            </td>
+            <td>
+                <div class="ops">
+                    <button class="btn-action btn-approve" onclick="reviewAccount(${Number(a.id)},'approved',this)" ${status === 'approved' ? 'disabled' : ''}>批准</button>
+                    <button class="btn-action btn-reject" onclick="reviewAccount(${Number(a.id)},'rejected',this)" ${status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+                </div>
+            </td>
         </tr>`;
     }).join('');
 }
