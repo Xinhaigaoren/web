@@ -15,15 +15,12 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Gr1YsfS9WC" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/qE5FUmiLv1" -o return/user.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/7214mqSFdz" -o return/admin.html
-          grep -q "2027.6.9" server/return-api/router.js
-          grep -q "only_visit" server/return-api/router.js
-          grep -q "toggleSignupType" return/user.html
-          grep -q "visit-tag" return/admin.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/NjzmpsV02u" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/7yLTuTOE5S" -o return/user.html
+          grep -q "2027.6.10" server/return-api/router.js
+          grep -q "basic-certificate" return/user.html
           node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/user.html return/admin.html
+          wc -c server/return-api/router.js return/user.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -31,5 +28,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 新增仅返校参观预约报名类型"
+          git commit -m "feat(return): 仅参观预约不显示调剂与盖章证明"
           git push origin HEAD:main
