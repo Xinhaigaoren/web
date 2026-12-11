@@ -360,7 +360,7 @@
 
     /* 响应式 */
     @media (max-width: 768px) {
-        html { font-size: 1.62vw; }
+        html { font-size: clamp(15px, 4.2vw, 19px); }
         .auth-card { padding: 2rem; }
         .form-grid { grid-template-columns: 1fr; }
         .form-grid .full-width { grid-column: span 1; }
