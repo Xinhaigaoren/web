@@ -38,14 +38,14 @@
        顶部导航栏
        ========================================== */
     .topbar {
-        width: 100%; height: 5.5rem;
+        width: 100%; min-height: 5.5rem;
         background-color: #94070A;
-        display: flex; align-items: center;
-        padding: 0 2rem; gap: 0.5rem;
+        display: flex; align-items: center; flex-wrap: wrap;
+        padding: 0.35rem 2rem; gap: 0.5rem;
         box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         flex-shrink: 0;
     }
-    .topbar-left { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; }
+    .topbar-left { display: flex; align-items: center; gap: 0.8rem; white-space: nowrap; min-width: 0; }
     .topbar-left img {
         height: 3rem; width: 3rem;
         border-radius: 50%; object-fit: contain;
@@ -55,13 +55,13 @@
     .topbar-left .logo-text .zh { font-size: 1rem; line-height: 1.3; }
     .topbar-left .logo-text .en { font-size: 0.7rem; opacity: 0.85; line-height: 1.3; }
     .topbar-left .system-name-big {
-        font-size: 1.5rem; color: #fff;
+        font-size: clamp(1.05rem, 1.02vw, 1.5rem); color: #fff;
         font-weight: bold; letter-spacing: 0.05rem;
         margin-left: 1rem;
     }
     .topbar-spacer { flex: 1; }
     .topbar-menu {
-        display: flex; align-items: center; gap: 1.5rem;
+        display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 1.2rem;
         font-size: 1rem; color: #fff; white-space: nowrap;
     }
     .topbar-menu a {
