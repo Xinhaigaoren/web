@@ -157,7 +157,9 @@
     }
     .form-group input:focus, .form-group select:focus { border-color: #94070A; }
     
-    .radio-group { display: flex; align-items: center; gap: 1.5rem; margin-top: 0.3rem; }
+    .radio-group { display: flex; align-items: center; gap: 1.5rem; margin-top: 0.3rem; flex-wrap: wrap; }
+    .type-switch { border-left: 3px solid #94070A; padding-left: 1rem; background: #fffafa; border-radius: 0.4rem; padding: 0.8rem 1rem 0.9rem 1rem; }
+    .type-switch .radio-item { font-weight: 600; color: #334155; }
     .radio-item { display: flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; cursor: pointer; }
     .radio-item input[type="radio"] { accent-color: #94070A; width: 1rem; height: 1rem; }
 
@@ -493,6 +495,14 @@
                     <div class="form-group"><label>您的毕业年份<span class="required">*</span></label><input type="text" id="basic-gradYear" placeholder="如：2024届"></div>
                 </div>
                 
+                <div class="form-group type-switch" style="margin-top: 0.9rem;">
+                    <label>报名类型<span class="required">*</span></label>
+                    <div class="radio-group">
+                        <label class="radio-item"><input type="radio" name="basic-type" value="lecture" checked onclick="toggleSignupType()"> 参加宣讲（填报志愿班级）</label>
+                        <label class="radio-item"><input type="radio" name="basic-type" value="visit" onclick="toggleSignupType()"> 本人不参加宣讲，仅返校参观预约</label>
+                    </div>
+                </div>
+
                 <div class="form-grid" style="margin-top: 0.5rem;">
                     <div class="form-group">
                         <label>是否服从调剂<span class="required">*</span></label>
@@ -512,7 +522,7 @@
             </div>
 
             <!-- 综合志愿：三个志愿均可选择高一至高三所有班级 -->
-            <div class="year-card">
+            <div class="year-card" id="year-card-all">
                 <div class="year-header"><span class="year-badge">志愿填报</span></div>
                 <p class="page-subtitle">三个志愿均可选择高一、高二、高三的任意班级，且不能重复。</p>
                 <div class="form-grid volunteer-grid">
@@ -522,6 +532,14 @@
                 </div>
                 <button class="btn-register" onclick="submitForm('综合')">提交综合志愿报名</button>
                 <div class="feedback-msg" id="msg-all"></div>
+            </div>
+
+            <!-- 仅返校参观预约：不需要填报志愿 -->
+            <div class="year-card" id="visit-card" style="display:none;">
+                <div class="year-header"><span class="year-badge">参观预约</span></div>
+                <p class="page-subtitle">您选择本人不参加宣讲，无需填报志愿班级。提交后进入审核，管理员通过即完成返校参观预约，届时按签到流程返校即可。</p>
+                <button class="btn-register" onclick="submitForm('综合', true)">提交返校参观预约</button>
+                <div class="feedback-msg" id="msg-visit"></div>
             </div>
         </div>
 
@@ -1287,9 +1305,20 @@ function renderUser() {
 }
 
 /* ---------------- 提交报名 ---------------- */
-async function submitForm(yearKey) {
+function toggleSignupType() {
+    const visit = (document.querySelector('input[name="basic-type"]:checked') || {}).value === 'visit';
+    const card = $('year-card-all');
+    const visitCard = $('visit-card');
+    if (card) card.style.display = visit ? 'none' : '';
+    if (visitCard) visitCard.style.display = visit ? '' : 'none';
+    const adj = document.querySelector('input[name="basic-adjust"]');
+    if (adj) adj.closest('.form-group').style.opacity = visit ? '0.45' : '1';
+}
+
+async function submitForm(yearKey, onlyVisit) {
+    onlyVisit = !!onlyVisit;
     const prefix = YEAR_PREFIX[yearKey] || 'all';
-    const msg = $('msg-' + prefix);
+    const msg = $(onlyVisit ? 'msg-visit' : 'msg-' + prefix);
     const setMsg = (txt, color) => { if (msg) { msg.textContent = txt; msg.style.color = color || '#2e7d32'; } };
     if (msg) msg.textContent = '';
 
@@ -1297,9 +1326,9 @@ async function submitForm(yearKey) {
     const phone = $('basic-phone').value.trim();
     const school = $('basic-school').value.trim();
     const gradYear = $('basic-gradYear').value.trim();
-    const vol1 = $('vol1-' + prefix).value;
-    const vol2 = $('vol2-' + prefix).value;
-    const vol3 = $('vol3-' + prefix).value;
+    const vol1 = onlyVisit ? '' : $('vol1-' + prefix).value;
+    const vol2 = onlyVisit ? '' : $('vol2-' + prefix).value;
+    const vol3 = onlyVisit ? '' : $('vol3-' + prefix).value;
     const adjust = document.querySelector('input[name="basic-adjust"]:checked')?.value || '是';
     const certificate = document.querySelector('input[name="basic-certificate"]:checked')?.value || '是';
 
@@ -1307,18 +1336,22 @@ async function submitForm(yearKey) {
     if (!/^1\d{10}$/.test(phone)) { setMsg('请填写正确的 11 位手机号', '#b91c1c'); $('basic-phone').focus(); return; }
     if (!school) { setMsg('请填写高校/单位', '#b91c1c'); $('basic-school').focus(); return; }
     if (!gradYear) { setMsg('请填写毕业年份，如“2024届”', '#b91c1c'); $('basic-gradYear').focus(); return; }
-    if (!vol1 || !vol2 || !vol3) { setMsg('请完整选择三个志愿班级', '#b91c1c'); return; }
-    if (vol1 === vol2 || vol1 === vol3 || vol2 === vol3) { setMsg('三个志愿不能重复', '#b91c1c'); return; }
+    if (!onlyVisit) {
+        if (!vol1 || !vol2 || !vol3) { setMsg('请完整选择三个志愿班级', '#b91c1c'); return; }
+        if (vol1 === vol2 || vol1 === vol3 || vol2 === vol3) { setMsg('三个志愿不能重复', '#b91c1c'); return; }
+    }
     if (remaining() <= 0 && !editingYear) { setMsg(`您的 ${MAX_SUBMIT_COUNT} 次提交/修改机会已用尽`, '#b91c1c'); return; }
 
-    const btn = document.querySelector(`#view-fill button[onclick="submitForm('${yearKey}')"]`);
+    const btnSel = onlyVisit ? '#visit-card button' : `#view-fill button[onclick="submitForm('${yearKey}')"]`;
+    const btn = document.querySelector(btnSel);
     if (btn) { btn.disabled = true; btn.textContent = '正在提交...'; }
     try {
         const d = await api('/api/return/signup', {
             method: 'POST',
             body: JSON.stringify({
                 year_key: yearKey, name, phone, school, grad_year: gradYear,
-                adjust, certificate, vol1, vol2, vol3
+                adjust: onlyVisit ? '否' : adjust, certificate, vol1, vol2, vol3,
+                only_visit: onlyVisit
             })
         });
         me.user = { ...me.user, submit_count: d.user ? d.user.submit_count : me.user.submit_count, remaining: d.user ? d.user.remaining : remaining() };
@@ -1329,7 +1362,7 @@ async function submitForm(yearKey) {
     } catch (e) {
         setMsg(e.message, '#b91c1c');
     } finally {
-        if (btn) { btn.disabled = remaining() <= 0 && !editingYear; btn.textContent = `提交${yearKey}志愿报名`; }
+        if (btn) { btn.disabled = remaining() <= 0 && !editingYear; btn.textContent = onlyVisit ? '提交返校参观预约' : `提交${yearKey}志愿报名`; }
     }
 }
 
@@ -1348,11 +1381,11 @@ function renderMyRegistration() {
     }
     card.innerHTML = list.map(s => {
         const tagClass = s.status === 'approved' ? 'ok' : (s.status === 'rejected' ? 'bad' : 'wait');
-        const cleared = !s.vol1 && !s.vol2 && !s.vol3;
+        const cleared = !s.only_visit && !s.vol1 && !s.vol2 && !s.vol3;
         return `
         <div class="signup-block">
             <div class="signup-head">
-                <span class="signup-year">${s.year_key === '综合' ? '综合志愿填报' : esc(s.year_key) + '学年'}</span>
+                <span class="signup-year">${s.only_visit ? '返校参观预约' : (s.year_key === '综合' ? '综合志愿填报' : esc(s.year_key) + '学年')}</span>
                 <span class="status-badge ${tagClass}">${STATUS_TEXT[s.status] || s.status}</span>
             </div>
             ${cleared ? `<div class="vol-cleared">管理员已清空你的志愿，请点击下方“重新填报志愿”重新选择。</div>` : ''}
@@ -1360,9 +1393,10 @@ function renderMyRegistration() {
             <div class="info-item"><div class="info-label">电话号</div><div class="info-value">${esc(s.phone)}</div></div>
             <div class="info-item"><div class="info-label">高校/单位</div><div class="info-value">${esc(s.school)}</div></div>
             <div class="info-item"><div class="info-label">毕业年份</div><div class="info-value">${esc(s.grad_year)}</div></div>
-            <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${cleared ? '未填报' : esc(s.vol1) + ' / ' + esc(s.vol2) + ' / ' + esc(s.vol3)}</div></div>
-            <div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>
-            <div class="info-item"><div class="info-label">录取结果</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.assign_class ? esc(s.assign_class) + (s.assign_source ? '（' + esc(ASSIGN_TEXT[s.assign_source] || '') + '）' : '') : (s.status === 'approved' ? '暂未录取，可关注征集志愿通道' : '待审核通过后生成')}</div></div>
+            <div class="info-item"><div class="info-label">报名类型</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.only_visit ? '本人不参加宣讲，仅返校参观预约' : '参加宣讲（填报志愿班级）'}</div></div>
+            <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.only_visit ? '不参加宣讲，无需填报志愿' : (cleared ? '未填报' : esc(s.vol1) + ' / ' + esc(s.vol2) + ' / ' + esc(s.vol3))}</div></div>
+            ${s.only_visit ? '' : `<div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>`}
+            <div class="info-item"><div class="info-label">${s.only_visit ? '预约状态' : '录取结果'}</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.only_visit ? (s.status === 'approved' ? '已通过，可按签到流程返校参观' : (s.status === 'rejected' ? '未通过审核' : '待管理员审核')) : (s.assign_class ? esc(s.assign_class) + (s.assign_source ? '（' + esc(ASSIGN_TEXT[s.assign_source] || '') + '）' : '') : (s.status === 'approved' ? '暂未录取，可关注征集志愿通道' : '待审核通过后生成'))}</div></div>
             <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
             <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc(fmtBJ(s.updated_at || s.created_at))}（北京时间）</div></div>
             ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
@@ -1387,6 +1421,9 @@ function enterEditMode(yearKey) {
     $('basic-phone').value = s.phone || '';
     $('basic-school').value = s.school || '';
     $('basic-gradYear').value = s.grad_year || '';
+    const typeRadio = document.querySelector(`input[name="basic-type"][value="${s.only_visit ? 'visit' : 'lecture'}"]`);
+    if (typeRadio) typeRadio.checked = true;
+    toggleSignupType();
     document.querySelectorAll('input[name="basic-adjust"]').forEach(r => { if (r.value === s.adjust) r.checked = true; });
     document.querySelectorAll('input[name="basic-certificate"]').forEach(r => { if (r.value === s.certificate) r.checked = true; });
     $('vol1-' + prefix).value = s.vol1 || '';
@@ -1457,21 +1494,21 @@ function renderStream() {
     if (!listEl) return;
     const recent = (stats && stats.recent) || [];
     const cntEl = $('stream-count');
-    if (cntEl) cntEl.textContent = recent.length ? `（已通过 ${stats.approved || recent.length} 人，按提交时间倒序）` : '';
+    if (cntEl) cntEl.textContent = recent.length ? `（已通过 ${stats.approved || recent.length} 人${stats.visits ? '，其中仅参观预约 ' + stats.visits + ' 人' : ''}，按提交时间倒序）` : '';
     if (!recent.length) {
         listEl.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:2rem 0; font-size:0.9rem;">暂无数据，提交报名后将实时展示</div>';
         return;
     }
     listEl.innerHTML = recent.map((d, i) => {
         const t = fmtBJ(d.created_at, false);
-        const cls = d.assign_class || d.vol1 || '';
+        const cls = d.only_visit ? '本人不参加宣讲（仅返校参观预约）' : (d.assign_class || d.vol1 || '');
         return `
         <div class="applicant-card">
             <div class="applicant-info">
                 <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school || '')}</span></h4>
                 <p>联系方式：<b style="color:#334155;">${esc(d.phone || '—')}</b> ｜ 毕业年份：${esc(d.grad_year || '—')} ｜ ${esc(d.year_key || '综合')}学年</p>
-                <p class="volunteers" style="color:#94070A; font-weight:bold;">录取宣讲班级：${esc(cls || '—')}</p>
-                <p class="volunteers" style="color:#64748b;">服从调剂：${esc(d.adjust || '—')} ｜ 需要盖章证明：${esc(d.certificate || '—')}</p>
+                <p class="volunteers" style="color:#94070A; font-weight:bold;">${d.only_visit ? '报名类型：' : '录取宣讲班级：'}${esc(cls || '—')}</p>
+                <p class="volunteers" style="color:#64748b;">${d.only_visit ? '' : '服从调剂：' + esc(d.adjust || '—') + ' ｜ '}需要盖章证明：${esc(d.certificate || '—')}</p>
             </div>
             <div class="applicant-meta">
                 <span class="time">${esc(t)}</span>

@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.8';
+const API_VERSION = '2027.6.9';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -98,6 +98,8 @@ module.exports = function createReturnRouter(ctx = {}) {
     await dbQuery(`alter table public.return_signups add column if not exists assign_class text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_source text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_at timestamptz`);
+    // 仅返校参观预约（不参加宣讲，无需填报志愿）
+    await dbQuery(`alter table public.return_signups add column if not exists only_visit boolean not null default false`);
     // 现场签到：签到场次 + 签到记录
     await dbQuery(`
       create table if not exists public.return_checkins (
@@ -233,6 +235,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       grad_year: row.grad_year || '',
       adjust: row.adjust || '',
       certificate: row.certificate || '',
+      only_visit: !!row.only_visit,
       vol1: row.vol1 || '',
       vol2: row.vol2 || '',
       vol3: row.vol3 || '',
@@ -411,6 +414,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const gradYear = str(body.gradYear || body.grad_year, 20);
       const adjust = str(body.adjust, 2) || '是';
       const certificate = str(body.certificate, 2) || '是';
+      const onlyVisit = body.onlyVisit === true || body.only_visit === true || body.only_visit === 'true';
       const vol1 = str(body.vol1, 40);
       const vol2 = str(body.vol2, 40);
       const vol3 = str(body.vol3, 40);
@@ -418,8 +422,10 @@ module.exports = function createReturnRouter(ctx = {}) {
       if (!YEARS.includes(yearKey)) return fail(res, 400, '报名类型无效，请刷新页面后重试');
       if (!name || !school || !gradYear) return fail(res, 400, '请完整填写姓名、高校/单位和毕业年份');
       if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
-      if (!vol1 || !vol2 || !vol3) return fail(res, 400, '请完整选择三个志愿');
-      if (new Set([vol1, vol2, vol3]).size < 3) return fail(res, 400, '三个志愿不能重复');
+      if (!onlyVisit) {
+        if (!vol1 || !vol2 || !vol3) return fail(res, 400, '请完整选择三个志愿');
+        if (new Set([vol1, vol2, vol3]).size < 3) return fail(res, 400, '三个志愿不能重复');
+      }
 
       const user = await loadUser(req.returnUserId);
       if (!user) return fail(res, 401, '账号不存在，请重新登录');
@@ -430,15 +436,17 @@ module.exports = function createReturnRouter(ctx = {}) {
 
       const saved = await dbQuery(
         `insert into public.return_signups
-           (user_id, year_key, name, phone, school, grad_year, adjust, certificate, vol1, vol2, vol3, status, review_note, reviewed_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'pending',null,null)
+           (user_id, year_key, name, phone, school, grad_year, adjust, certificate, vol1, vol2, vol3, only_visit, status, review_note, reviewed_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending',null,null)
          on conflict (user_id, year_key) do update set
            name=excluded.name, phone=excluded.phone, school=excluded.school, grad_year=excluded.grad_year,
            adjust=excluded.adjust, certificate=excluded.certificate,
-           vol1=excluded.vol1, vol2=excluded.vol2, vol3=excluded.vol3,
+           vol1=excluded.vol1, vol2=excluded.vol2, vol3=excluded.vol3, only_visit=excluded.only_visit,
+           assign_class=null, assign_source=null, assign_at=null,
            status='pending', review_note=null, reviewed_at=null, updated_at=now()
          returning *`,
-        [user.id, yearKey, name, phone, school, gradYear, adjust, certificate, vol1, vol2, vol3]
+        [user.id, yearKey, name, phone, school, gradYear, adjust, certificate,
+         onlyVisit ? '' : vol1, onlyVisit ? '' : vol2, onlyVisit ? '' : vol3, onlyVisit]
       );
       const r2 = await dbQuery(
         `update public.return_users set submit_count=submit_count+1, updated_at=now() where id=$1 returning *`,
@@ -464,7 +472,8 @@ module.exports = function createReturnRouter(ctx = {}) {
           count(*) filter (where status='approved')::int as approved,
           count(*) filter (where status='pending')::int as pending,
           count(*) filter (where status='rejected')::int as rejected,
-          count(distinct user_id) filter (where status='approved')::int as people
+          count(distinct user_id) filter (where status='approved')::int as people,
+          count(*) filter (where status='approved' and only_visit)::int as visits
         from public.return_signups`);
       const byClass = await dbQuery(`
         select year_key, vol1 as class_name, count(*)::int as n
@@ -475,7 +484,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
         from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
       const recent = await dbQuery(`
-        select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, assign_class, status, created_at
+        select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, assign_class, assign_source, only_visit, status, created_at
         from public.return_signups
         where status='approved'
         order by created_at desc limit 1000`);
@@ -500,6 +509,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         pending: Number(t.pending) || 0,
         rejected: Number(t.rejected) || 0,
         people: Number(t.people) || 0,
+        visits: Number(t.visits) || 0,
         year_totals: yearTotals,
         class_counts: counts,
         class_students: rosters.rows.reduce((acc, row) => {
@@ -525,6 +535,8 @@ module.exports = function createReturnRouter(ctx = {}) {
           adjust: row.adjust || '',
           certificate: row.certificate || '',
           assign_class: row.assign_class || '',
+          assign_source: row.assign_source || '',
+          only_visit: !!row.only_visit,
           created_at: row.created_at
         })),
         recent_total: recent.rows.length
@@ -692,12 +704,14 @@ module.exports = function createReturnRouter(ctx = {}) {
         join public.return_users u on u.id = s.user_id
         order by s.year_key, s.status, s.created_at`);
       const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-      const head = ['姓名', '毕业年份', '高校/单位', '电话', '高中学年', '第一志愿', '第二志愿', '第三志愿', '证明人', '服从调剂', '活动证明', '录取班级', '录取依据', '审核状态', '提交时间'];
+      const head = ['姓名', '毕业年份', '高校/单位', '电话', '高中学年', '报名类型', '第一志愿', '第二志愿', '第三志愿', '证明人', '服从调剂', '活动证明', '录取班级', '录取依据', '审核状态', '提交时间'];
       const statusText = { pending: '待审核', approved: '已通过', rejected: '已拒绝' };
       const lines = [head.map(esc).join(',')];
       r.rows.forEach((row) => {
         lines.push([
-          row.name, row.grad_year, row.school, row.phone, row.year_key, row.vol1, row.vol2, row.vol3,
+          row.name, row.grad_year, row.school, row.phone, row.year_key,
+          row.only_visit ? '仅返校参观预约' : '参加宣讲',
+          row.vol1, row.vol2, row.vol3,
           row.witness, row.adjust, row.certificate,
           row.assign_class || '', ASSIGN_SOURCE_TEXT[row.assign_source] || '',
           statusText[row.status] || row.status,
@@ -792,7 +806,7 @@ module.exports = function createReturnRouter(ctx = {}) {
   async function loadAssignable() {
     const r = await dbQuery(`
       select s.* from public.return_signups s
-      where s.status='approved'
+      where s.status='approved' and not coalesce(s.only_visit,false)
       order by s.created_at asc, s.id asc
       limit 2000`);
     return r.rows;
@@ -1021,6 +1035,13 @@ module.exports = function createReturnRouter(ctx = {}) {
         [user.id, (signup && signup.name) || user.name || user.username, (signup && signup.phone) || user.phone || '',
          (signup && signup.grad_year) || '', vols[0], vols[1] || null, vols[2] || null]
       );
+      // 仅参观预约者填报征集志愿后，视为转为参加宣讲
+      if (signup && signup.only_visit) {
+        await dbQuery(
+          `update public.return_signups set only_visit=false, vol1=$1, vol2=$2, vol3=$3, updated_at=now() where id=$4`,
+          [vols[0], vols[1] || null, vols[2] || null, signup.id]
+        );
+      }
       return ok(res, { message: '征集志愿已提交，等待管理员确认（通道关闭后公布结果）', collect: { id: Number(r.rows[0].id), vol1: vols[0], vol2: vols[1], vol3: vols[2] } });
     } catch (e) {
       return fail(res, 500, '提交征集志愿失败：' + e.message);

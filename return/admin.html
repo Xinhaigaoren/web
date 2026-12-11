@@ -256,6 +256,7 @@
 .yn-tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 0.35rem; font-size: 0.78rem; font-weight: 600; }
 .yn-tag.yes { background: #ecfdf5; color: #047857; }
 .yn-tag.no { background: #f1f5f9; color: #64748b; }
+.visit-tag { display:inline-block; padding:0.18rem 0.55rem; border-radius:999px; background:#fff5f5; color:#94070A; border:1px solid #f3d5d5; font-size:0.78rem; font-weight:600; white-space:nowrap; }
 .assign-class { color: #94070A; }
 .cell-mute { color: #94a3b8; font-size: 0.8rem; }
 .assign-field { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #475569; white-space: nowrap; }
@@ -741,12 +742,12 @@ function renderTable() {
             <td>${esc(it.school)}</td>
             <td>${esc(it.phone)}</td>
             <td>${esc(it.year_key)}</td>
-            <td class="vol-cell"><b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}</td>
-            <td><span class="yn-tag ${it.adjust === '是' ? 'yes' : 'no'}">${esc(it.adjust || '—')}</span></td>
+            <td class="vol-cell">${it.only_visit ? '<span class="visit-tag">仅返校参观</span>' : `<b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}`}</td>
+            <td><span class="yn-tag ${it.adjust === '是' ? 'yes' : 'no'}">${it.only_visit ? '不适用' : esc(it.adjust || '—')}</span></td>
             <td><span class="yn-tag ${it.certificate === '是' ? 'yes' : 'no'}">${esc(it.certificate || '—')}</span></td>
             <td>${esc(it.witness || '—')}</td>
             <td><span class="read-status ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读' : '未阅读'}</span></td>
-            <td>${it.status === 'rejected' ? '<span class="cell-mute">已作废</span>' : (it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>')}</td>
+            <td>${it.status === 'rejected' ? '<span class="cell-mute">已作废</span>' : (it.only_visit ? '<span class="cell-mute">不参加宣讲</span>' : (it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>'))}</td>
             <td><span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span></td>
             <td>
                 <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
