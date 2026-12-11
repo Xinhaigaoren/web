@@ -30,3 +30,11 @@ jobs:
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "feat(return): 最新报名信息全量展示（backend 2027.6.2）"
           git push origin HEAD:main
+      - name: Deploy Render
+        continue-on-error: true
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ]; then echo "NO_RENDER_KEY"; exit 0; fi
+          curl -sS -o /tmp/r.json -w "HTTP:%{http_code}\n" -X POST "https://api.render.com/v1/services/srv-d8paej9o3t8c73eh3p20/deploys" -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d '{}'
+          head -c 400 /tmp/r.json
