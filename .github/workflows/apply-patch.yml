@@ -15,13 +15,11 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/D0fK2yA5bP" -o server/return-api/router.js
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/E9v8JXiTII" -o return/user.html
-          grep -q "2027.6.7" server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/OdykU0xYDY" -o server/return-api/router.js
+          grep -q "2027.6.8" server/return-api/router.js
           grep -q "class_students" server/return-api/router.js
-          grep -q "rosterHtml" return/user.html
           node --check server/return-api/router.js
-          wc -c server/return-api/router.js return/user.html
+          wc -c server/return-api/router.js
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -29,5 +27,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 宣讲班级显示录取名单并实时刷新"
+          git commit -m "feat(return): 公开列表显示完整联系电话"
           git push origin HEAD:main
