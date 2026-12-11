@@ -268,6 +268,14 @@
     .class-detail-row { display: flex; margin-bottom: 0.8rem; font-size: 0.9rem; color: #333; }
     .class-detail-row .label { width: 8rem; color: #64748b; font-weight: bold; }
     .class-detail-row .val { flex: 1; }
+    .roster { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; align-items: center; }
+    .roster-item {
+        display: inline-flex; align-items: baseline; gap: 0.3rem;
+        background: #fff5f5; border: 1px solid #f3d6d7; color: #94070A;
+        border-radius: 999px; padding: 0.16rem 0.55rem;
+        font-size: 0.82rem; font-weight: 600; line-height: 1.55; white-space: nowrap;
+    }
+    .roster-item em { font-style: normal; font-weight: 400; color: #64748b; font-size: 0.72rem; }
 
     /* 滚动条美化 */
     ::-webkit-scrollbar { width: 6px; }
@@ -1250,6 +1258,7 @@ async function refreshStatsOnly() {
         renderClassProgress(currentYearFilter);
         updateOverallProgress();
         renderStream();
+        updateClassRosters();
     } catch (e) { /* 静默 */ }
 }
 
@@ -1472,6 +1481,28 @@ function renderStream() {
     }).join('');
 }
 
+function rosterHtml(className) {
+    const list = (stats && stats.class_students && stats.class_students[className]) || [];
+    if (!list.length) return '<span style="color:#94a3b8;">暂无录取名单</span>';
+    return list.map(s => `<span class="roster-item" title="${esc(s.school || '')}">${esc(s.name)}<em>${esc(s.phone || '')}</em></span>`).join('');
+}
+
+function updateClassRosters() {
+    document.querySelectorAll('#class-details-container .class-info-card').forEach(card => {
+        const box = card.querySelector('[data-roster]');
+        if (!box) return;
+        const cls = card.getAttribute('data-class');
+        const html = rosterHtml(cls);
+        if (box.innerHTML !== html) box.innerHTML = html;
+        const cnt = card.querySelector('[data-count]');
+        if (cnt) {
+            const n = (stats && stats.class_counts && stats.class_counts[cls]) || 0;
+            const txt = `该班已报名 ${n} 人`;
+            if (cnt.textContent !== txt) cnt.textContent = txt;
+        }
+    });
+}
+
 function renderClassDetails(year, tabEl) {
     if (tabEl) {
         const tabs = tabEl.parentElement.querySelectorAll('.year-tab');
@@ -1481,12 +1512,13 @@ function renderClassDetails(year, tabEl) {
     const container = $('class-details-container');
     if (!container) return;
     container.innerHTML = classesData[year].map(cls => `
-        <div class="class-info-card">
+        <div class="class-info-card" data-class="${esc(cls.name)}">
             <div class="class-info-header">${esc(cls.name)}</div>
             <div class="class-detail-row"><div class="label">班型：</div><div class="val">${esc(cls.type || '待补充')}</div></div>
             <div class="class-detail-row"><div class="label">班主任：</div><div class="val">${esc(cls.teacher)}</div></div>
             <div class="class-detail-row"><div class="label">宣讲日期：</div><div class="val">2027年1月（以学校通知为准）</div></div>
-            <div class="class-detail-row"><div class="val" style="color:#94070A; font-weight:bold; font-size:0.85rem;">该班已报名 ${cls.count} 人</div></div>
+            <div class="class-detail-row"><div class="label">已录取：</div><div class="val roster" data-roster>${rosterHtml(cls.name)}</div></div>
+            <div class="class-detail-row"><div class="val" data-count style="color:#94070A; font-weight:bold; font-size:0.85rem;">该班已报名 ${cls.count} 人</div></div>
         </div>`).join('');
 }
 

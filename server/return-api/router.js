@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.6';
+const API_VERSION = '2027.6.7';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -479,6 +479,14 @@ module.exports = function createReturnRouter(ctx = {}) {
         from public.return_signups
         where status='approved'
         order by created_at desc limit 1000`);
+      // 各班录取名单：有调剂/自动分配结果时以 assign_class 为准，否则以第一志愿视为录取
+      const rosters = await dbQuery(`
+        select coalesce(nullif(assign_class,''), vol1) as cls,
+               name, phone, school, assign_source, created_at
+        from public.return_signups
+        where status='approved'
+          and coalesce(nullif(assign_class,''), vol1) <> ''
+        order by coalesce(nullif(assign_class,''), vol1), created_at`);
 
       const counts = {};
       byClass.rows.forEach((row) => { counts[row.class_name] = Number(row.n); });
@@ -494,6 +502,17 @@ module.exports = function createReturnRouter(ctx = {}) {
         people: Number(t.people) || 0,
         year_totals: yearTotals,
         class_counts: counts,
+        class_students: rosters.rows.reduce((acc, row) => {
+          const key = row.cls || '';
+          if (!acc[key]) acc[key] = [];
+          acc[key].push({
+            name: row.name || '',
+            phone: row.phone ? maskPhone(row.phone) : '',
+            school: row.school || '',
+            source: row.assign_source || 'vol1'
+          });
+          return acc;
+        }, {}),
         recent: recent.rows.map((row) => ({
           name: row.name || '',
           phone: row.phone ? maskPhone(row.phone) : '',
