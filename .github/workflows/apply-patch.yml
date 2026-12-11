@@ -1,0 +1,32 @@
+name: apply-patch
+on:
+  push:
+    paths:
+      - ".patch/trigger"
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch patched files
+        run: |
+          set -euo pipefail
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/JOF52wslWa" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/n2BwAt0GVv" -o return/user.html
+          grep -q "2027.6.2" server/return-api/router.js
+          grep -q "stream-count" return/user.html
+          node --check server/return-api/router.js
+          wc -c server/return-api/router.js return/user.html
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "feat(return): 最新报名信息全量展示（backend 2027.6.2）"
+          git push origin HEAD:main
