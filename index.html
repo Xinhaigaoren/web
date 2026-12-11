@@ -302,6 +302,88 @@ body { margin: 0; padding: 0; background-color: #111; }
     background-color: #ffffff;
     border-color: #ffffff;
 }
+/* =========================================
+   响应式适配（2026-12）：平板 / 手机
+   桌面端仍按 1.25vw 等比缩放，手机端改为固定基准字号
+   ========================================= */
+@media (max-width: 1200px) {
+    html { font-size: clamp(15px, 1.55vw, 18px); }
+}
+
+@media (max-width: 768px) {
+    html { font-size: clamp(15px, 4.4vw, 19px); }
+    body { overflow-x: hidden; }
+
+    /* 导航：一行 logo + 汉堡，菜单收进下拉 */
+    .top-navbar { height: auto; background: linear-gradient(to bottom, rgba(148,7,10,0.98) 0%, rgba(148,7,10,0.94) 70%, rgba(148,7,10,0.88) 100%); }
+    .nav-container { height: auto; padding: 0.7rem 1rem; flex-wrap: nowrap; align-items: center; }
+    .nav-logo { margin-right: 0; min-width: 0; }
+    .nav-logo img { height: 2.6rem; width: 2.6rem; margin-right: 0.6rem; }
+    .logo-text { min-width: 0; }
+    .logo-text .zh { font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .logo-text .en { display: none; }
+    .nav-right-wrapper { gap: 0.6rem; }
+
+    /* 下拉面板 */
+    .nav-right {
+        display: none;
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        background: rgba(148,7,10,0.98);
+        padding: 0.2rem 1.2rem 1.1rem;
+        gap: 0.7rem;
+        align-items: stretch;
+        box-shadow: 0 0.6rem 1.2rem rgba(0,0,0,0.25);
+        max-height: 76vh;
+        overflow-y: auto;
+    }
+    body.nav-open .nav-right { display: flex; }
+    .top-tools { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.85rem; justify-content: flex-start; padding-top: 0.8rem; }
+    .tool-divider { display: none; }
+    .main-menu { flex-direction: column; align-items: stretch; gap: 0; width: 100%; white-space: normal; }
+    .main-menu a {
+        width: 100%; padding: 0.85rem 0.1rem; font-size: 1rem;
+        border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .main-menu a::after { display: none; }
+    .main-menu a:last-child { border-bottom: none; }
+    .hamburger-menu { margin-left: auto; width: 1.5rem; height: 1.05rem; }
+    body.nav-open .hamburger-menu { opacity: 0.75; }
+
+    /* 轮播：手机上高度略收，文字与圆点内收 */
+    .hero-slider { height: 78vh; min-height: 30rem; }
+    .bottom-left-text {
+        left: 1.2rem; bottom: 1.6rem; right: 1.2rem;
+        font-size: 1.12rem; letter-spacing: 0.06rem;
+        white-space: normal; line-height: 1.6;
+    }
+    .slider-indicators { bottom: 4.4rem; right: 1.2rem; gap: 0.55rem; }
+    .dot-btn { width: 0.75rem; height: 0.75rem; border-width: 0.1rem; }
+
+    /* 页脚：内边距与字号收敛，链接两列 */
+    .footer-container { padding: 0 1.2rem; }
+    .footer-top-white { padding: 2.6rem 0 2rem 0; }
+    .footer-title { font-size: 1.5rem; margin-bottom: 1.4rem; }
+    .links-grid { grid-template-columns: repeat(2, 1fr); column-gap: 1.2rem; row-gap: 0.4rem; }
+    .link-item { font-size: 0.92rem; padding: 0.7rem 0; }
+    .qr-code { width: 8rem; height: 8rem; }
+    .qr-text { font-size: 0.8rem; max-width: 16rem; }
+    .footer-bottom-red { padding: 2.2rem 0 1.6rem 0; }
+    .footer-bottom-inner { margin-bottom: 1.6rem; gap: 1.2rem; }
+    .footer-logo-area { flex-direction: column; text-align: center; }
+    .footer-logo-img { margin-right: 0; margin-bottom: 0.5rem; width: 3.6rem; height: 3.6rem; }
+    .footer-logo-text .zh { font-size: 1rem; white-space: normal; text-align: center; }
+    .footer-logo-text .en { font-size: 0.7rem; white-space: normal; text-align: center; }
+    .site-footer .contact-grid { font-size: 0.85rem; align-items: center; }
+    .contact-row { flex-direction: column; gap: 0.6rem; }
+    .contact-item { white-space: normal; text-align: center; justify-content: center; flex-wrap: wrap; }
+    .copyright-bar { font-size: 0.75rem; padding-top: 1.2rem; }
+}
+
+@media (max-width: 400px) {
+    .logo-text .zh { font-size: 0.9rem; }
+    .bottom-left-text { font-size: 1rem; }
+}
 </style>
 </head>
 <body>
@@ -357,7 +439,7 @@ body { margin: 0; padding: 0; background-color: #111; }
             </div>
 
             <!-- 三条横线（紧贴主菜单） -->
-            <div class="hamburger-menu">
+            <div class="hamburger-menu" id="navToggle" role="button" tabindex="0" aria-label="展开菜单">
                 <div class="hamburger-line"></div>
                 <div class="hamburger-line"></div>
                 <div class="hamburger-line"></div>
@@ -484,6 +566,18 @@ body { margin: 0; padding: 0; background-color: #111; }
     });
 
     restartTimer();
+
+    /* 手机端汉堡菜单：展开 / 收起 */
+    const navToggle = document.getElementById('navToggle');
+    if (navToggle) {
+        navToggle.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+        navToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.body.classList.toggle('nav-open'); }
+        });
+        document.querySelectorAll('.nav-right a').forEach(a => {
+            a.addEventListener('click', () => document.body.classList.remove('nav-open'));
+        });
+    }
   </script>
 </body>
 </html>
