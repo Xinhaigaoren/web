@@ -12,9 +12,14 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.10';
+const API_VERSION = '2027.6.11';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
+// 在校学生 / 工作人员账号：不参与校友返校报名（无可填报权限）
+const STAFF_USERNAMES = new Set(['gongzuorenyuan']);
+function isStaffUser(row) {
+  return !!row && STAFF_USERNAMES.has(String(row.username || '').trim().toLowerCase());
+}
 
 // 班级池（与用户端 classDatabase 一致）：高一 20 个班、高二 20 个班、高三 17 个班
 const CLASSES = [
@@ -214,6 +219,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       approval_status: row.approval_status || 'approved',
       submit_count: Number(row.submit_count) || 0,
       remaining: Math.max(0, MAX_SUBMISSIONS - (Number(row.submit_count) || 0)),
+      can_signup: !isStaffUser(row),
       created_at: row.created_at,
       last_login_at: row.last_login_at || null
     };
@@ -406,6 +412,11 @@ module.exports = function createReturnRouter(ctx = {}) {
   // ======================= 提交 / 修改报名 =======================
   router.post('/signup', requireReturnUser, async (req, res) => {
     try {
+      const preUser = await loadUser(req.returnUserId);
+      if (!preUser) return fail(res, 401, '账号不存在，请重新登录');
+      if (isStaffUser(preUser)) {
+        return fail(res, 403, '在校学生（工作人员账号）无需填报返校报名，请直接参加现场签到。');
+      }
       const body = req.body || {};
       const yearKey = str(body.yearKey || body.year_key, 4);
       const name = str(body.name, 40);
@@ -428,8 +439,7 @@ module.exports = function createReturnRouter(ctx = {}) {
         if (new Set([vol1, vol2, vol3]).size < 3) return fail(res, 400, '三个志愿不能重复');
       }
 
-      const user = await loadUser(req.returnUserId);
-      if (!user) return fail(res, 401, '账号不存在，请重新登录');
+      const user = preUser;
       const used = Number(user.submit_count) || 0;
       if (used >= MAX_SUBMISSIONS) {
         return fail(res, 403, `您的 ${MAX_SUBMISSIONS} 次提交/修改机会已用尽`, { remaining: 0, submit_count: used });

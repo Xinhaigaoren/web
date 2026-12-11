@@ -378,6 +378,16 @@
         display: none; line-height: 1.5;
     }
     .remain-tip.ok { display: block; background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; }
+    /* 在校学生（工作人员账号）：只保留签到与查询，不提供报名入口 */
+    .staff-notice { background: #fffafa; border: 1px solid #f3d5d5; border-left: 4px solid #94070A; border-radius: 0.6rem; padding: 1.4rem 1.6rem; margin-bottom: 1.4rem; }
+    .staff-notice h3 { font-size: 1.05rem; color: #94070A; margin-bottom: 0.7rem; }
+    .staff-notice p { font-size: 0.92rem; color: #444; line-height: 1.9; margin: 0; }
+    body.is-staff #view-fill .page-subtitle,
+    body.is-staff #view-fill .remain-tip,
+    body.is-staff #view-fill .alert-box,
+    body.is-staff #view-fill .basic-info-card,
+    body.is-staff #view-fill #year-card-all,
+    body.is-staff #view-fill #visit-card { display: none !important; }
     .remain-tip.none { display: block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 
     .global-msg {
@@ -479,6 +489,11 @@
         <div id="view-fill" class="view-section active">
             <h2 class="page-title">校友返校报备信息填写</h2>
             <p class="page-subtitle">请按要求填写个人报名信息及志愿班级（所有项均为必填项）。</p>
+
+            <div class="staff-notice" id="staff-notice" hidden>
+                <h3>在校学生账号</h3>
+                <p>您使用的是在校学生（工作人员）账号，本次校友返校活动的宣讲报名仅面向已毕业校友，该账号<b>不具备报名填报权限</b>。<br>活动当天可直接前往「现场签到」页面参与签到，也可在「实时报名数据看板」与「宣讲班级具体信息」中查看进度。</p>
+            </div>
             
             <div class="remain-tip" id="remain-tip"></div>
             <div class="alert-box">
@@ -1299,9 +1314,21 @@ function renderUser() {
     prefillBasicInfo();
     const n = $('uc-name'); if (n) n.textContent = (me.user && (me.user.name || me.user.username)) || '校友';
     const r = $('uc-remain'); if (r) r.textContent = '剩余 ' + remaining() + ' 次';
+    applyStaffMode();
     document.querySelectorAll('.btn-register').forEach(b => {
         b.disabled = remaining() <= 0 && !editingYear;
     });
+}
+
+// 在校学生（工作人员）账号：隐藏报名表单，仅保留签到与查询
+function applyStaffMode() {
+    const staff = !!(me.user && me.user.can_signup === false);
+    document.body.classList.toggle('is-staff', staff);
+    const box = $('staff-notice');
+    if (box) box.hidden = !staff;
+    if (!staff) return;
+    const r = $('uc-remain'); if (r) r.textContent = '在校学生';
+    document.querySelectorAll('.btn-register').forEach(b => { b.disabled = true; });
 }
 
 /* ---------------- 提交报名 ---------------- */

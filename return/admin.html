@@ -848,6 +848,7 @@ function renderAccounts() {
             <td>
                 <span class="status-tag ${tag}">${STATUS_TEXT[status] || status}</span>
                 <span class="cell-sub read-tip ${a.has_read_notice ? '' : 'no'}">${a.has_read_notice ? '已阅读须知' : '未阅读须知'}</span>
+                ${a.can_signup === false ? '<span class="cell-sub">在校学生（无报名权限）</span>' : ''}
             </td>
             <td>
                 <div class="ops">
