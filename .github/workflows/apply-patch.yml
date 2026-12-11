@@ -15,12 +15,15 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/a0DP73IMM8" -o return/login.html
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/UDIsK6ZOVx" -o return/admin.html
-          grep -q "clamp(15px, 1.6vw, 18px)" return/login.html
-          grep -q "clamp(15px, 1.6vw, 18px)" return/admin.html
-          grep -q "clamp(15px, 4.2vw, 19px)" return/login.html
-          wc -c return/login.html return/admin.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Pi1ezHDUII" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/Gy5omY7lUT" -o return/login.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/MpTXnM8tw4" -o return/admin.html
+          grep -q "2027.6.5" server/return-api/router.js
+          grep -q "add column if not exists school text" server/return-api/router.js
+          grep -q "reg-school" return/login.html
+          grep -q "院校 / 单位" return/admin.html
+          node --check server/return-api/router.js
+          wc -c server/return-api/router.js return/login.html return/admin.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -28,5 +31,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(return): 登录与管理页平板区间字号"
+          git commit -m "feat(return): 注册新增所在院校/单位，后台审核可见"
           git push origin HEAD:main
