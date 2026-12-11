@@ -12,13 +12,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch patched file
+      - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/8NRftvb9rU" -o return/admin.html
-          grep -q "min-width: 72rem" return/admin.html
-          grep -q "院校 / 单位" return/admin.html
-          wc -c return/admin.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/cP5AbFXduW" -o server/return-api/router.js
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/NXZ5TV1mCF" -o return/user.html
+          grep -q "2027.6.6" server/return-api/router.js
+          grep -q "prefillBasicInfo" return/user.html
+          grep -q "联系方式：" return/user.html
+          node --check server/return-api/router.js
+          wc -c server/return-api/router.js return/user.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -26,5 +29,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(admin): 表格列宽与不折行"
+          git commit -m "feat(return): 报名表自动带出注册资料，报名信息显示姓名与联系方式"
           git push origin HEAD:main
