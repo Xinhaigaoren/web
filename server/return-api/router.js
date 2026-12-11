@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.9';
+const API_VERSION = '2027.6.10';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -412,9 +412,10 @@ module.exports = function createReturnRouter(ctx = {}) {
       const phone = str(body.phone, 11);
       const school = str(body.school, 80);
       const gradYear = str(body.gradYear || body.grad_year, 20);
-      const adjust = str(body.adjust, 2) || '是';
-      const certificate = str(body.certificate, 2) || '是';
       const onlyVisit = body.onlyVisit === true || body.only_visit === true || body.only_visit === 'true';
+      // 仅返校参观预约不涉及宣讲，调剂与盖章证明均不适用
+      const adjust = onlyVisit ? '' : (str(body.adjust, 2) || '是');
+      const certificate = onlyVisit ? '' : (str(body.certificate, 2) || '是');
       const vol1 = str(body.vol1, 40);
       const vol2 = str(body.vol2, 40);
       const vol3 = str(body.vol3, 40);

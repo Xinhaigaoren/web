@@ -1311,8 +1311,13 @@ function toggleSignupType() {
     const visitCard = $('visit-card');
     if (card) card.style.display = visit ? 'none' : '';
     if (visitCard) visitCard.style.display = visit ? '' : 'none';
+    // 仅参观预约不参加宣讲：调剂、盖章证明两项都不需要
     const adj = document.querySelector('input[name="basic-adjust"]');
-    if (adj) adj.closest('.form-group').style.opacity = visit ? '0.45' : '1';
+    const cert = document.querySelector('input[name="basic-certificate"]');
+    if (adj) adj.closest('.form-group').style.display = visit ? 'none' : '';
+    if (cert) cert.closest('.form-group').style.display = visit ? 'none' : '';
+    const grid = adj && adj.closest('.form-grid');
+    if (grid) grid.style.display = visit ? 'none' : '';
 }
 
 async function submitForm(yearKey, onlyVisit) {
@@ -1350,7 +1355,7 @@ async function submitForm(yearKey, onlyVisit) {
             method: 'POST',
             body: JSON.stringify({
                 year_key: yearKey, name, phone, school, grad_year: gradYear,
-                adjust: onlyVisit ? '否' : adjust, certificate, vol1, vol2, vol3,
+                adjust: onlyVisit ? '' : adjust, certificate: onlyVisit ? '' : certificate, vol1, vol2, vol3,
                 only_visit: onlyVisit
             })
         });
@@ -1397,7 +1402,7 @@ function renderMyRegistration() {
             <div class="info-item"><div class="info-label">宣讲志愿</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.only_visit ? '不参加宣讲，无需填报志愿' : (cleared ? '未填报' : esc(s.vol1) + ' / ' + esc(s.vol2) + ' / ' + esc(s.vol3))}</div></div>
             ${s.only_visit ? '' : `<div class="info-item"><div class="info-label">服从调剂</div><div class="info-value">${esc(s.adjust)}</div></div>`}
             <div class="info-item"><div class="info-label">${s.only_visit ? '预约状态' : '录取结果'}</div><div class="info-value" style="color:#94070A; font-weight:bold;">${s.only_visit ? (s.status === 'approved' ? '已通过，可按签到流程返校参观' : (s.status === 'rejected' ? '未通过审核' : '待管理员审核')) : (s.assign_class ? esc(s.assign_class) + (s.assign_source ? '（' + esc(ASSIGN_TEXT[s.assign_source] || '') + '）' : '') : (s.status === 'approved' ? '暂未录取，可关注征集志愿通道' : '待审核通过后生成'))}</div></div>
-            <div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>
+            ${s.only_visit ? '' : `<div class="info-item"><div class="info-label">盖章证明</div><div class="info-value">${esc(s.certificate)}</div></div>`}
             <div class="info-item"><div class="info-label">提交时间</div><div class="info-value">${esc(fmtBJ(s.updated_at || s.created_at))}（北京时间）</div></div>
             ${s.review_note ? `<div class="info-item"><div class="info-label">审核意见</div><div class="info-value">${esc(s.review_note)}</div></div>` : ''}
             <div class="edit-actions">
@@ -1508,7 +1513,7 @@ function renderStream() {
                 <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school || '')}</span></h4>
                 <p>联系方式：<b style="color:#334155;">${esc(d.phone || '—')}</b> ｜ 毕业年份：${esc(d.grad_year || '—')} ｜ ${esc(d.year_key || '综合')}学年</p>
                 <p class="volunteers" style="color:#94070A; font-weight:bold;">${d.only_visit ? '报名类型：' : '录取宣讲班级：'}${esc(cls || '—')}</p>
-                <p class="volunteers" style="color:#64748b;">${d.only_visit ? '' : '服从调剂：' + esc(d.adjust || '—') + ' ｜ '}需要盖章证明：${esc(d.certificate || '—')}</p>
+                ${d.only_visit ? '' : `<p class="volunteers" style="color:#64748b;">服从调剂：${esc(d.adjust || '—')} ｜ 需要盖章证明：${esc(d.certificate || '—')}</p>`}
             </div>
             <div class="applicant-meta">
                 <span class="time">${esc(t)}</span>
