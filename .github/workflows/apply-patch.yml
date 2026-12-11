@@ -15,10 +15,19 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/WjwoEXiv5w" -o index.html
-          grep -q "nav-open" index.html
-          ! grep -q "1.55vw" index.html
-          wc -c index.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/YWU6nc7UYL" -o return/admin.html
+          grep -q "signup-table" return/admin.html
+          grep -q "table-layout: fixed" return/admin.html
+          grep -q "min-width: 55rem" return/admin.html
+          grep -q "position: sticky" return/admin.html
+          python3 - <<'EOF'
+          import re
+          html = open('return/admin.html', encoding='utf-8').read()
+          js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
+          open('/tmp/check.js', 'w', encoding='utf-8').write(js)
+          EOF
+          node --check /tmp/check.js
+          wc -c return/admin.html
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -26,5 +35,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(home): 移除 1200 断点，保留平板原尺寸"
+          git commit -m "feat(admin): 报名审核表电脑端适配（紧凑列宽/吸顶表头/固定布局）"
           git push origin HEAD:main
