@@ -1315,8 +1315,9 @@ function renderUser() {
     const n = $('uc-name'); if (n) n.textContent = (me.user && (me.user.name || me.user.username)) || '校友';
     const r = $('uc-remain'); if (r) r.textContent = '剩余 ' + remaining() + ' 次';
     applyStaffMode();
+    const noSignup = !!(me.user && me.user.can_signup === false);
     document.querySelectorAll('.btn-register').forEach(b => {
-        b.disabled = remaining() <= 0 && !editingYear;
+        b.disabled = noSignup || (remaining() <= 0 && !editingYear);
     });
 }
 
