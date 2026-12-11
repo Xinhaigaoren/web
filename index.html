@@ -315,7 +315,11 @@ body { margin: 0; padding: 0; background-color: #111; }
     body { overflow-x: hidden; }
 
     /* 导航：一行 logo + 汉堡，菜单收进下拉 */
-    .top-navbar { height: auto; background: linear-gradient(to bottom, rgba(148,7,10,0.98) 0%, rgba(148,7,10,0.94) 70%, rgba(148,7,10,0.88) 100%); }
+    .top-navbar {
+        height: auto;
+        background: linear-gradient(to bottom, #94070A 0%, #94070A 76%, rgba(148,7,10,0.96) 100%);
+        box-shadow: 0 0.15rem 0.6rem rgba(0,0,0,0.18);
+    }
     .nav-container { height: auto; padding: 0.7rem 1rem; flex-wrap: nowrap; align-items: center; }
     .nav-logo { margin-right: 0; min-width: 0; }
     .nav-logo img { height: 2.6rem; width: 2.6rem; margin-right: 0.6rem; }
@@ -347,7 +351,7 @@ body { margin: 0; padding: 0; background-color: #111; }
     }
     .main-menu a::after { display: none; }
     .main-menu a:last-child { border-bottom: none; }
-    .hamburger-menu { margin-left: auto; width: 1.5rem; height: 1.05rem; }
+    .hamburger-menu { margin-left: 0.8rem; width: 1.5rem; height: 1.05rem; padding: 0.3rem 0; box-sizing: content-box; }
     body.nav-open .hamburger-menu { opacity: 0.75; }
 
     /* 轮播：手机上高度略收，文字与圆点内收 */
