@@ -277,10 +277,71 @@
 
     /* 响应式 */
     @media (max-width: 1024px) {
+        html { font-size: clamp(15px, 2.4vw, 18px); }
         .main-layout { flex-direction: column; overflow: auto; }
         .panel { width: 100%; overflow: visible; }
         .basic-info-grid { grid-template-columns: repeat(2, 1fr); }
         .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ===== 手机端适配（宽度 ≤ 768px）===== */
+    @media (max-width: 768px) {
+        html { font-size: clamp(15px, 4.4vw, 19px); }
+        body { -webkit-text-size-adjust: 100%; }
+
+        .topbar {
+            height: auto; min-height: 4.1rem;
+            flex-wrap: wrap; padding: 0.55rem 0.8rem; gap: 0.45rem;
+        }
+        .topbar-left { flex: 1 1 auto; min-width: 0; gap: 0.5rem; }
+        .topbar-left img { height: 2.2rem; width: 2.2rem; }
+        .topbar-left .logo-text .zh { font-size: 0.92rem; }
+        .topbar-left .logo-text .en { display: none; }
+        .topbar-left .system-name-big { font-size: 0.95rem; margin-left: 0.35rem; letter-spacing: 0; }
+        .topbar-spacer { display: none; }
+        .user-chip { order: 3; margin-left: auto; padding-left: 0; border-left: none; font-size: 0.76rem; gap: 0.4rem; }
+        .uc-name { max-width: 4.6rem; }
+        .uc-logout { padding: 0.18rem 0.5rem; font-size: 0.72rem; }
+
+        .topbar-menu {
+            order: 4; width: 100%;
+            gap: 0.85rem; font-size: 0.84rem;
+            overflow-x: auto; white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 0.1rem;
+        }
+        .topbar-menu::-webkit-scrollbar { height: 0; }
+        .topbar-menu a { padding-bottom: 0.28rem; white-space: nowrap; }
+
+        .panel { padding: 0.9rem 0.8rem; }
+        .left-panel { border-right: none; border-bottom: 1px solid #e5e5e5; }
+
+        .page-title { font-size: 1.18rem; }
+        .page-subtitle { font-size: 0.8rem; margin-bottom: 0.9rem; }
+
+        .basic-info-card, .class-info-card {
+            padding: 0.9rem 0.8rem; border-radius: 0.5rem; margin-bottom: 1.1rem;
+        }
+        .basic-info-grid { grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+        .form-grid, .form-grid.volunteer-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+
+        .btn-register, .btn-edit, .btn-submit { width: 100%; max-width: none !important; }
+
+        .dashboard-header { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+        .dashboard-title { font-size: 1.2rem; }
+        .applicant-stream, .class-progress-container, .overall-progress-box { padding: 0.9rem 0.8rem; }
+        .applicant-card { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+        .applicant-meta { align-self: flex-start; }
+        .stream-list { max-height: 30rem; }
+        .class-list { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); }
+
+        .notice-modal .modal-content, .modal-content { width: 92vw; max-width: 92vw; }
+
+        .return-site-footer .footer-inner {
+            flex-direction: column; align-items: center;
+            gap: 0.5rem; text-align: center; padding: 1rem 0.9rem;
+        }
+        .return-site-footer .footer-meta { flex-direction: column; gap: 0.3rem; }
     }
 
 
