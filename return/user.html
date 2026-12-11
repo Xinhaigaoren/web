@@ -1253,7 +1253,23 @@ async function refreshStatsOnly() {
     } catch (e) { /* 静默 */ }
 }
 
+function prefillBasicInfo() {
+    // 用注册时登记的资料自动带出，避免重复填写
+    const u = (me && me.user) || {};
+    const map = {
+        'basic-name': u.name,
+        'basic-phone': u.phone,
+        'basic-school': u.school,
+        'basic-gradYear': u.grad_year
+    };
+    Object.keys(map).forEach(id => {
+        const el = $(id);
+        if (el && !el.value && map[id]) el.value = map[id];
+    });
+}
+
 function renderUser() {
+    prefillBasicInfo();
     const n = $('uc-name'); if (n) n.textContent = (me.user && (me.user.name || me.user.username)) || '校友';
     const r = $('uc-remain'); if (r) r.textContent = '剩余 ' + remaining() + ' 次';
     document.querySelectorAll('.btn-register').forEach(b => {
@@ -1444,7 +1460,7 @@ function renderStream() {
         <div class="applicant-card">
             <div class="applicant-info">
                 <h4>${esc(d.name)} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">| ${esc(d.school || '')}</span></h4>
-                <p>毕业年份：${esc(d.grad_year || '—')} | ${esc(d.year_key || '综合')}学年</p>
+                <p>联系方式：<b style="color:#334155;">${esc(d.phone || '—')}</b> ｜ 毕业年份：${esc(d.grad_year || '—')} ｜ ${esc(d.year_key || '综合')}学年</p>
                 <p class="volunteers" style="color:#94070A; font-weight:bold;">录取宣讲班级：${esc(cls || '—')}</p>
                 <p class="volunteers" style="color:#64748b;">服从调剂：${esc(d.adjust || '—')} ｜ 需要盖章证明：${esc(d.certificate || '—')}</p>
             </div>

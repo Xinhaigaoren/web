@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.5';
+const API_VERSION = '2027.6.6';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 
@@ -83,6 +83,17 @@ module.exports = function createReturnRouter(ctx = {}) {
     await dbQuery(`create index if not exists return_users_approval_idx on public.return_users (approval_status)`);
     // 注册信息补充：所在院校/单位（初始可空，便于老账号兼容）
     await dbQuery(`alter table public.return_users add column if not exists school text`);
+    // 历史账号没有登记院校时，用其最近一次报名填写的院校/单位回填
+    await dbQuery(`
+      update public.return_users u
+         set school = s.school, updated_at = now()
+        from (
+          select distinct on (user_id) user_id, school
+            from public.return_signups
+           where coalesce(school,'') <> ''
+           order by user_id, updated_at desc
+        ) s
+       where s.user_id = u.id and coalesce(u.school,'') = ''`);
     // 志愿排序（模拟高考平行志愿录取）结果字段
     await dbQuery(`alter table public.return_signups add column if not exists assign_class text`);
     await dbQuery(`alter table public.return_signups add column if not exists assign_source text`);
@@ -362,7 +373,9 @@ module.exports = function createReturnRouter(ctx = {}) {
       const row = await loadUser(req.returnUserId);
       if (!row) return fail(res, 401, '账号不存在，请重新登录');
       const list = await dbQuery(`select * from public.return_signups where user_id=$1 order by updated_at desc`, [row.id]);
-      return ok(res, { user: publicUser(row), signups: list.rows.map(fullSignup) });
+      // 本人查看自己的资料，手机号不脱敏，便于报名表自动带出
+      const self = Object.assign(publicUser(row), { phone: row.phone || '' });
+      return ok(res, { user: self, signups: list.rows.map(fullSignup) });
     } catch (e) {
       return fail(res, 500, '读取失败：' + e.message);
     }
@@ -482,7 +495,8 @@ module.exports = function createReturnRouter(ctx = {}) {
         year_totals: yearTotals,
         class_counts: counts,
         recent: recent.rows.map((row) => ({
-          name: maskName(row.name),
+          name: row.name || '',
+          phone: row.phone ? maskPhone(row.phone) : '',
           school: row.school || '',
           grad_year: row.grad_year || '',
           year_key: row.year_key,
