@@ -15,11 +15,10 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/YWU6nc7UYL" -o return/admin.html
-          grep -q "signup-table" return/admin.html
-          grep -q "table-layout: fixed" return/admin.html
-          grep -q "min-width: 55rem" return/admin.html
-          grep -q "position: sticky" return/admin.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/idHVgIZzbx" -o return/admin.html
+          grep -q "注册 / 最后登录" return/admin.html
+          grep -q "accounts-tbody" return/admin.html
+          test "$(grep -c 'signup-table' return/admin.html)" -ge 25
           python3 - <<'EOF'
           import re
           html = open('return/admin.html', encoding='utf-8').read()
@@ -35,5 +34,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(admin): 报名审核表电脑端适配（紧凑列宽/吸顶表头/固定布局）"
+          git commit -m "feat(admin): 注册审核表电脑端适配（11 列收7列）"
           git push origin HEAD:main
