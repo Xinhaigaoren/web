@@ -15,9 +15,9 @@ jobs:
       - name: Fetch patched files
         run: |
           set -euo pipefail
-          curl -fsSL --compressed "https://aka.doubaocdn.com/s/UQJdHTDYCY" -o index.html
+          curl -fsSL --compressed "https://aka.doubaocdn.com/s/WjwoEXiv5w" -o index.html
           grep -q "nav-open" index.html
-          grep -q "0.15rem 0.6rem rgba(0,0,0,0.18)" index.html
+          ! grep -q "1.55vw" index.html
           wc -c index.html
       - name: Commit and push
         run: |
@@ -26,5 +26,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(home): 手机导航实色背景与汉堡间距"
+          git commit -m "fix(home): 移除 1200 断点，保留平板原尺寸"
           git push origin HEAD:main
