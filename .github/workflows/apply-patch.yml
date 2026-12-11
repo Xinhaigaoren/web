@@ -15,7 +15,7 @@ jobs:
       - name: Fetch user.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/rdcVhHlz67" -o /tmp/user.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/vdkmMAz6R1" -o /tmp/user.html
           mv /tmp/user.html return/user.html
           wc -c return/user.html
       - name: Fetch admin.html
@@ -33,6 +33,7 @@ jobs:
       - name: Verify
         run: |
           set -euo pipefail
+          grep -q "noSignup" return/user.html
           grep -q "applyStaffMode" return/user.html
           grep -q "staff-notice" return/user.html
           grep -q "can_signup" return/user.html
@@ -57,5 +58,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 在校学生（工作人员）账号无报名权限"
+          git commit -m "feat(return): 在校学生账号禁用提交按钮"
           git push origin HEAD:main
