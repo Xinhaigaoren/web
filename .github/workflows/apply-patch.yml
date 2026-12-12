@@ -21,13 +21,13 @@ jobs:
       - name: Fetch admin.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/lIJ2Oa20m8" -o /tmp/admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/HxL6m417tP" -o /tmp/admin.html
           mv /tmp/admin.html return/admin.html
           wc -c return/admin.html
       - name: Fetch router.js
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/AnivH7XIR7" -o /tmp/router.js
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/jzM5ro2UUL" -o /tmp/router.js
           mv /tmp/router.js server/return-api/router.js
           wc -c server/return-api/router.js
       - name: Verify
@@ -35,12 +35,12 @@ jobs:
           set -euo pipefail
           grep -q "noSignup" return/user.html
           grep -q "applyStaffMode" return/user.html
-          grep -q "staff-notice" return/user.html
-          grep -q "can_signup" return/user.html
+          grep -q "attachLockedAssign" server/return-api/router.js
+          grep -q "2027.6.12" server/return-api/router.js
+          grep -q "locked_class" server/return-api/router.js
           grep -q "STAFF_USERNAMES" server/return-api/router.js
-          grep -q "can_signup: !isStaffUser(row)" server/return-api/router.js
-          grep -q "2027.6.11" server/return-api/router.js
-          grep -q "在校学生（无报名权限）" return/admin.html
+          grep -q "needs-pick" return/admin.html
+          grep -q "含人工" return/admin.html
           python3 - <<'EOF'
           import re
           for src, out in (('return/user.html', '/tmp/u.js'), ('return/admin.html', '/tmp/a.js')):
@@ -58,5 +58,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 在校学生账号禁用提交按钮"
+          git commit -m "fix(return): 手动调剂结果不再被志愿排序重算覆盖"
           git push origin HEAD:main
