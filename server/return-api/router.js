@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.11';
+const API_VERSION = '2027.6.12';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 // 在校学生 / 工作人员账号：不参与校友返校报名（无可填报权限）
@@ -756,6 +756,27 @@ module.exports = function createReturnRouter(ctx = {}) {
 
     signups.forEach((s, idx) => {
       const vols = [s.vol1 || '', s.vol2 || '', s.vol3 || ''];
+      // 管理员手动调剂 / 征集志愿已落库的班级：锁定展示，不参与自动检索，也不会被重算覆盖
+      const locked = String(s.locked_class || '').trim();
+      if (locked && used[locked] !== undefined) {
+        used[locked] += 1;
+        rows.push({
+          order: idx + 1,
+          id: Number(s.id),
+          name: s.name || '',
+          grad_year: s.grad_year || '',
+          adjust: s.adjust || '',
+          certificate: s.certificate || '',
+          vol1: vols[0],
+          vol2: vols[1],
+          vol3: vols[2],
+          assigned_class: locked,
+          assign_source: s.locked_source || 'manual',
+          assign_text: (ASSIGN_SOURCE_TEXT[s.locked_source || 'manual'] || '管理员手动调剂') + '（已保存）',
+          locked: true
+        });
+        return;
+      }
       let pick = '';
       let source = 'none';
       for (let i = 0; i < vols.length; i++) {
@@ -807,6 +828,8 @@ module.exports = function createReturnRouter(ctx = {}) {
         vol2: count('vol2'),
         vol3: count('vol3'),
         adjust: count('adjust'),
+        manual: count('manual'),
+        collect: count('collect'),
         none: count('none'),
         filled: classes.filter((c) => c.used >= cap).length,
         leftover: classes.reduce((a, c) => a + c.left, 0)
@@ -823,13 +846,31 @@ module.exports = function createReturnRouter(ctx = {}) {
     return r.rows;
   }
 
+  // 把已落库的人工结果（手动调剂 / 征集志愿）挂到待分配行上，保证预览与保存都以人工结果为准
+  async function attachLockedAssign(rows) {
+    const r = await dbQuery(
+      `select id, assign_class, assign_source from public.return_signups
+        where status='approved' and coalesce(assign_class,'') <> ''
+          and assign_source in ('manual','collect')`
+    );
+    const map = new Map(r.rows.map((x) => [Number(x.id), x]));
+    let n = 0;
+    rows.forEach((row) => {
+      const m = map.get(Number(row.id));
+      if (m) { row.locked_class = m.assign_class; row.locked_source = m.assign_source; n += 1; }
+    });
+    return n;
+  }
+
   router.get('/admin/assign', adminGuard, async (req, res) => {
     try {
       const rows = await loadAssignable();
+      const lockedCount = await attachLockedAssign(rows);
       const data = allocate(rows, req.query.capacity);
       const saved = await dbQuery(`select count(*)::int as n, max(assign_at) as at from public.return_signups where status='approved' and coalesce(assign_class,'') <> ''`);
       return ok(res, {
         ...data,
+        locked: lockedCount,
         saved: { count: Number(saved.rows[0] && saved.rows[0].n) || 0, at: (saved.rows[0] && saved.rows[0].at) || null }
       });
     } catch (e) {
@@ -840,6 +881,7 @@ module.exports = function createReturnRouter(ctx = {}) {
   router.post('/admin/assign/apply', adminGuard, async (req, res) => {
     try {
       const rows = await loadAssignable();
+      await attachLockedAssign(rows);
       const data = allocate(rows, req.body && req.body.capacity);
       for (const row of data.rows) {
         await dbQuery(

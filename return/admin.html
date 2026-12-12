@@ -232,6 +232,8 @@
     .stat-card.hot .v { color: #94070A; }
     .stat-card.warn .v { color: #d97706; }
     .stat-card.ok .v { color: #15803d; }
+    .stat-card .sub { font-size: 0.72rem; color: #64748b; margin-top: 0.3rem; }
+    .mini-select.needs-pick { border-color: #b91c1c; box-shadow: 0 0 0 3px rgba(185,28,28,0.12); }
 
     .search-bar { gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
     .search-left { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
@@ -988,13 +990,13 @@ function renderAssign(data) {
         { k: '参与录取', v: s.total || 0, cls: 'hot' },
         { k: '第一志愿录取', v: s.vol1 || 0, cls: 'ok' },
         { k: '第二·三志愿录取', v: (s.vol2 || 0) + (s.vol3 || 0), cls: '' },
-        { k: '调剂录取', v: s.adjust || 0, cls: 'warn' },
+        { k: '调剂录取', v: s.adjust || 0, cls: 'warn', sub: ((s.manual || 0) + (s.collect || 0)) > 0 ? `含人工 ${(s.manual || 0) + (s.collect || 0)} 人` : '' },
         { k: '未录取', v: s.none || 0, cls: '' }
     ];
     $('assign-stats').innerHTML = cards.map(c => `
         <div class="stat-card ${c.cls}">
             <div class="k">${c.k}</div>
-            <div class="v">${c.v}</div>
+            <div class="v">${c.v}</div>${c.sub ? `<div class="sub">${c.sub}</div>` : ''}
         </div>`).join('');
 
     const rows = (data && data.rows) || [];
@@ -1053,7 +1055,7 @@ async function applyAssign() {
         return;
     }
     const s = assignData.summary || {};
-    if (!confirm(`确认保存本次录取结果？\n\n参与 ${s.total || 0} 人 · 第一志愿 ${s.vol1 || 0} 人 · 第二三志愿 ${(s.vol2 || 0) + (s.vol3 || 0)} 人 · 调剂 ${s.adjust || 0} 人 · 未录取 ${s.none || 0} 人\n\n保存后可在“报名审核”和导出 CSV 中看到录取班级。`)) return;
+    if (!confirm(`确认保存本次录取结果？\n\n参与 ${s.total || 0} 人 · 第一志愿 ${s.vol1 || 0} 人 · 第二三志愿 ${(s.vol2 || 0) + (s.vol3 || 0)} 人 · 调剂 ${s.adjust || 0} 人 · 未录取 ${s.none || 0} 人\n\n已手动调剂 / 征集志愿的 ${(s.manual || 0) + (s.collect || 0)} 人会原样保留，不会被本次重算覆盖。\n\n保存后可在“报名审核”和导出 CSV 中看到录取班级。`)) return;
     const btn = $('btn-assign-apply');
     const old = btn.textContent;
     btn.disabled = true; btn.textContent = '正在保存...';
@@ -1198,7 +1200,15 @@ async function clearVolunteers(id, btn) {
 async function manualAssign(id, btn) {
     const sel = $('pick-' + id);
     const cls = sel ? sel.value : '';
-    if (!cls) { alert('请先在右侧下拉框中选出要调剂到的班级'); return; }
+    if (!cls) {
+        if (sel) {
+            sel.classList.add('needs-pick');
+            sel.focus();
+            setTimeout(() => sel.classList.remove('needs-pick'), 2600);
+        }
+        alert('请先在' + (sel && sel.closest('tr') ? '该行' : '') + '“选择班级”下拉框里选好目标班级，再点“调剂”。\n\n主修班级未满可直接调剂；若该班已满，系统会询问是否强制调剂。');
+        return;
+    }
     const old = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '...'; }
     try {
