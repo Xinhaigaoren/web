@@ -983,6 +983,15 @@ async function exportCsv() {
 /* ---------------- 志愿排序（平行志愿） ---------------- */
 let assignData = null;
 
+// 手动调剂结果本地兜底：后端已支持 locked 时以服务端为准，此缓存只用于旧版本兼容与即时回显
+const MANUAL_KEY = 'r2027_manual_assign';
+function readManualCache() {
+    try { return JSON.parse(localStorage.getItem(MANUAL_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function writeManualCache(m) {
+    try { localStorage.setItem(MANUAL_KEY, JSON.stringify(m)); } catch (e) { /* 忽略 */ }
+}
+
 function renderAssign(data) {
     assignData = data;
     const s = (data && data.summary) || {};
@@ -1001,6 +1010,18 @@ function renderAssign(data) {
 
     const rows = (data && data.rows) || [];
     const classNames = ((data && data.classes) || []).map(c => c.name);
+    const manualCache = readManualCache();
+    // 服务端已锁定的人工结果优先；否则用本地缓存兜底回显
+    rows.forEach(r => {
+        if (r.locked) { delete manualCache[r.id]; return; }
+        const ov = manualCache[r.id];
+        if (ov && ov.cls) {
+            r.assigned_class = ov.cls;
+            r.assign_source = 'manual';
+            r.assign_text = '管理员手动调剂';
+        }
+    });
+    writeManualCache(manualCache);
     $('assign-empty').hidden = rows.length > 0;
     $('assign-tbody').innerHTML = rows.map(r => {
         const tag = r.assign_source === 'none' ? 'status-rejected' : (r.assign_source === 'adjust' ? 'status-pending' : 'status-approved');
@@ -1064,6 +1085,19 @@ async function applyAssign() {
             method: 'POST',
             body: JSON.stringify({ capacity: Number($('assign-capacity').value) || 5 })
         });
+        // 后端尚未升级（无 locked 字段）时，保存会覆盖人工结果，这里按本地记录补写回库
+        if (d && d.locked === undefined) {
+            const mc = readManualCache();
+            const capNow = Number($('assign-capacity').value) || 5;
+            for (const key of Object.keys(mc)) {
+                try {
+                    await api('/api/return/admin/assign/manual', {
+                        method: 'POST',
+                        body: JSON.stringify({ id: Number(key), class_name: mc[key].cls, force: true, capacity: capNow })
+                    });
+                } catch (e) { /* 单条失败不影响其它 */ }
+            }
+        }
         renderAssign(d);
         await loadAll(true).catch(() => { });
         alert(d.message || '录取结果已保存');
@@ -1226,6 +1260,9 @@ async function manualAssign(id, btn) {
                 body: JSON.stringify({ id, class_name: cls, force: true, capacity: Number($('assign-capacity').value) || 5 })
             });
         }
+        const mc = readManualCache();
+        mc[id] = { cls: cls, at: Date.now() };
+        writeManualCache(mc);
         await loadAssign().catch(() => { });
         await loadAll(true);
         alert(d.message || '手动调剂已完成');
@@ -1244,6 +1281,9 @@ async function unassign(id, btn) {
         const d = await api('/api/return/admin/assign/unassign', {
             method: 'POST', body: JSON.stringify({ id })
         });
+        const mc2 = readManualCache();
+        delete mc2[id];
+        writeManualCache(mc2);
         await loadAssign().catch(() => { });
         await loadAll(true);
         alert(d.message || '已取消录取');
