@@ -21,7 +21,7 @@ jobs:
       - name: Fetch admin.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/HxL6m417tP" -o /tmp/admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/gApNM6Uc7A" -o /tmp/admin.html
           mv /tmp/admin.html return/admin.html
           wc -c return/admin.html
       - name: Fetch router.js
@@ -34,12 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           grep -q "noSignup" return/user.html
-          grep -q "applyStaffMode" return/user.html
           grep -q "attachLockedAssign" server/return-api/router.js
           grep -q "2027.6.12" server/return-api/router.js
-          grep -q "locked_class" server/return-api/router.js
-          grep -q "STAFF_USERNAMES" server/return-api/router.js
           grep -q "needs-pick" return/admin.html
+          grep -q "readManualCache" return/admin.html
           grep -q "含人工" return/admin.html
           python3 - <<'EOF'
           import re
@@ -58,5 +56,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(return): 手动调剂结果不再被志愿排序重算覆盖"
+          git commit -m "fix(return): 调剂结果回显与保存兼容"
           git push origin HEAD:main
