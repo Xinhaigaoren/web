@@ -12,29 +12,36 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch news.html
+      - name: Fetch pages
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/QUIabt4eDJ" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/F3AQVmTAm1" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/iC4356JC3w" -o /tmp/news-detail.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/pdC7VFvAIE" -o /tmp/news-admin.html
           mv /tmp/news.html news.html
-          wc -c news.html
+          mv /tmp/news-detail.html news-detail.html
+          mv /tmp/news-admin.html news-admin.html
+          wc -c news.html news-detail.html news-admin.html
       - name: Verify
         run: |
           set -euo pipefail
           grep -q "top-navbar" news.html
-          grep -q "site-footer" news.html
-          grep -q "rgba(148, 7, 10, 0.95) 0%" news.html
-          grep -q "rgba(148, 7, 10, 0.7) 40%" news.html
           grep -q "hero-pic" news.html
+          grep -q "api/news?pageSize=30" news.html
+          grep -q "article-title" news-detail.html
+          grep -q "api/news/" news-detail.html
+          grep -q "openCloudEditor" news-admin.html
           ! grep -q "此处填写" news.html
           ! grep -q "图片/主视觉留白区" news.html
-          python3 - <<'EOF'
-          import re
-          html = open('news.html', encoding='utf-8').read()
+          for f in news.html news-detail.html news-admin.html; do
+            python3 - "$f" <<'EOF'
+          import re, sys
+          html = open(sys.argv[1], encoding='utf-8').read()
           js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
-          open('/tmp/n.js', 'w', encoding='utf-8').write(js)
+          open('/tmp/chk.js', 'w', encoding='utf-8').write(js)
           EOF
-          node --check /tmp/n.js
+            node --check /tmp/chk.js
+          done
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -42,5 +49,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(news): 导航背景改回官网同款渐变"
+          git commit -m "feat(news): 新增新闻正文页，首页/后台接入服务器新闻接口"
           git push origin HEAD:main
