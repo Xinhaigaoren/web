@@ -139,7 +139,7 @@
     const holder = document.querySelector('[data-account]');
     if (!holder) return;
     if (!IS_INTERNAL) {
-      holder.innerHTML = '<a href="news.html">新闻公告</a><a href="events.html">活动报名</a><a href="companies.html">校友企业</a><a href="contact.html">联系我们</a>';
+      holder.innerHTML = '<a href="news.html">新闻中心</a><a href="events.html">活动报名</a><a href="companies.html">校友企业</a><a href="contact.html">联系我们</a>';
       return;
     }
     const user = store.getUser();
@@ -180,10 +180,17 @@
     try {
       const data = await api(`/api/site/${slug}`);
       const page = data.page || {};
-      if (page.title) document.title = page.title;
-      if (page.description) {
+      // 页面标题/描述以站方定稿为准；后端历史数据里的旧称不再覆盖标签名
+      const FIXED_META = {
+        news: { title: '新海高人新闻网', description: '海林市高级中学校友（新海高人）新闻网，发布校友会新闻、返校活动与母校资讯。' }
+      };
+      const fixed = FIXED_META[slug] || null;
+      const pageTitle = fixed ? fixed.title : page.title;
+      const pageDesc = fixed ? fixed.description : page.description;
+      if (pageTitle) document.title = pageTitle;
+      if (pageDesc) {
         const meta = document.querySelector('meta[name="description"]');
-        if (meta) meta.setAttribute('content', page.description);
+        if (meta) meta.setAttribute('content', pageDesc);
       }
       (data.sections || []).forEach((section) => {
         let content = section.content;

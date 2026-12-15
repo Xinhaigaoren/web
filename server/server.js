@@ -1639,7 +1639,7 @@ async function ensureContentTables() {
   }
 }
 
-// ---------- 新闻公告（公开） ----------
+// ---------- 新闻（公开） ----------
 app.get('/api/news', async (req, res) => {
   try {
     const { category, q } = req.query;
@@ -1683,7 +1683,7 @@ app.get('/api/news/:slug', async (req, res) => {
   }
 });
 
-// ---------- 新闻公告（管理） ----------
+// ---------- 新闻（管理） ----------
 app.get('/api/admin/news', requireAuth, requireAdmin, async (req, res) => {
   try {
     const page = parsePositiveInt(req.query.page, 1);
@@ -3650,7 +3650,7 @@ async function ensureSitePagesSeed() {
   const pages = [
     { slug: 'home', title: '首页', description: '海林市高级中学校友（新海高人）官方网站首页' },
     { slug: 'about', title: '新海高人概况', description: '海林市高级中学校友（新海高人）简介' },
-    { slug: 'news', title: '新闻公告', description: '校友会新闻与公告' },
+    { slug: 'news', title: '新海高人新闻网', description: '校友会新闻与资讯' },
     { slug: 'events', title: '活动中心', description: '校友会活动' },
     { slug: 'contact', title: '联系我们', description: '联系我们' },
     { slug: 'alumni', title: '校友风采', description: '杰出校友风采展示' },
@@ -3687,7 +3687,7 @@ async function ensureSiteSectionsSeed() {
     { page_slug: 'about', section_key: 'about_body', section_name: '介绍页正文', content: { html: '' } },
     { page_slug: 'contact', section_key: 'contact_info', section_name: '联系我们', content: { email: 'xinhaigaoren@126.com', address: '黑龙江省牡丹江市海林市', phone: '', wechat: '' } },
     { page_slug: 'about', section_key: 'about_hero', section_name: '介绍页横幅', content: { eyebrow: 'About', title: '新海高人', subtitle: '联络校友、服务校友、回馈母校、助力家乡。' } },
-    { page_slug: 'news', section_key: 'news_hero', section_name: '新闻页横幅', content: { eyebrow: 'News', title: '新闻公告', subtitle: '记录母校发展，发布校友资讯，传递海高声音。' } },
+    { page_slug: 'news', section_key: 'news_hero', section_name: '新闻页横幅', content: { eyebrow: 'News', title: '新海高人新闻网', subtitle: '记录母校发展，发布校友资讯，传递海高声音。' } },
     { page_slug: 'events', section_key: 'events_hero', section_name: '活动页横幅', content: { eyebrow: 'Events', title: '活动中心', subtitle: '返校日、主题论坛、班级聚会、志愿服务……期待与你重逢。' } },
     { page_slug: 'directory', section_key: 'directory_hero', section_name: '名录页横幅', content: { eyebrow: 'Directory', title: '校友名录', subtitle: '已认证校友专属：查询同窗、找到同行。' } },
     { page_slug: 'forum', section_key: 'forum_hero', section_name: '论坛页横幅', content: { eyebrow: 'Forum', title: '校友论坛', subtitle: '校友交流互助，分享工作生活，重逢海高情谊。' } },
