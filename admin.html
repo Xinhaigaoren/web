@@ -40,6 +40,13 @@
         display: flex; align-items: center; gap: 0.3rem;
     }
     .topbar-right svg { width: 0.8rem; height: 0.8rem; fill: #fff; }
+    .topbar-right a.nav-news {
+        background: rgba(255,255,255,0.14);
+        border: 1px solid rgba(255,255,255,0.5);
+        border-radius: 999px; padding: 0.35rem 0.95rem;
+        transition: all .25s;
+    }
+    .topbar-right a.nav-news:hover { background: #fff; color: #94070A; border-color: #fff; }
 
     /* ========== 页面标题 ========== */
     .page-title {
@@ -186,6 +193,8 @@
         <span class="system-name-big">用户电子身份服务系统</span>
     </div>
     <div class="topbar-right">
+        <a href="return/admin.html" target="_blank" rel="noopener">返校报名管理</a>
+        <a href="news-admin.html" class="nav-news" target="_blank" rel="noopener">新闻后台</a>
         <a href="#">
             中文
             <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>

@@ -193,6 +193,24 @@
         box-shadow: 0 0 0 3px rgba(148,7,10,0.08);
     }
     .form-group textarea { min-height: 90px; resize: vertical; }
+
+    /* ===== 富文本编辑 ===== */
+    .rt-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;
+        padding:.5rem .6rem; margin-bottom:1rem; background:#fafafa;
+        border:1px solid #eee; border-radius:6px; }
+    .rt-toolbar button { border:1px solid #ddd; background:#fff; color:#333; cursor:pointer;
+        min-width:2rem; height:1.9rem; padding:0 .5rem; border-radius:4px; font-size:.82rem;
+        font-family:inherit; }
+    .rt-toolbar button:hover { border-color:#94070A; color:#94070A; }
+    .rt-toolbar .sep { width:1px; height:1.2rem; background:#e0e0e0; margin:0 .15rem; }
+    .rt-toolbar .hint { margin-left:auto; font-size:.72rem; color:#999; }
+    .rt { border:1px solid #dcdcdc; border-radius:5px; background:#fff; padding:.6rem .8rem;
+        min-height:2.6rem; line-height:1.75; font-size:.92rem; color:#222; outline:none;
+        overflow-wrap:anywhere; }
+    .rt:focus { border-color:#94070A; box-shadow:0 0 0 2px rgba(148,7,10,.08); }
+    .rt[data-line="1"] { min-height:2.4rem; }
+    .rt img { max-width:100%; height:auto; border-radius:4px; margin:.3rem 0; display:block; }
+    .rt p { margin:.2rem 0; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .modal-footer {
         display: flex; justify-content: flex-end; gap: 10px;
@@ -293,6 +311,25 @@
             <button class="modal-close" onclick="closeEditor()">×</button>
         </div>
         <form id="editor-form" onsubmit="saveEditor(event)">
+            <div class="rt-toolbar" id="rt-toolbar">
+                <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
+                <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
+                <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>
+                <span class="sep"></span>
+                <button type="button" data-size="2" title="小号">小</button>
+                <button type="button" data-size="4" title="中号">中</button>
+                <button type="button" data-size="6" title="大号">大</button>
+                <span class="sep"></span>
+                <button type="button" data-cmd="justifyLeft" title="左对齐">左</button>
+                <button type="button" data-cmd="justifyCenter" title="居中">中</button>
+                <button type="button" data-cmd="justifyRight" title="右对齐">右</button>
+                <span class="sep"></span>
+                <button type="button" data-cmd="insertUnorderedList" title="列表">• 列表</button>
+                <button type="button" id="rt-img" title="插入图片">插入图片</button>
+                <button type="button" data-cmd="removeFormat" title="清除格式">清除格式</button>
+                <span class="hint">可直接粘贴文字 / 截图</span>
+            </div>
+            <input type="file" id="rt-file" accept="image/*" style="display:none">
             <div id="editor-fields"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="closeEditor()">取消</button>
@@ -364,7 +401,11 @@
     }
 
     function saveState() {
-        localStorage.setItem('xinhaigaoren_news_full_state', JSON.stringify(state));
+        try {
+            localStorage.setItem('xinhaigaoren_news_full_state', JSON.stringify(state));
+        } catch (e) {
+            alert('保存失败：内容（含图片）超出浏览器本地存储上限（约 5MB）。请减少图片数量或改用外链图片。');
+        }
     }
 
     // ==========================================
@@ -418,8 +459,8 @@
         left.innerHTML = `
             <div style="position:absolute; bottom:0; left:0; right:0; padding:40px 24px 20px; background:linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); color:#fff;">
                 <span style="display:inline-block; background:#94070A; color:#fff; font-size:12px; padding:2px 7px; border-radius:2px; margin-bottom:8px; font-weight:bold;">头条新闻</span>
-                <h2 style="font-size:20px; font-weight:bold; line-height:1.35; margin-bottom:8px;">${escapeHtml(state.heroMain.title)}</h2>
-                <p style="font-size:13px; color:rgba(255,255,255,0.7); line-height:1.6;">${escapeHtml(state.heroMain.desc)}</p>
+                <h2 style="font-size:20px; font-weight:bold; line-height:1.35; margin-bottom:8px;">${san(state.heroMain.title)}</h2>
+                <p style="font-size:13px; color:rgba(255,255,255,0.7); line-height:1.6;">${san(state.heroMain.desc)}</p>
             </div>
         `;
         section.appendChild(left);
@@ -433,7 +474,7 @@
             div.innerHTML = `
                 <div style="flex:1; padding:8px 12px; display:flex; flex-direction:column; justify-content:center;">
                     <div style="font-size:11px; color:${idx === 0 ? 'rgba(255,255,255,0.75)' : '#999'}; margin-bottom:2px;">${escapeHtml(item.date)}</div>
-                    <div style="font-size:13px; font-weight:bold; line-height:1.4; color:${idx === 0 ? '#fff' : '#222'};">${escapeHtml(item.title)}</div>
+                    <div style="font-size:13px; font-weight:bold; line-height:1.4; color:${idx === 0 ? '#fff' : '#222'};">${san(item.title)}</div>
                 </div>
                 <div style="width:75px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; color:#bbb; font-size:12px;">图片</div>
             `;
@@ -476,7 +517,7 @@
             card.innerHTML = `
                 <div style="height:110px; border-radius:2px; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; font-size:16px; font-weight:bold; line-height:1.5; margin-bottom:8px; ${posterStyles[t.style] || posterStyles['poster-red']}">${t.poster}</div>
                 <div style="border-top:1px solid #eee; padding-top:6px;">
-                    <span style="font-size:13px; font-weight:bold; color:#333;">${escapeHtml(t.title)}</span>
+                    <span style="font-size:13px; font-weight:bold; color:#333;">${san(t.title)}</span>
                 </div>
             `;
             grid.appendChild(card);
@@ -524,8 +565,8 @@
                         </div>
                     </div>
                     <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
-                        <h3 style="font-size:15px; font-weight:bold; color:#111; margin-bottom:6px; line-height:1.4;">${escapeHtml(item.title)}</h3>
-                        <p style="font-size:12px; color:#777; line-height:1.65;">${escapeHtml(item.desc)}</p>
+                        <h3 style="font-size:15px; font-weight:bold; color:#111; margin-bottom:6px; line-height:1.4;">${san(item.title)}</h3>
+                        <p style="font-size:12px; color:#777; line-height:1.65;">${san(item.desc)}</p>
                     </div>
                 `;
                 feed.appendChild(div);
@@ -560,7 +601,7 @@
                         <div style="font-size:16px; font-weight:bold; line-height:1.1;">${escapeHtml(item.day)}</div>
                         <div style="font-size:9px; opacity:0.8; margin-top:2px;">${escapeHtml(item.ym)}</div>
                     </div>
-                    <div style="font-size:13px; font-weight:bold; line-height:1.5; color:#fff;">${escapeHtml(item.title)}</div>
+                    <div style="font-size:13px; font-weight:bold; line-height:1.5; color:#fff;">${san(item.title)}</div>
                 `;
                 listWrap.appendChild(div);
             });
@@ -627,7 +668,7 @@
         state.redTabs.forEach(tab => {
             const btn = document.createElement('button');
             btn.className = `sidebar-item ${currentModule === `red:${tab.id}` ? 'active' : ''}`;
-            btn.innerHTML = `<span>${escapeHtml(tab.name)}</span><span class="badge">${tab.items.length}</span>`;
+            btn.innerHTML = `<span>${san(tab.name)}</span><span class="badge">${tab.items.length}</span>`;
             btn.onclick = () => { currentModule = `red:${tab.id}`; renderSidebar(); renderMain(); };
             redSection.appendChild(btn);
         });
@@ -683,8 +724,8 @@
             <div class="list-row">
                 <div class="list-thumb">大图</div>
                 <div class="list-info">
-                    <h4>${escapeHtml(state.heroMain.title)}</h4>
-                    <p>${escapeHtml(state.heroMain.desc)}</p>
+                    <h4>${san(state.heroMain.title)}</h4>
+                    <p>${san(state.heroMain.desc)}</p>
                 </div>
             </div>
         `;
@@ -702,7 +743,7 @@
                 row.innerHTML = `
                     <div class="list-thumb">图片</div>
                     <div class="list-info">
-                        <h4>${idx === 0 ? '🔴 ' : ''}${escapeHtml(item.title)}</h4>
+                        <h4>${idx === 0 ? '🔴 ' : ''}${san(item.title)}</h4>
                         <div class="list-meta">日期：${escapeHtml(item.date)}</div>
                     </div>
                     <div class="list-actions">
@@ -742,7 +783,7 @@
                 row.innerHTML = `
                     <div class="list-thumb" style="${getPosterStyle(t.style)}; color:#fff;">${t.poster.replace(/<br>/g, ' ')}</div>
                     <div class="list-info">
-                        <h4>${escapeHtml(t.title)}</h4>
+                        <h4>${san(t.title)}</h4>
                         <div class="list-meta">配色：${escapeHtml(t.style)}</div>
                     </div>
                     <div class="list-actions">
@@ -785,8 +826,8 @@
                 row.innerHTML = `
                     <div class="list-thumb">图片</div>
                     <div class="list-info">
-                        <h4>${escapeHtml(item.title)}</h4>
-                        <p>${escapeHtml(item.desc)}</p>
+                        <h4>${san(item.title)}</h4>
+                        <p>${san(item.desc)}</p>
                         <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
                     </div>
                     <div class="list-actions">
@@ -809,8 +850,8 @@
         header.className = 'panel-header';
         header.innerHTML = `
             <div>
-                <h2>红看板标签：${escapeHtml(tab.name)}</h2>
-                <p>管理右侧红色看板“${escapeHtml(tab.name)}”下的动态条目。</p>
+                <h2>红看板标签：${san(tab.name)}</h2>
+                <p>管理右侧红色看板“${san(tab.name)}”下的动态条目。</p>
             </div>
             <div class="panel-actions">
                 <button class="btn btn-outline btn-sm" onclick="renameRedTab('${escapeHtml(tabId)}')">重命名</button>
@@ -829,7 +870,7 @@
                 row.className = 'list-row';
                 row.innerHTML = `
                     <div class="list-info">
-                        <h4>${escapeHtml(item.title)}</h4>
+                        <h4>${san(item.title)}</h4>
                         <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
                     </div>
                     <div class="list-actions">
@@ -853,6 +894,47 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
+    }
+
+    // 富文本：允许的标签白名单（渲染时清洗）
+    function san(v) {
+        var str = String(v == null ? '' : v);
+        str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+        str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '');
+        str = str.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+        str = str.replace(/javascript:/gi, '');
+        return str;
+    }
+
+    // <font size=N> → <span style="font-size:Xem">，便于前台等比显示
+    function normalizeRich(html) {
+        var map = { '1': '0.8em', '2': '0.9em', '3': '1em', '4': '1.15em', '5': '1.35em', '6': '1.6em', '7': '2em' };
+        return String(html || '').replace(/<font[^>]*size=["']?(\d)["']?[^>]*>([\s\S]*?)<\/font>/gi, function (m, n, inner) {
+            return '<span style="font-size:' + (map[n] || '1em') + '">' + inner + '</span>';
+        });
+    }
+
+    // 生成富文本输入框；multiline=true 时允许多行
+    function richInput(id, value, multiline) {
+        return '<div class="rt" id="' + id + '" contenteditable="true"' + (multiline ? '' : ' data-line="1"') + '>' + (value == null ? '' : String(value)) + '</div>';
+    }
+
+    // 读取富文本输入框的值（普通控件走 value）
+    function fv(id) {
+        var el = document.getElementById(id);
+        if (!el) return '';
+        if (el.classList && el.classList.contains('rt')) {
+            if (!el.innerHTML.trim()) return '';
+            return normalizeRich(san(el.innerHTML.trim()));
+        }
+        return el.value.trim();
+    }
+
+    // 把富文本内容压平成纯文本（用于标题等单行字段的长度校验）
+    function plain(html) {
+        var d = document.createElement('div');
+        d.innerHTML = san(html);
+        return (d.textContent || '').trim();
     }
 
     function getPosterStyle(style) {
@@ -879,21 +961,99 @@
         document.getElementById('editor-modal').classList.remove('active');
     }
 
+    // ---- 富文本工具条 / 粘贴 / 插图 ----
+    (function initRich() {
+        var bar = document.getElementById('rt-toolbar');
+        if (!bar) return;
+        var lastRT = null;
+        document.addEventListener('focusin', function (e) {
+            if (e.target.classList && e.target.classList.contains('rt')) lastRT = e.target;
+        });
+        bar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // 保持选区
+        bar.addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn) return;
+            e.preventDefault();
+            var rt = lastRT || document.querySelector('#editor-fields .rt');
+            if (!rt) return;
+            rt.focus();
+            if (btn.dataset.cmd) {
+                document.execCommand(btn.dataset.cmd, false, null);
+            } else if (btn.dataset.size) {
+                document.execCommand('fontSize', false, btn.dataset.size);
+            } else if (btn.id === 'rt-img') {
+                document.getElementById('rt-file').click();
+            }
+        });
+
+        document.getElementById('rt-file').addEventListener('change', function () {
+            var f = this.files && this.files[0];
+            if (f) insertImageFile(f);
+            this.value = '';
+        });
+
+        // 粘贴：截图/图片文件 → 压缩后插入；纯文字保持原有格式
+        document.addEventListener('paste', function (e) {
+            var rt = e.target;
+            if (!rt.classList || !rt.classList.contains('rt')) return;
+            var dt = e.clipboardData || window.clipboardData;
+            if (!dt) return;
+            var files = [];
+            if (dt.items) {
+                for (var i = 0; i < dt.items.length; i++) {
+                    if (dt.items[i].kind === 'file' && /^image\//.test(dt.items[i].type)) {
+                        files.push(dt.items[i].getAsFile());
+                    }
+                }
+            } else if (dt.files) {
+                for (var j = 0; j < dt.files.length; j++) files.push(dt.files[j]);
+            }
+            if (files.length) {
+                e.preventDefault();
+                lastRT = rt;
+                files.forEach(function (f) { insertImageFile(f); });
+            }
+        });
+
+        function insertImageFile(file) {
+            var reader = new FileReader();
+            reader.onload = function () {
+                var img = new Image();
+                img.onload = function () {
+                    var maxW = 900;
+                    var w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                    var cv = document.createElement('canvas');
+                    cv.width = w; cv.height = h;
+                    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                    var url = cv.toDataURL('image/jpeg', 0.82);
+                    var rt = lastRT || document.querySelector('#editor-fields .rt');
+                    if (rt) {
+                        rt.focus();
+                        document.execCommand('insertHTML', false, '<img src="' + url + '" alt="">');
+                    }
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    })();
+
     // ---- 大图头条 ----
     function openMainEditor() {
         openEditorModal('编辑大图头条', `
             <div class="form-group">
                 <label>主标题</label>
-                <input type="text" id="in-title" value="${escapeHtml(state.heroMain.title)}" required>
+                ${richInput('in-title', state.heroMain.title)}
             </div>
             <div class="form-group">
                 <label>摘要导语</label>
-                <textarea id="in-desc" required>${escapeHtml(state.heroMain.desc)}</textarea>
+                ${richInput('in-desc', state.heroMain.desc, true)}
             </div>
         `, (e) => {
             e.preventDefault();
-            state.heroMain.title = document.getElementById('in-title').value.trim();
-            state.heroMain.desc = document.getElementById('in-desc').value.trim();
+            state.heroMain.title = fv('in-title');
+            state.heroMain.desc = fv('in-desc');
             saveState();
             closeEditor();
             renderMain();
@@ -907,16 +1067,16 @@
         openEditorModal(isEdit ? '编辑快讯' : '新增右侧快讯', `
             <div class="form-group">
                 <label>日期 (YYYY.MM.DD)</label>
-                <input type="text" id="in-date" value="${escapeHtml(item.date)}" required>
+                ${richInput('in-date', item.date)}
             </div>
             <div class="form-group">
                 <label>快讯标题</label>
-                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+                ${richInput('in-title', item.title)}
             </div>
         `, (e) => {
             e.preventDefault();
-            const date = document.getElementById('in-date').value.trim();
-            const title = document.getElementById('in-title').value.trim();
+            const date = fv('in-date');
+            const title = fv('in-title');
             if (isEdit) state.heroSides[idx] = { date, title };
             else state.heroSides.push({ date, title });
             saveState();
@@ -940,11 +1100,11 @@
         openEditorModal(isEdit ? '编辑专题' : '新增专题', `
             <div class="form-group">
                 <label>海报内文字（可用 &lt;br&gt; 换行）</label>
-                <input type="text" id="in-poster" value="${escapeHtml(item.poster)}" required>
+                ${richInput('in-poster', item.poster)}
             </div>
             <div class="form-group">
                 <label>下方标题</label>
-                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+                ${richInput('in-title', item.title)}
             </div>
             <div class="form-group">
                 <label>配色风格</label>
@@ -958,8 +1118,8 @@
         `, (e) => {
             e.preventDefault();
             const obj = {
-                poster: document.getElementById('in-poster').value.trim(),
-                title: document.getElementById('in-title').value.trim(),
+                poster: fv('in-poster'),
+                title: fv('in-title'),
                 style: document.getElementById('in-style').value
             };
             if (isEdit) state.topics[idx] = obj;
@@ -1037,19 +1197,19 @@
             </div>
             <div class="form-group">
                 <label>标题</label>
-                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+                ${richInput('in-title', item.title)}
             </div>
             <div class="form-group">
                 <label>摘要内容</label>
-                <textarea id="in-desc" required>${escapeHtml(item.desc)}</textarea>
+                ${richInput('in-desc', item.desc, true)}
             </div>
         `, (e) => {
             e.preventDefault();
             const obj = {
-                day: document.getElementById('in-day').value.trim(),
-                ym: document.getElementById('in-ym').value.trim(),
-                title: document.getElementById('in-title').value.trim(),
-                desc: document.getElementById('in-desc').value.trim()
+                day: fv('in-day'),
+                ym: fv('in-ym'),
+                title: fv('in-title'),
+                desc: fv('in-desc')
             };
             if (!state.feedsByCategory[cat]) state.feedsByCategory[cat] = [];
             if (isEdit) state.feedsByCategory[cat][idx] = obj;
@@ -1111,14 +1271,14 @@
             </div>
             <div class="form-group">
                 <label>标题</label>
-                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+                ${richInput('in-title', item.title)}
             </div>
         `, (e) => {
             e.preventDefault();
             const obj = {
-                day: document.getElementById('in-day').value.trim(),
-                ym: document.getElementById('in-ym').value.trim(),
-                title: document.getElementById('in-title').value.trim()
+                day: fv('in-day'),
+                ym: fv('in-ym'),
+                title: fv('in-title')
             };
             if (isEdit) tab.items[idx] = obj;
             else tab.items.push(obj);
