@@ -1095,6 +1095,7 @@
         metaEl.innerHTML = bits.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
 
         var html = san(a.content || '');
+    html = html.split('<div>&nbsp;</div>').join('').split('<div>​</div>').join('').split('<div></div>').join('').split('<p>&nbsp;</p>').join('');
         bodyEl.innerHTML = html || '';
         if (a.cover_url) {
             var cover = document.createElement('img');
