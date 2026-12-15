@@ -15,48 +15,21 @@ jobs:
       - name: Fetch news.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/EqGrAU5qyx" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/5PMTBAhO1L" -o /tmp/news.html
           mv /tmp/news.html news.html
           wc -c news.html
-      - name: Fetch news-admin.html
-        run: |
-          set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/TXUjkKfX08" -o /tmp/news-admin.html
-          mv /tmp/news-admin.html news-admin.html
-          wc -c news-admin.html
-      - name: Fetch admin.html
-        run: |
-          set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/zK6fa5QmeW" -o /tmp/admin.html
-          mv /tmp/admin.html admin.html
-          wc -c admin.html
-      - name: Fetch index.html
-        run: |
-          set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/R7yRLuSwBJ" -o /tmp/index.html
-          mv /tmp/index.html index.html
-          wc -c index.html
       - name: Verify
         run: |
           set -euo pipefail
           grep -q "top-navbar" news.html
-          grep -q "site-footer" news.html
-          grep -q "xinhaigaoren_news_full_state" news.html
-          grep -q "rt-toolbar" news-admin.html
-          grep -q "nav-news" admin.html
-          grep -q "yuanhaigao" index.html
-          grep -q "新闻后台" index.html && exit 1 || true
+          grep -q "hero-stage-screen" news.html
           python3 - <<'EOF'
           import re
-          for src, out in (('news.html', '/tmp/n.js'), ('news-admin.html', '/tmp/na.js'), ('index.html', '/tmp/i.js'), ('admin.html', '/tmp/a.js')):
-              html = open(src, encoding='utf-8').read()
-              js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
-              open(out, 'w', encoding='utf-8').write(js)
+          html = open('news.html', encoding='utf-8').read()
+          js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
+          open('/tmp/n.js', 'w', encoding='utf-8').write(js)
           EOF
           node --check /tmp/n.js
-          node --check /tmp/na.js
-          node --check /tmp/i.js
-          node --check /tmp/a.js
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -64,5 +37,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news): 新闻网换用官网导航页脚、后台富文本与图片粘贴、后台入口并入内网"
+          git commit -m "style(news): 头条留白区上移、底部渐变加深，避免标题与占位框重叠"
           git push origin HEAD:main
