@@ -12,38 +12,24 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch pages
+      - name: Fetch files
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Jd6R7qmX0v" -o /tmp/news.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/j9Y5PqrXoc" -o /tmp/news-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/9vVuL406QE" -o /tmp/news-admin.html
-          mv /tmp/news.html news.html
-          mv /tmp/news-detail.html news-detail.html
-          mv /tmp/news-admin.html news-admin.html
-          wc -c news.html news-detail.html news-admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/KRQrjnyfGy" -o /tmp/site.js
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/yX9BDJQV8H" -o /tmp/server.js
+          mv /tmp/site.js site.js
+          mv /tmp/server.js server/server.js
+          wc -c site.js server/server.js
       - name: Verify
         run: |
           set -euo pipefail
-          grep -q "top-navbar" news.html
-          grep -q "feed-thumb-ph\">海" news.html
-          grep -q "var cats = \[\];" news.html
-          grep -q "article-title" news-detail.html
-          grep -q "id=\"admin-sidebar\"" news-admin.html
-          grep -q "api/admin/news" news-admin.html
-          grep -q "switchStage" news-admin.html
-          ! grep -q "xinhaigaoren_news_full_state" news-admin.html
-          ! grep -q "DEFAULT_STATE" news-admin.html
-          ! grep -q "class=\"topics-section\"" news.html
-          for f in news.html news-detail.html news-admin.html; do
-            python3 - "$f" <<'EOF'
-          import re, sys
-          html = open(sys.argv[1], encoding='utf-8').read()
-          js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
-          open('/tmp/chk.js', 'w', encoding='utf-8').write(js)
-          EOF
-            node --check /tmp/chk.js
-          done
+          grep -q "FIXED_META" site.js
+          grep -q "新闻中心" site.js
+          grep -q "新海高人新闻网" site.js
+          ! grep -q "新闻公告" site.js
+          ! grep -q "新闻公告" server/server.js
+          node --check site.js
+          node --check server/server.js
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -51,5 +37,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news-admin): 恢复后台框架并与服务器接口融合"
+          git commit -m "chore: 清理「新闻公告」旧称，标题/导航统一为新闻中心"
           git push origin HEAD:main
