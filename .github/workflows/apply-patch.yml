@@ -15,9 +15,9 @@ jobs:
       - name: Fetch pages
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/F3AQVmTAm1" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/KrojtaW0uY" -o /tmp/news.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/iC4356JC3w" -o /tmp/news-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/pdC7VFvAIE" -o /tmp/news-admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/V9GQufdKp1" -o /tmp/news-admin.html
           mv /tmp/news.html news.html
           mv /tmp/news-detail.html news-detail.html
           mv /tmp/news-admin.html news-admin.html
@@ -30,7 +30,10 @@ jobs:
           grep -q "api/news?pageSize=30" news.html
           grep -q "article-title" news-detail.html
           grep -q "api/news/" news-detail.html
-          grep -q "openCloudEditor" news-admin.html
+          grep -q "function openEditor" news-admin.html
+          grep -q "api/admin/news" news-admin.html
+          ! grep -q "xinhaigaoren_news_full_state" news.html
+          ! grep -q "xinhaigaoren_news_full_state" news-admin.html
           ! grep -q "此处填写" news.html
           ! grep -q "图片/主视觉留白区" news.html
           for f in news.html news-detail.html news-admin.html; do
@@ -49,5 +52,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news): 新增新闻正文页，首页/后台接入服务器新闻接口"
+          git commit -m "fix(news): 前台改由服务器数据驱动，后台登录即同步，清理本地残留"
           git push origin HEAD:main
