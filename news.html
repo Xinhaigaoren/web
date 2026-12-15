@@ -1,520 +1,772 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>新海高人新闻网 - 海林市高级中学校友（新海高人）</title>
-  <meta name="description" content="海林市高级中学校友（新海高人）官网首页" />
-  <link rel="canonical" href="https://xinhaigaoren.github.io/web/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="海林市高级中学校友（新海高人）" />
-  <meta property="og:description" content="海林市高级中学校友（新海高人）官网首页" />
-  <meta property="og:url" content="https://xinhaigaoren.github.io/web/" />
-  <link rel="preconnect" href="https://hailin-alumni-api.onrender.com" crossorigin />
-  <link rel="stylesheet" href="style.css?v=20261017" />
-  <link rel="stylesheet" href="pages.css?v=20261013" />
-  <script src="config.js?v=20261013"></script>
-  <link rel="icon" href="assets/favicon.png" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新海高人新闻网</title>
 <style>
-/* =========================================
-   新导航栏样式（北大红水墨渐变版）
-   说明：html 基准字号 1.25vw，全站按比例缩放
-   ========================================= */
-html { font-size: 1.25vw; }
-body { margin: 0; padding: 0; background-color: #111; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 1vw; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
+        background-color: #ffffff;
+        color: #333;
+        min-height: 100vh;
+        overflow-x: hidden;
+        padding: 2rem 0 4rem;
+    }
 
-.top-navbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 8rem;
-    background: linear-gradient(
-        to bottom,
-        rgba(148, 7, 10, 0.95) 0%,
-        rgba(148, 7, 10, 0.7) 40%,
-        rgba(148, 7, 10, 0.2) 80%,
-        rgba(148, 7, 10, 0) 100%
-    );
-    display: flex;
-    justify-content: center;
-    z-index: 1000;
-}
+    .page-container {
+        max-width: 92rem;
+        margin: 0 auto;
+        padding: 0 4rem;
+    }
 
-.nav-container {
-    width: 100%;
-    max-width: 95rem;
-    height: 100%;
-    padding: 0 2rem;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    position: relative;
-    z-index: 10;
-}
+    /* ==========================================
+       1. 视觉头条区（大图 + 右侧高亮列表）
+       ========================================== */
+    .hero-grid {
+        display: grid;
+        grid-template-columns: 2.15fr 1fr;
+        gap: 1.5rem;
+        align-items: stretch;
+        margin-bottom: 3.5rem;
+    }
 
-/* 左侧 LOGO 与文字 */
-.nav-logo {
-    display: flex;
-    align-items: center;
-    color: #fff;
-    text-decoration: none;
-    white-space: nowrap;
-    flex-shrink: 0;
-    margin-right: 3rem;
-}
-.nav-logo img {
-    height: 4rem;
-    width: auto;
-    margin-right: 0.8rem;
-    border-radius: 50%;
-    object-fit: contain;
-    transition: transform 0.3s;
-}
-.nav-logo:hover img { transform: scale(1.05); }
+    /* 左侧大图头条 */
+    .hero-left {
+        position: relative;
+        border-radius: 0.2rem;
+        overflow: hidden;
+        min-height: 32rem;
+        background: #1a1a1a;
+        cursor: pointer;
+    }
+    .hero-bg {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0; left: 0;
+        background: linear-gradient(135deg, #2b0f0f 0%, #4a1616 40%, #1f0808 100%);
+        background-image: 
+            radial-gradient(circle at 50% 45%, rgba(255, 160, 160, 0.18) 0%, transparent 60%),
+            linear-gradient(to bottom, #1c0909 0%, #3a1212 50%, #120404 100%);
+    }
+    /* 留白舞台占位 */
+    .hero-stage-screen {
+        position: absolute;
+        top: 16%;
+        left: 22%;
+        width: 56%;
+        height: 32%;
+        background: rgba(255,255,255,0.1);
+        border: 2px dashed rgba(255,255,255,0.25);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1rem;
+    }
+    .hero-stage-screen h4 {
+        color: rgba(255,255,255,0.6);
+        font-size: 1rem;
+        letter-spacing: 0.1rem;
+    }
+    /* 底部渐变遮罩与文字（留白） */
+    .hero-overlay {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        padding: 4rem 2.5rem 2rem;
+        background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 60%, transparent 100%);
+        color: #fff;
+    }
+    .badge-toutiao {
+        display: inline-block;
+        background: #94070A;
+        color: #fff;
+        font-size: 0.75rem;
+        padding: 0.25rem 0.7rem;
+        border-radius: 0.15rem;
+        margin-bottom: 0.8rem;
+        font-weight: bold;
+    }
+    .hero-overlay h2 {
+        font-size: 1.6rem;
+        font-weight: bold;
+        line-height: 1.35;
+        margin-bottom: 0.8rem;
+        color: rgba(255,255,255,0.9);
+    }
+    .hero-overlay p {
+        font-size: 0.88rem;
+        color: rgba(255,255,255,0.65);
+        line-height: 1.6;
+        max-width: 92%;
+    }
 
-.logo-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-.logo-text .zh {
-    font-size: 1.1rem;
-    font-weight: 500;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-    line-height: 1.4;
-    letter-spacing: 0.03rem;
-    white-space: nowrap;
-}
-.logo-text .en {
-    font-size: 0.7rem;
-    opacity: 0.85;
-    margin-top: 0.1rem;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-    line-height: 1.4;
-    letter-spacing: 0.01rem;
-    white-space: nowrap;
-}
+    /* 右侧5条纵向新闻 */
+    .hero-right {
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border: 1px solid #eaeaea;
+    }
+    .hero-side-item {
+        display: flex;
+        align-items: stretch;
+        border-bottom: 1px solid #f0f0f0;
+        cursor: pointer;
+        flex: 1;
+        min-height: 6.2rem;
+    }
+    .hero-side-item:last-child { border-bottom: none; }
+    
+    /* 第一条高亮改为北大红 */
+    .hero-side-item.highlight {
+        background: linear-gradient(135deg, #94070A 0%, #6e0407 100%);
+        color: #fff;
+        border-bottom: none;
+    }
+    .hero-side-text {
+        flex: 1;
+        padding: 0.8rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .hero-side-date {
+        font-size: 0.72rem;
+        color: #999;
+        margin-bottom: 0.3rem;
+    }
+    .hero-side-item.highlight .hero-side-date {
+        color: rgba(255,255,255,0.75);
+    }
+    .hero-side-title {
+        font-size: 0.92rem;
+        font-weight: bold;
+        line-height: 1.4;
+        color: #222;
+    }
+    .hero-side-item.highlight .hero-side-title {
+        color: #fff;
+        font-size: 0.96rem;
+    }
+    .hero-side-thumb {
+        width: 7.5rem;
+        flex-shrink: 0;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #bbb;
+        font-size: 0.75rem;
+    }
 
-/* 右侧整体打包，紧贴屏幕右侧 */
-.nav-right-wrapper {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    margin-left: auto;
-}
-.nav-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.8rem;
-}
+    /* ==========================================
+       2. 专题推荐区
+       ========================================== */
+    .topics-section {
+        margin-bottom: 3.5rem;
+    }
+    .section-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.2rem;
+    }
+    .section-bar-left {
+        display: flex;
+        align-items: baseline;
+        gap: 1rem;
+    }
+    .section-bar-title {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #111;
+    }
+    .section-bar-more {
+        font-size: 0.8rem;
+        color: #999;
+        text-decoration: none;
+    }
+    .section-arrows {
+        display: flex;
+        gap: 0.6rem;
+    }
+    .arrow-btn {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #666;
+        background: #fff;
+        font-size: 0.85rem;
+    }
 
-/* 右上角工具栏 */
-.top-tools {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.9);
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-    white-space: nowrap;
-}
-.top-tools a {
-    color: rgba(255, 255, 255, 0.9);
-    text-decoration: none;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-.top-tools a:hover {
-    color: #fff;
-    text-shadow: 0 0 0.5rem rgba(255, 255, 255, 0.5);
-}
-.tool-divider {
-    width: 0.0625rem;
-    height: 0.8rem;
-    background-color: rgba(255, 255, 255, 0.3);
-}
-.top-tools a.webvpn { position: relative; }
-.top-tools a.webvpn::after {
-    content: 'VPN';
-    position: absolute;
-    top: -0.4rem;
-    right: -0.8rem;
-    font-size: 0.45rem;
-    background: #4a6cf7;
-    padding: 0.0625rem 0.1875rem;
-    border-radius: 0.125rem;
-    transform: scale(0.8);
-    opacity: 0;
-    transition: opacity 0.3s;
-}
-.top-tools a.webvpn:hover::after { opacity: 1; }
-.search-icon {
-    width: 0.9rem;
-    height: 0.9rem;
-    fill: currentColor;
-    cursor: pointer;
-    transition: all 0.3s;
-}
-.search-icon:hover {
-    fill: #fff;
-    transform: scale(1.1);
-}
+    .topics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+    }
+    .topic-card {
+        cursor: pointer;
+    }
+    .topic-poster {
+        height: 11rem;
+        border-radius: 0.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1.5rem;
+        font-size: 1.15rem;
+        font-weight: bold;
+        letter-spacing: 0.05rem;
+        line-height: 1.5;
+        margin-bottom: 0.8rem;
+        position: relative;
+        overflow: hidden;
+    }
+    /* 4个专题海报也替换为北大红/深红系 */
+    .poster-red {
+        background: linear-gradient(135deg, #fce4e4 0%, #d34c4c 55%, #94070A 100%);
+        color: #4a0203;
+    }
+    .poster-purple {
+        background: linear-gradient(135deg, #94070A 0%, #b71c1c 60%, #e57373 100%);
+        color: #fff;
+    }
+    .poster-blue {
+        background: linear-gradient(135deg, #6e0407 0%, #94070A 60%, #c62828 100%);
+        color: #fff;
+    }
+    .poster-cyan {
+        background: linear-gradient(135deg, #4a0203 0%, #7f0608 50%, #b71c1c 100%);
+        color: #fff;
+    }
+    .topic-card-bottom {
+        border-top: 1px solid #eee;
+        padding-top: 0.6rem;
+    }
+    .topic-card-title {
+        font-size: 0.9rem;
+        font-weight: bold;
+        color: #333;
+    }
 
-/* 右下角主菜单 */
-.main-menu {
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-    white-space: nowrap;
-}
-.main-menu a {
-    color: #fff;
-    text-decoration: none;
-    font-size: 1rem;
-    font-weight: 500;
-    letter-spacing: 0.03rem;
-    transition: all 0.3s ease;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding-bottom: 0.2rem;
-}
-.main-menu a::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0;
-    width: 0;
-    height: 0.125rem;
-    background-color: #fff;
-    transition: width 0.3s ease;
-    border-radius: 0.125rem;
-}
-.main-menu a:hover::after { width: 100%; }
-.main-menu a:hover { text-shadow: 0 0 0.5rem rgba(255, 255, 255, 0.3); }
-.arrow-down {
-    width: 0.7rem;
-    height: 0.7rem;
-    fill: rgba(255, 255, 255, 0.7);
-    transition: transform 0.3s;
-}
-.main-menu a:hover .arrow-down {
-    transform: rotate(180deg);
-    fill: #fff;
-}
+    /* ==========================================
+       3. 底部双栏：左侧竖排分类+图文列表 | 右侧北大红面板
+       ========================================== */
+    .lower-section {
+        display: grid;
+        grid-template-columns: 2.1fr 1fr;
+        gap: 3rem;
+        align-items: start;
+    }
 
-/* 三条横线（汉堡菜单） */
-.hamburger-menu {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    width: 1.6rem;
-    height: 1rem;
-    cursor: pointer;
-    margin-left: 0.5rem;
-    transition: opacity 0.3s;
-    flex-shrink: 0;
-}
-.hamburger-menu:hover { opacity: 0.8; }
-.hamburger-line {
-    width: 100%;
-    height: 0.16rem;
-    background-color: #fff;
-    border-radius: 0.08rem;
-}
+    .lower-left {
+        display: flex;
+        gap: 2rem;
+    }
 
-/* =========================================
-   全屏轮播区
-   ========================================= */
-.hero-slider {
-    position: relative;
-    width: 100%;
-    height: 100vh;
-    min-height: 45rem;
-    overflow: hidden;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-}
+    /* 左侧竖排分类导航 */
+    .vertical-tabs {
+        width: 8.5rem;
+        flex-shrink: 0;
+        border-right: 1px solid #eee;
+        padding-right: 1rem;
+    }
+    .v-tab {
+        padding: 0.9rem 0.6rem;
+        font-size: 0.95rem;
+        color: #555;
+        cursor: pointer;
+        border-left: 3px solid transparent;
+    }
+    .v-tab.active {
+        color: #94070A;
+        font-weight: bold;
+        border-left-color: #94070A;
+        background: #fef2f2;
+    }
+    .v-tab .arrow {
+        float: right;
+        font-size: 0.8rem;
+    }
 
-.slide {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    opacity: 0;
-    transition: opacity 1s ease;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-}
-.slide.active { opacity: 1; }
+    /* 左侧图文列表 */
+    .news-feed {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+    .feed-item {
+        display: flex;
+        gap: 1.5rem;
+        cursor: pointer;
+    }
+    .feed-thumb-wrap {
+        width: 16rem;
+        height: 10rem;
+        position: relative;
+        flex-shrink: 0;
+        border-radius: 0.15rem;
+        overflow: hidden;
+        background: #f0f2f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #aaa;
+        font-size: 0.85rem;
+        border: 1px solid #e8e8e8;
+    }
+    /* 日期角标改为北大红 */
+    .feed-date-badge {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        background: #94070A;
+        color: #fff;
+        padding: 0.5rem 0.7rem;
+        text-align: center;
+        min-width: 3.2rem;
+    }
+    .feed-date-badge .day {
+        font-size: 1.1rem;
+        font-weight: bold;
+        line-height: 1.1;
+    }
+    .feed-date-badge .ym {
+        font-size: 0.65rem;
+        opacity: 0.9;
+    }
+    .feed-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .feed-content h3 {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #111;
+        margin-bottom: 0.6rem;
+        line-height: 1.4;
+    }
+    .feed-content p {
+        font-size: 0.88rem;
+        color: #777;
+        line-height: 1.65;
+    }
 
-/* 轮播图（真实图片，存放在 assets/slide-1.jpg ~ slide-6.jpg）
-   如需更换图片，直接替换 assets/slide-N.jpg 同名文件即可，无需改代码 */
-.slide-1 { background-image: url('assets/slide-1.jpg'); }
-.slide-2 { background-image: url('assets/slide-2.jpg'); }
-.slide-3 { background-image: url('assets/slide-3.jpg'); }
-.slide-4 { background-image: url('assets/slide-4.jpg'); }
-.slide-5 { background-image: url('assets/slide-5.jpg'); }
-.slide-6 { background-image: url('assets/slide-6.jpg'); }
+    /* 右侧面板：由紫色块替换为北大红块 */
+    .lower-right {
+        background: #94070A;
+        color: #fff;
+        border-radius: 0.15rem;
+        overflow: hidden;
+        box-shadow: 0 8px 25px rgba(148, 7, 10, 0.2);
+    }
+    .purple-tabs {
+        display: flex;
+        border-bottom: 1px solid rgba(255,255,255,0.18);
+    }
+    .purple-tab {
+        flex: 1;
+        text-align: center;
+        padding: 1.1rem 0;
+        font-size: 1rem;
+        font-weight: bold;
+        color: rgba(255,255,255,0.7);
+        cursor: pointer;
+        position: relative;
+    }
+    .purple-tab.active {
+        color: #fff;
+        background: rgba(0,0,0,0.2);
+    }
+    .purple-tab.active::after {
+        content: "";
+        position: absolute;
+        bottom: 0; left: 20%; right: 20%;
+        height: 3px;
+        background: #fff;
+    }
 
-/* 左下角文字 */
-.bottom-left-text {
-    position: absolute;
-    bottom: 3rem;
-    left: 5rem;
-    color: #ffffff;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-    font-size: 1.6rem;
-    font-weight: normal;
-    letter-spacing: 0.15rem;
-    text-shadow: 0 0.3rem 0.6rem rgba(0, 0, 0, 0.7);
-    white-space: nowrap;
-    z-index: 5;
-    pointer-events: none;
-}
+    .purple-list {
+        padding: 0.5rem 1.8rem 1.5rem;
+    }
+    .purple-item {
+        display: flex;
+        gap: 1.2rem;
+        padding: 1.3rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.18);
+        cursor: pointer;
+    }
+    .purple-item:last-child { border-bottom: none; }
+    .purple-date {
+        width: 3.5rem;
+        flex-shrink: 0;
+        text-align: center;
+        border-right: 1px solid rgba(255,255,255,0.25);
+        padding-right: 0.6rem;
+    }
+    .purple-date .day {
+        font-size: 1.3rem;
+        font-weight: bold;
+        line-height: 1.1;
+    }
+    .purple-date .ym {
+        font-size: 0.7rem;
+        opacity: 0.8;
+        margin-top: 0.2rem;
+    }
+    .purple-title {
+        font-size: 0.95rem;
+        font-weight: bold;
+        line-height: 1.5;
+        color: #fff;
+    }
 
-/* 右下角 6 个圆点 */
-.slider-indicators {
-    position: absolute;
-    bottom: 3rem;
-    right: 5rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    z-index: 5;
-}
-.dot-btn {
-    width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 50%;
-    border: 0.15rem solid rgba(255, 255, 255, 0.85);
-    background-color: transparent;
-    cursor: pointer;
-    transition: all 0.3s;
-    padding: 0;
-}
-.dot-btn:hover { border-color: #ffffff; }
-.dot-btn.active {
-    background-color: #ffffff;
-    border-color: #ffffff;
-}
+    /* 响应式适配 */
+    @media (max-width: 1024px) {
+        html { font-size: clamp(14px, 1.9vw, 16px); }
+        .page-container { padding: 0 2rem; }
+        .hero-grid { grid-template-columns: 1fr; }
+        .topics-grid { grid-template-columns: repeat(2, 1fr); }
+        .lower-section { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        html { font-size: clamp(13px, 3.4vw, 15px); }
+        .hero-side-item { flex-direction: row; min-height: 4.2rem; }
+        .hero-side-thumb { display: none; }
+        .hero-side-text { padding: .55rem .7rem; }
+        .site-bar-links a:not(.ghost) { display: none; }
+        .site-bar-links .ghost { font-size: .82rem; }
+        .topics-grid { grid-template-columns: 1fr; }
+        .lower-left { flex-direction: column; }
+        .vertical-tabs { width: 100%; display: flex; overflow-x: auto; border-right: none; border-bottom: 1px solid #eee; }
+        .v-tab { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+        .v-tab.active { border-left: none; border-bottom-color: #94070A; }
+        .feed-item { flex-direction: column; }
+        .feed-thumb-wrap { width: 100%; }
+    }
 
-/* =========================================
-   校歌专区（新海高人新闻网）
-   ========================================= */
-.song-section {
-    min-height: calc(100vh - 8rem);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(180deg, #fdf6f6 0%, #f4f4f4 100%);
-    padding: 5rem 2rem;
-    font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
-}
-.song-card {
-    display: flex;
-    gap: 3rem;
-    align-items: center;
-    max-width: 62rem;
-    width: 100%;
-    background: #ffffff;
-    border-radius: 1.5rem;
-    padding: 3rem;
-    box-shadow: 0 1.5rem 4rem rgba(148, 7, 10, 0.15);
-}
-.song-cover {
-    width: 16rem;
-    height: 16rem;
-    object-fit: cover;
-    border-radius: 1rem;
-    flex-shrink: 0;
-    box-shadow: 0 0.8rem 2rem rgba(148, 7, 10, 0.2);
-}
-.song-info { flex: 1; }
-.song-title {
-    display: inline-block;
-    color: #94070A;
-    border: 2px solid #94070A;
-    border-radius: 0;
-    padding: 0.55rem 1.5rem;
-    font-size: 1.8rem;
-    font-weight: 600;
-    letter-spacing: 0.25rem;
-    line-height: 1.4;
-    margin: 0 0 1rem;
-    background: #fff8f8;
-}
-.song-info .sub { color: #b8860b; font-size: 1rem; margin: 0 0 1.5rem; letter-spacing: 0.1rem; }
-.song-info audio { width: 100%; margin-bottom: 1.4rem; }
-.song-info .song-link {
-    display: inline-block;
-    color: #fff;
-    background: #94070A;
-    padding: 0.65rem 1.6rem;
-    border-radius: 0.4rem;
-    text-decoration: none;
-    font-size: 0.95rem;
-    transition: all 0.3s;
-}
-.song-info .song-link:hover { background: #b00a10; transform: translateY(-2px); }
-@media (max-width: 900px) {
-    .song-card { flex-direction: column; text-align: center; padding: 2rem; }
-    .song-cover { width: 12rem; height: 12rem; }
-}
+    /* ===== 站点顶栏（与官网一致的品牌红） ===== */
+    .site-bar {
+        position: sticky; top: 0; z-index: 50;
+        background: #94070A; color: #fff;
+        box-shadow: 0 .15rem .6rem rgba(0,0,0,.18);
+    }
+    .site-bar-inner {
+        max-width: 92rem; margin: 0 auto; padding: .7rem 1.2rem;
+        display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .site-bar-brand { display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; font-weight: bold; letter-spacing: .04rem; }
+    .site-bar-brand img { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; background: #fff; }
+    .site-bar-links { display: flex; align-items: center; gap: 1.1rem; font-size: .88rem; }
+    .site-bar-links a { color: rgba(255,255,255,.9); text-decoration: none; }
+    .site-bar-links a:hover { color: #fff; text-decoration: underline; }
+    .site-bar-links .ghost { border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: .18rem .7rem; }
+    @media (max-width: 768px) {
+        .site-bar-inner { padding: .5rem .8rem; }
+        .site-bar-brand { font-size: .92rem; }
+        .site-bar-brand img { width: 1.6rem; height: 1.6rem; }
+        .site-bar-links { gap: .7rem; font-size: .78rem; }
+    }
 </style>
 </head>
-
 <body>
-<header class="top-navbar">
-    <div class="nav-container">
-        <!-- 左侧 Logo 区域 -->
-        <!-- Logo 图片替换处：当前使用网站原 Logo assets/haigao-logo.jpg，替换时改这里即可 -->
-        <a href="index.html" class="nav-logo">
-            <img src="assets/haigao-logo.jpg" alt="海林市高级中学校友会 Logo">
-            <div class="logo-text">
-                <span class="zh">海林市高级中学校友（新海高人）</span>
-                <span class="en">Hailin Senior High School Alumni Association</span>
-            </div>
-        </a>
 
-        <!-- 右侧所有内容打包，紧贴屏幕右侧 -->
-        <div class="nav-right-wrapper">
-            <div class="nav-right">
-                <!-- 右上角工具栏 -->
-                <div class="top-tools">
-                    <a href="index.html">访客</a>
-
-                    <a href="jobs.html">招聘</a>
-                    <a href="user-electronic.html" class="webvpn">内网</a>
-                    <a href="login.html?redirect=mail-inbox.html">邮箱</a>
-                    <div class="tool-divider"></div>
-                    <a href="#">🌐 English</a>
-                    <svg class="search-icon" viewBox="0 0 24 24">
-                        <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-                    </svg>
-                </div>
-
-                <!-- 右下角主菜单 -->
-                <nav class="main-menu">
-                    <a href="news.html">新海高人新闻网</a>
-                    <a href="login.html?redirect=journal.html">新海高青年期刊</a>
-                    <a href="about.html">
-
-                        新海高人概况
-                        <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                    </a>
-                    <a href="alumni.html">校友联络</a>
-
-                    <a href="#">
-                        媒体平台
-                        <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                    </a>
-                    <a href="#">
-                        校友服务
-                        <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                    </a>
-                </nav>
-            </div>
-
-            <!-- 三条横线（紧贴主菜单） -->
-            <div class="hamburger-menu">
-                <div class="hamburger-line"></div>
-                <div class="hamburger-line"></div>
-                <div class="hamburger-line"></div>
-            </div>
+<!-- ===== 站点顶栏 ===== -->
+<header class="site-bar">
+    <div class="site-bar-inner">
+        <div class="site-bar-brand">
+            <img src="assets/haigao-logo.jpg" alt="校徽">
+            <span>新海高人新闻网</span>
         </div>
+        <nav class="site-bar-links">
+            <a href="index.html">官网首页</a>
+            <a href="return/login.html">2027返校报名</a>
+            <a href="news-admin.html" class="ghost">新闻后台</a>
+        </nav>
     </div>
 </header>
 
-<!-- ==========================================
-     主体：新海高人新闻网（建设中，仅导航栏与底栏）
-     ========================================== -->
+<div class="page-container">
 
-<!-- ==========================================
-     校歌专区（海林市高级中学校歌 · 音频 + 封面 + 歌词页入口）
-     ========================================== -->
-
-<section class="song-section">
-    <div class="song-card">
-        <img src="assets/song-cover.jpg" alt="海林高中校园合影" class="song-cover">
-        <div class="song-info">
-            <h2 class="song-title">海林市高级中学校歌</h2>
-            <p class="sub">成就更好的自己 · 服务挚爱的家国</p>
-            <audio controls preload="none" src="assets/song.mp3">您的浏览器不支持音频播放。</audio>
-            <a href="song.html" class="song-link">查看完整歌词与飘雪页面 →</a>
+    <!-- 1. 视觉头条区 -->
+    <section class="hero-grid">
+        <div class="hero-left">
+            <div class="hero-bg"></div>
+            <div class="hero-stage-screen">
+                <h4>图片/主视觉留白区</h4>
+            </div>
+            <div class="hero-overlay">
+                <span class="badge-toutiao">头条新闻</span>
+                <h2>此处填写头条新闻主标题（可替换为返校活动或母校要闻）</h2>
+                <p>此处填写头条新闻摘要或导语内容，建议控制在 80 字以内，简明扼要展示新闻核心信息，后续接入后端可直接渲染。</p>
+            </div>
         </div>
-    </div>
-</section>
 
-<footer class="site-footer" id="contact">
-    <!-- 底部页脚（2026-10-14 新版）：白底链接区 + 北大红底品牌区；访问人数由后端实时统计 -->
-    <div class="footer-top-white">
-        <div class="footer-container">
-            <div class="footer-top-inner">
-                <div class="footer-links-area">
-                    <h2 class="footer-title">常用链接</h2>
-                    <div class="links-grid">
-                        <a href="#" class="link-item">实用信息</a>
-                        <a href="contact.html" class="link-item">联系我们</a>
-                        <a href="#" class="link-item">宣传资源</a>
-                        <a href="#" class="link-item">校友标志</a>
-                        <a href="#" class="link-item">新海高人标志</a>
-                        <a href="login.html?redirect=journal.html" class="link-item">新海高青年期刊</a>
-                    </div>
+        <div class="hero-right">
+            <div class="hero-side-item highlight">
+                <div class="hero-side-text">
+                    <div class="hero-side-date">YYYY.MM.DD</div>
+                    <div class="hero-side-title">此处填写高亮新闻标题（第一条）</div>
                 </div>
-                <div class="footer-qr-area">
-                    <!-- 二维码图片嵌入处：已嵌入公众号二维码 assets/qr-code.png（如需更换请修改下方 src） -->
-                    <img src="assets/qr-code.png" alt="二维码" class="qr-code">
-                    <p class="qr-text">欢迎关注海林市高级中学校友（新海高人）公众号</p>
+                <div class="hero-side-thumb">图片</div>
+            </div>
+            <div class="hero-side-item">
+                <div class="hero-side-text">
+                    <div class="hero-side-date">YYYY.MM.DD</div>
+                    <div class="hero-side-title">此处填写新闻列表标题（第二条）</div>
+                </div>
+                <div class="hero-side-thumb">图片</div>
+            </div>
+            <div class="hero-side-item">
+                <div class="hero-side-text">
+                    <div class="hero-side-date">YYYY.MM.DD</div>
+                    <div class="hero-side-title">此处填写新闻列表标题（第三条）</div>
+                </div>
+                <div class="hero-side-thumb">图片</div>
+            </div>
+            <div class="hero-side-item">
+                <div class="hero-side-text">
+                    <div class="hero-side-date">YYYY.MM.DD</div>
+                    <div class="hero-side-title">此处填写新闻列表标题（第四条）</div>
+                </div>
+                <div class="hero-side-thumb">图片</div>
+            </div>
+            <div class="hero-side-item">
+                <div class="hero-side-text">
+                    <div class="hero-side-date">YYYY.MM.DD</div>
+                    <div class="hero-side-title">此处填写新闻列表标题（第五条）</div>
+                </div>
+                <div class="hero-side-thumb">图片</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. 专题推荐区 -->
+    <section class="topics-section">
+        <div class="section-bar">
+            <div class="section-bar-left">
+                <span class="section-bar-title">专题推荐</span>
+                <a href="#" class="section-bar-more">更多 &gt;</a>
+            </div>
+            <div class="section-arrows">
+                <div class="arrow-btn">←</div>
+                <div class="arrow-btn">→</div>
+            </div>
+        </div>
+
+        <div class="topics-grid">
+            <div class="topic-card">
+                <div class="topic-poster poster-red">
+                    专题海报一<br>标题留白
+                </div>
+                <div class="topic-card-bottom">
+                    <span class="topic-card-title">专题一标题</span>
+                </div>
+            </div>
+            <div class="topic-card">
+                <div class="topic-poster poster-purple">
+                    专题海报二<br>标题留白
+                </div>
+                <div class="topic-card-bottom">
+                    <span class="topic-card-title">专题二标题</span>
+                </div>
+            </div>
+            <div class="topic-card">
+                <div class="topic-poster poster-blue">
+                    专题海报三<br>标题留白
+                </div>
+                <div class="topic-card-bottom">
+                    <span class="topic-card-title">专题三标题</span>
+                </div>
+            </div>
+            <div class="topic-card">
+                <div class="topic-poster poster-cyan">
+                    专题海报四<br>标题留白
+                </div>
+                <div class="topic-card-bottom">
+                    <span class="topic-card-title">专题四标题</span>
                 </div>
             </div>
         </div>
-    </div>
-    <div class="footer-bottom-red">
-        <div class="footer-container">
-            <div class="footer-bottom-inner">
-                <div class="footer-logo-area">
-                    <!-- 【Logo】使用站内真实校徽 -->
-                    <img src="assets/haigao-logo.jpg" alt="Logo" class="footer-logo-img">
-                    <div class="footer-logo-text">
-                        <span class="zh">海林市高级中学校友（新海高人）</span>
-                        <span class="en">Hailin Senior High School Alumni Association</span>
-                    </div>
-                </div>
-                <div class="contact-grid">
-                    <div class="contact-row">
-                        <div class="contact-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                            <a href="mailto:xinhaigaoren@126.com" class="value">xinhaigaoren@126.com</a>
-                        </div>
-                        <div class="contact-item">
-                            <div class="pencil-icon-box">
-                                <svg viewBox="0 0 24 24" class="pencil-icon"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-                            </div>
-                            <a href="#" class="value feedback-link">意见反馈</a>
-                        </div>
-                    </div>
-                    <div class="contact-row">
-                        <div class="contact-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-                            <span class="value">北京市海淀区 | 黑龙江省哈尔滨市南岗区 | 吉林省长春市朝阳区</span>
-                        </div>
-                    </div>
-                </div>
+    </section>
+
+    <!-- 3. 底部双栏 -->
+    <section class="lower-section">
+        <div class="lower-left">
+            <div class="vertical-tabs">
+                <div class="v-tab active">综合时讯 <span class="arrow">&gt;</span></div>
+                <div class="v-tab">人才培养</div>
+                <div class="v-tab">学术科研</div>
+                <div class="v-tab">交流合作</div>
+                <div class="v-tab">校友人物</div>
+                <div class="v-tab">青青校园</div>
             </div>
-            <div class="copyright-bar">
-                <p class="copyright-text">版权所有 © 海林市高级中学校友（新海高人）</p>
-                <div class="stats">
-                    <svg class="eye-icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-3-3-3z"/></svg>
-                    <span id="site-pv-count" class="view-count">加载中...</span>
+
+            <div class="news-feed">
+                <div class="feed-item">
+                    <div class="feed-thumb-wrap">
+                        图片留白
+                        <div class="feed-date-badge">
+                            <div class="day">DD</div>
+                            <div class="ym">YYYY.MM</div>
+                        </div>
+                    </div>
+                    <div class="feed-content">
+                        <h3>此处填写左侧图文新闻标题一</h3>
+                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                    </div>
+                </div>
+
+                <div class="feed-item">
+                    <div class="feed-thumb-wrap">
+                        图片留白
+                        <div class="feed-date-badge">
+                            <div class="day">DD</div>
+                            <div class="ym">YYYY.MM</div>
+                        </div>
+                    </div>
+                    <div class="feed-content">
+                        <h3>此处填写左侧图文新闻标题二</h3>
+                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-</footer>
+
+        <div class="lower-right">
+            <div class="purple-tabs">
+                <div class="purple-tab active">最新动态</div>
+                <div class="purple-tab">媒体海高</div>
+            </div>
+            <div class="purple-list">
+                <div class="purple-item">
+                    <div class="purple-date">
+                        <div class="day">DD</div>
+                        <div class="ym">YYYY.MM</div>
+                    </div>
+                    <div class="purple-title">此处填写红色看板第一条动态标题</div>
+                </div>
+                <div class="purple-item">
+                    <div class="purple-date">
+                        <div class="day">DD</div>
+                        <div class="ym">YYYY.MM</div>
+                    </div>
+                    <div class="purple-title">此处填写红色看板第二条动态标题</div>
+                </div>
+                <div class="purple-item">
+                    <div class="purple-date">
+                        <div class="day">DD</div>
+                        <div class="ym">YYYY.MM</div>
+                    </div>
+                    <div class="purple-title">此处填写红色看板第三条动态标题</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+
+<script>
+/* 由「新闻后台」发布的本地数据渲染（同一域名下共享 localStorage） */
+(function () {
+  var KEY = 'xinhaigaoren_news_full_state';
+  var state = null;
+  try { var raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) { state = null; }
+  if (!state) return;
+
+  function txt(el, v) { if (el && v !== undefined && v !== null) el.textContent = v; }
+
+  // 1. 头条
+  var hero = document.querySelector('.hero-left .hero-overlay');
+  if (hero && state.heroMain) {
+    txt(hero.querySelector('h2'), state.heroMain.title);
+    txt(hero.querySelector('p'), state.heroMain.desc);
+  }
+
+  // 2. 右侧快讯
+  var sides = document.querySelectorAll('.hero-right .hero-side-item');
+  (state.heroSides || []).forEach(function (it, i) {
+    var box = sides[i]; if (!box) return;
+    txt(box.querySelector('.hero-side-date'), it.date);
+    txt(box.querySelector('.hero-side-title'), it.title);
+  });
+
+  // 3. 专题推荐
+  var cards = document.querySelectorAll('.topics-grid .topic-card');
+  (state.topics || []).forEach(function (t, i) {
+    var card = cards[i]; if (!card) return;
+    var poster = card.querySelector('.topic-poster');
+    if (poster) { poster.innerHTML = t.poster || ''; poster.className = 'topic-poster ' + (t.style || 'poster-red'); }
+    txt(card.querySelector('.topic-card-title'), t.title);
+  });
+
+  // 4. 底部左侧：分类图文
+  var tabs = document.querySelectorAll('.vertical-tabs .v-tab');
+  var feed = document.querySelector('.news-feed');
+  function esc(v) { return String(v == null ? '' : v); }
+  function renderFeed(cat) {
+    if (!feed) return;
+    var list = (state.feedsByCategory && state.feedsByCategory[cat]) || [];
+    if (!list.length) {
+      feed.innerHTML = '<div style="padding:2.4rem 0;color:#999;font-size:.95rem;">该栏目暂无内容，可在“新闻后台”发布。</div>';
+      return;
+    }
+    feed.innerHTML = list.map(function (it) {
+      return '<div class="feed-item">' +
+        '<div class="feed-thumb-wrap">图片留白<div class="feed-date-badge">' +
+          '<div class="day">' + esc(it.day) + '</div><div class="ym">' + esc(it.ym) + '</div>' +
+        '</div></div>' +
+        '<div class="feed-content"><h3>' + esc(it.title) + '</h3><p>' + esc(it.desc) + '</p></div>' +
+      '</div>';
+    }).join('');
+  }
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      var name = tab.textContent.replace('>', '').trim();
+      renderFeed(name);
+    });
+  });
+  var firstTab = document.querySelector('.vertical-tabs .v-tab.active') || tabs[0];
+  if (firstTab) renderFeed(firstTab.textContent.replace('>', '').trim());
+
+  // 5. 右下红色看板
+  var redTabs = document.querySelectorAll('.purple-tabs .purple-tab');
+  var redList = document.querySelector('.purple-list');
+  function renderRed(idx) {
+    var tab = (state.redTabs || [])[idx];
+    if (!redList || !tab) return;
+    redList.innerHTML = (tab.items || []).map(function (it) {
+      return '<div class="purple-item"><div class="purple-date"><div class="day">' + esc(it.day) +
+             '</div><div class="ym">' + esc(it.ym) + '</div></div><div class="purple-title">' + esc(it.title) + '</div></div>';
+    }).join('') || '<div style="padding:1rem 0;color:#999;font-size:.85rem;">暂无动态</div>';
+  }
+  redTabs.forEach(function (t, i) {
+    if (state.redTabs && state.redTabs[i]) t.textContent = state.redTabs[i].name;
+    t.addEventListener('click', function () {
+      redTabs.forEach(function (x) { x.classList.remove('active'); });
+      t.classList.add('active');
+      renderRed(i);
+    });
+  });
+  renderRed(0);
+})();
+</script>
 </body>
 </html>

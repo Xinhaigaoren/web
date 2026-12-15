@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新海高人新闻网 · 后台管理系统</title>
+<style>
+    /* ========== 全局重置与基础 ========== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", sans-serif;
+        background: #f5f7fb;
+        color: #1e293b;
+        line-height: 1.5;
+        min-height: 100vh;
+    }
+
+    /* ========== 顶部导航栏 ========== */
+    .top-links { display: flex; align-items: center; gap: 14px; margin-left: 18px; }
+    .top-links a { font-size: 13px; color: #64748b; text-decoration: none; }
+    .top-links a:hover { color: #94070A; }
+    .top-links .ghost { border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 12px; }
+    .top-bar {
+        position: sticky; top: 0; z-index: 100;
+        background: #ffffff;
+        border-bottom: 1px solid #e9edf4;
+        height: 64px;
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 32px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+        width: 32px; height: 32px;
+        background: #94070A; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-weight: 700; font-size: 16px;
+    }
+    .brand-name { font-size: 18px; font-weight: 600; color: #0f172a; letter-spacing: 0.3px; }
+    .top-tabs {
+        display: flex; gap: 6px;
+        background: #f1f5f9; padding: 4px; border-radius: 10px;
+    }
+    .top-tab {
+        padding: 8px 20px; border-radius: 8px;
+        font-size: 14px; font-weight: 500;
+        color: #64748b; cursor: pointer;
+        border: none; background: transparent; transition: all 0.2s;
+    }
+    .top-tab.active {
+        background: #ffffff; color: #94070A;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    /* ========== 主体布局 ========== */
+    .app-layout { display: flex; min-height: calc(100vh - 64px); }
+
+    /* ========== 左侧边栏 ========== */
+    .sidebar {
+        width: 260px; background: #ffffff;
+        border-right: 1px solid #e9edf4;
+        display: flex; flex-direction: column;
+        flex-shrink: 0; overflow-y: auto; padding: 20px 0;
+    }
+    .sidebar-section { padding: 0 16px; margin-bottom: 8px; }
+    .sidebar-section-title {
+        font-size: 11px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        color: #94a3b8; padding: 12px 12px 6px;
+    }
+    .sidebar-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 9px 12px; margin: 2px 0; border-radius: 8px;
+        font-size: 14px; color: #334155; cursor: pointer;
+        transition: all 0.15s; border: none; background: transparent;
+        width: 100%; text-align: left;
+    }
+    .sidebar-item:hover { background: #f8fafc; color: #94070A; }
+    .sidebar-item.active { background: #fef2f2; color: #94070A; font-weight: 600; }
+    .sidebar-item .badge {
+        font-size: 11px; font-weight: 500;
+        background: #e2e8f0; color: #475569;
+        padding: 2px 8px; border-radius: 12px;
+    }
+    .sidebar-item.active .badge { background: #94070A; color: #fff; }
+    .sidebar-add-btn {
+        margin: 8px 12px 0; padding: 8px 12px; border-radius: 8px;
+        background: #f1f5f9; color: #475569;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        border: none; display: flex; align-items: center; gap: 6px;
+        transition: all 0.15s; width: calc(100% - 24px);
+    }
+    .sidebar-add-btn:hover { background: #e2e8f0; color: #94070A; }
+
+    /* ========== 右侧主工作区 ========== */
+    .main-panel { flex: 1; padding: 28px 32px; overflow-y: auto; min-width: 0; }
+    .panel-header {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        margin-bottom: 24px;
+    }
+    .panel-header h2 { font-size: 20px; font-weight: 600; color: #0f172a; }
+    .panel-header p { font-size: 13px; color: #64748b; margin-top: 4px; }
+    .panel-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* ========== 卡片与列表 ========== */
+    .card {
+        background: #ffffff; border-radius: 12px;
+        border: 1px solid #e9edf4; padding: 20px 24px;
+        margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .card-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 16px;
+    }
+    .card-header h3 { font-size: 15px; font-weight: 600; color: #0f172a; }
+    .list-row {
+        display: flex; align-items: center; gap: 16px;
+        padding: 14px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .list-thumb {
+        width: 88px; height: 60px; background: #f1f5f9;
+        border-radius: 8px; display: flex; align-items: center; justify-content: center;
+        color: #94a3b8; font-size: 12px; flex-shrink: 0;
+        border: 1px dashed #cbd5e1;
+    }
+    .list-info { flex: 1; min-width: 0; }
+    .list-info h4 {
+        font-size: 14px; font-weight: 600; color: #0f172a;
+        margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .list-info p {
+        font-size: 13px; color: #64748b;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden; margin-bottom: 4px;
+    }
+    .list-meta { font-size: 12px; color: #94a3b8; }
+    .list-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* ========== 按钮 ========== */
+    .btn {
+        padding: 6px 14px; border-radius: 8px;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        border: none; transition: all 0.15s;
+        display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn-primary { background: #94070A; color: #fff; }
+    .btn-primary:hover { background: #7a0608; }
+    .btn-outline { background: transparent; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-edit { background: #e0f2fe; color: #0284c7; }
+    .btn-edit:hover { background: #bae6fd; }
+    .btn-delete { background: #fee2e2; color: #b91c1c; }
+    .btn-delete:hover { background: #fecaca; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* ========== 编辑器模态框 ========== */
+    .modal-overlay {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+        display: none; align-items: center; justify-content: center;
+        z-index: 1000; padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+        background: #ffffff; width: 100%; max-width: 560px;
+        border-radius: 16px; padding: 28px 32px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #e9edf4;
+    }
+    .modal-header h3 { font-size: 17px; font-weight: 600; color: #0f172a; }
+    .modal-close {
+        background: none; border: none; font-size: 24px;
+        color: #94a3b8; cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: #475569; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+        display: block; font-size: 13px; font-weight: 500;
+        color: #334155; margin-bottom: 6px;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+        width: 100%; padding: 10px 12px;
+        border: 1px solid #e2e8f0; border-radius: 8px;
+        font-size: 14px; font-family: inherit;
+        background: #ffffff; transition: border 0.15s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+        outline: none; border-color: #94070A;
+        box-shadow: 0 0 0 3px rgba(148,7,10,0.08);
+    }
+    .form-group textarea { min-height: 90px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .modal-footer {
+        display: flex; justify-content: flex-end; gap: 10px;
+        margin-top: 24px; padding-top: 16px; border-top: 1px solid #e9edf4;
+    }
+
+    /* ========== 空状态 ========== */
+    .empty-state {
+        text-align: center; padding: 40px 20px;
+        color: #94a3b8; font-size: 14px;
+    }
+
+    /* ========== 前台预览区 ========== */
+    .front-preview {
+        background: #ffffff;
+        border-radius: 12px;
+        border: 1px solid #e9edf4;
+        padding: 20px;
+        margin-top: 10px;
+    }
+    .front-preview iframe {
+        width: 100%;
+        height: 900px;
+        border: none;
+        border-radius: 8px;
+    }
+    .front-preview-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 16px;
+    }
+    .front-preview-bar h3 { font-size: 15px; font-weight: 600; color: #0f172a; }
+    .front-preview-bar .hint { font-size: 12px; color: #94a3b8; }
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 1024px) {
+        .sidebar { width: 220px; }
+        .main-panel { padding: 20px; }
+    }
+    @media (max-width: 768px) {
+        .top-bar { padding: 0 16px; }
+        .app-layout { flex-direction: column; }
+        .sidebar {
+            width: 100%; border-right: none;
+            border-bottom: 1px solid #e9edf4;
+            padding: 12px 0; flex-direction: row;
+            overflow-x: auto; gap: 4px;
+        }
+        .sidebar-section {
+            padding: 0 8px; display: flex;
+            align-items: center; gap: 4px;
+        }
+        .sidebar-section-title { display: none; }
+        .sidebar-item { white-space: nowrap; padding: 8px 14px; width: auto; }
+        .sidebar-add-btn { margin: 0 8px; width: auto; }
+        .main-panel { padding: 16px; }
+        .panel-header { flex-direction: column; gap: 12px; }
+        .panel-actions { width: 100%; flex-wrap: wrap; }
+        .list-row { flex-wrap: wrap; }
+        .list-actions { width: 100%; justify-content: flex-end; margin-top: 8px; }
+        .form-row { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<!-- ========== 顶部导航 ========== -->
+<header class="top-bar">
+    <div class="brand">
+        <div class="brand-logo">新</div>
+        <span class="brand-name">新海高人新闻网 · 后台管理</span>
+    </div>
+    <div style="display:flex; align-items:center;">
+        <div class="top-tabs">
+            <button class="top-tab" id="tab-front" onclick="switchStage('front')">前台预览</button>
+            <button class="top-tab active" id="tab-admin" onclick="switchStage('admin')">后台管理</button>
+        </div>
+        <div class="top-links">
+            <a href="news.html" target="_blank" rel="noopener" class="ghost">查看前台</a>
+            <a href="index.html">官网首页</a>
+        </div>
+    </div>
+</header>
+
+<!-- ========== 主体 ========== -->
+<div class="app-layout">
+    <!-- 左侧边栏 -->
+    <aside class="sidebar" id="admin-sidebar"></aside>
+
+    <!-- 右侧主面板 -->
+    <main class="main-panel" id="admin-main"></main>
+</div>
+
+<!-- ========== 编辑弹窗 ========== -->
+<div class="modal-overlay" id="editor-modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 id="editor-title">编辑内容</h3>
+            <button class="modal-close" onclick="closeEditor()">×</button>
+        </div>
+        <form id="editor-form" onsubmit="saveEditor(event)">
+            <div id="editor-fields"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeEditor()">取消</button>
+                <button type="submit" class="btn btn-primary">保存并发布</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 默认数据
+    // ==========================================
+    const DEFAULT_STATE = {
+        heroMain: {
+            title: '此处填写头条新闻主标题（可替换为返校活动或母校要闻）',
+            desc: '此处填写头条新闻摘要或导语内容，建议控制在 80 字以内，简明扼要展示新闻核心信息，后续接入后端可直接渲染。'
+        },
+        heroSides: [
+            { date: 'YYYY.MM.DD', title: '此处填写高亮新闻标题（第一条）' },
+            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第二条）' },
+            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第三条）' },
+            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第四条）' },
+            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第五条）' }
+        ],
+        topics: [
+            { poster: '专题海报一<br>标题留白', title: '专题一标题', style: 'poster-red' },
+            { poster: '专题海报二<br>标题留白', title: '专题二标题', style: 'poster-purple' },
+            { poster: '专题海报三<br>标题留白', title: '专题三标题', style: 'poster-blue' },
+            { poster: '专题海报四<br>标题留白', title: '专题四标题', style: 'poster-cyan' }
+        ],
+        categories: ['综合时讯', '人才培养', '学术科研', '交流合作', '校友人物', '青青校园'],
+        feedsByCategory: {
+            '综合时讯': [
+                { day: 'DD', ym: 'YYYY.MM', title: '此处填写左侧图文新闻标题一', desc: '此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。' },
+                { day: 'DD', ym: 'YYYY.MM', title: '此处填写左侧图文新闻标题二', desc: '此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。' }
+            ],
+            '人才培养': [], '学术科研': [], '交流合作': [], '校友人物': [], '青青校园': []
+        },
+        redTabs: [
+            {
+                id: 'latest', name: '最新动态',
+                items: [
+                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第一条动态标题' },
+                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第二条动态标题' },
+                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第三条动态标题' }
+                ]
+            },
+            {
+                id: 'media', name: '媒体海高',
+                items: [ { day: 'DD', ym: 'YYYY.MM', title: '此处填写媒体海高第一条标题' } ]
+            }
+        ]
+    };
+
+    // ==========================================
+    // 状态管理
+    // ==========================================
+    let state = loadState();
+    let currentModule = 'heroMain';
+    let currentStage = 'admin'; // admin | front
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem('xinhaigaoren_news_full_state');
+            if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+        localStorage.setItem('xinhaigaoren_news_full_state', JSON.stringify(state));
+    }
+
+    // ==========================================
+    // 切换前台/后台
+    // ==========================================
+    function switchStage(stage) {
+        currentStage = stage;
+        document.getElementById('tab-front').classList.toggle('active', stage === 'front');
+        document.getElementById('tab-admin').classList.toggle('active', stage === 'admin');
+
+        if (stage === 'front') {
+            renderFrontPreview();
+        } else {
+            renderSidebar();
+            renderMain();
+        }
+    }
+
+    // ==========================================
+    // 前台预览（完整渲染前台新闻页面）
+    // ==========================================
+    function renderFrontPreview() {
+        const main = document.getElementById('admin-main');
+        main.innerHTML = `
+            <div class="front-preview-bar">
+                <h3>前台新闻页面预览</h3>
+                <span class="hint">当前显示的是已发布的数据，编辑后保存即可更新</span>
+            </div>
+            <div class="front-preview" id="front-preview-container"></div>
+        `;
+        // 渲染完整前台内容
+        const container = document.getElementById('front-preview-container');
+        container.innerHTML = '';
+
+        // 1. 视觉头条区
+        container.appendChild(renderFrontHero());
+        // 2. 专题推荐区
+        container.appendChild(renderFrontTopics());
+        // 3. 底部双栏
+        container.appendChild(renderFrontLower());
+    }
+
+    // ---- 前台：视觉头条区 ----
+    function renderFrontHero() {
+        const section = document.createElement('section');
+        section.style.cssText = 'display:grid; grid-template-columns:2.15fr 1fr; gap:1.5rem; margin-bottom:2.5rem;';
+
+        // 左侧大图
+        const left = document.createElement('div');
+        left.style.cssText = 'position:relative; border-radius:4px; overflow:hidden; min-height:320px; background:linear-gradient(135deg,#2b0f0f 0%,#4a1616 40%,#1f0808 100%);';
+        left.innerHTML = `
+            <div style="position:absolute; bottom:0; left:0; right:0; padding:40px 24px 20px; background:linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); color:#fff;">
+                <span style="display:inline-block; background:#94070A; color:#fff; font-size:12px; padding:2px 7px; border-radius:2px; margin-bottom:8px; font-weight:bold;">头条新闻</span>
+                <h2 style="font-size:20px; font-weight:bold; line-height:1.35; margin-bottom:8px;">${escapeHtml(state.heroMain.title)}</h2>
+                <p style="font-size:13px; color:rgba(255,255,255,0.7); line-height:1.6;">${escapeHtml(state.heroMain.desc)}</p>
+            </div>
+        `;
+        section.appendChild(left);
+
+        // 右侧快讯列表
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex; flex-direction:column; background:#fff; border:1px solid #eaeaea;';
+        state.heroSides.forEach((item, idx) => {
+            const div = document.createElement('div');
+            div.style.cssText = `display:flex; border-bottom:1px solid #f0f0f0; flex:1; min-height:62px; ${idx === 0 ? 'background:linear-gradient(135deg,#94070A 0%,#6e0407 100%); color:#fff;' : ''}`;
+            div.innerHTML = `
+                <div style="flex:1; padding:8px 12px; display:flex; flex-direction:column; justify-content:center;">
+                    <div style="font-size:11px; color:${idx === 0 ? 'rgba(255,255,255,0.75)' : '#999'}; margin-bottom:2px;">${escapeHtml(item.date)}</div>
+                    <div style="font-size:13px; font-weight:bold; line-height:1.4; color:${idx === 0 ? '#fff' : '#222'};">${escapeHtml(item.title)}</div>
+                </div>
+                <div style="width:75px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; color:#bbb; font-size:12px;">图片</div>
+            `;
+            right.appendChild(div);
+        });
+        section.appendChild(right);
+        return section;
+    }
+
+    // ---- 前台：专题推荐区 ----
+    function renderFrontTopics() {
+        const section = document.createElement('section');
+        section.style.cssText = 'margin-bottom:2.5rem;';
+
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;';
+        bar.innerHTML = `
+            <div>
+                <span style="font-size:18px; font-weight:bold; color:#111;">专题推荐</span>
+                <a href="#" style="font-size:12px; color:#999; margin-left:12px; text-decoration:none;">更多 &gt;</a>
+            </div>
+            <div style="display:flex; gap:6px;">
+                <div style="width:28px; height:28px; border-radius:50%; border:1px solid #ddd; display:flex; align-items:center; justify-content:center; color:#666; cursor:pointer; font-size:12px;">←</div>
+                <div style="width:28px; height:28px; border-radius:50%; border:1px solid #ddd; display:flex; align-items:center; justify-content:center; color:#666; cursor:pointer; font-size:12px;">→</div>
+            </div>
+        `;
+        section.appendChild(bar);
+
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:1.5rem;';
+        state.topics.forEach(t => {
+            const card = document.createElement('div');
+            card.style.cssText = 'cursor:pointer;';
+            const posterStyles = {
+                'poster-red': 'background:linear-gradient(135deg,#fce4e4 0%,#d34c4c 55%,#94070A 100%); color:#4a0203;',
+                'poster-purple': 'background:linear-gradient(135deg,#94070A 0%,#b71c1c 60%,#e57373 100%); color:#fff;',
+                'poster-blue': 'background:linear-gradient(135deg,#6e0407 0%,#94070A 60%,#c62828 100%); color:#fff;',
+                'poster-cyan': 'background:linear-gradient(135deg,#4a0203 0%,#7f0608 50%,#b71c1c 100%); color:#fff;'
+            };
+            card.innerHTML = `
+                <div style="height:110px; border-radius:2px; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; font-size:16px; font-weight:bold; line-height:1.5; margin-bottom:8px; ${posterStyles[t.style] || posterStyles['poster-red']}">${t.poster}</div>
+                <div style="border-top:1px solid #eee; padding-top:6px;">
+                    <span style="font-size:13px; font-weight:bold; color:#333;">${escapeHtml(t.title)}</span>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+        section.appendChild(grid);
+        return section;
+    }
+
+    // ---- 前台：底部双栏 ----
+    function renderFrontLower() {
+        const section = document.createElement('section');
+        section.style.cssText = 'display:grid; grid-template-columns:2.1fr 1fr; gap:3rem; align-items:start;';
+
+        // 左侧
+        const left = document.createElement('div');
+        left.style.cssText = 'display:flex; gap:2rem;';
+
+        // 竖排分类
+        const vTabs = document.createElement('div');
+        vTabs.style.cssText = 'width:120px; flex-shrink:0; border-right:1px solid #eee; padding-right:12px;';
+        state.categories.forEach((cat, idx) => {
+            const div = document.createElement('div');
+            div.style.cssText = `padding:10px 6px; font-size:13px; cursor:pointer; border-left:3px solid ${idx === 0 ? '#94070A' : 'transparent'}; ${idx === 0 ? 'color:#94070A; font-weight:bold; background:#fef2f2;' : 'color:#555;'}`;
+            div.textContent = cat;
+            vTabs.appendChild(div);
+        });
+        left.appendChild(vTabs);
+
+        // 图文列表
+        const feed = document.createElement('div');
+        feed.style.cssText = 'flex:1; display:flex; flex-direction:column; gap:20px;';
+        const list = state.feedsByCategory[state.categories[0]] || [];
+        if (list.length === 0) {
+            feed.innerHTML = `<div style="color:#999; font-size:13px;">该分类暂无新闻内容</div>`;
+        } else {
+            list.forEach(item => {
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex; gap:16px; cursor:pointer;';
+                div.innerHTML = `
+                    <div style="width:180px; height:110px; position:relative; flex-shrink:0; background:#f0f2f5; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:12px; border:1px solid #e8e8e8;">
+                        图片留白
+                        <div style="position:absolute; bottom:0; left:0; background:#94070A; color:#fff; padding:4px 6px; text-align:center; min-width:36px;">
+                            <div style="font-size:14px; font-weight:bold; line-height:1.1;">${escapeHtml(item.day)}</div>
+                            <div style="font-size:9px; opacity:0.9;">${escapeHtml(item.ym)}</div>
+                        </div>
+                    </div>
+                    <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+                        <h3 style="font-size:15px; font-weight:bold; color:#111; margin-bottom:6px; line-height:1.4;">${escapeHtml(item.title)}</h3>
+                        <p style="font-size:12px; color:#777; line-height:1.65;">${escapeHtml(item.desc)}</p>
+                    </div>
+                `;
+                feed.appendChild(div);
+            });
+        }
+        left.appendChild(feed);
+        section.appendChild(left);
+
+        // 右侧红看板
+        const right = document.createElement('div');
+        right.style.cssText = 'background:#94070A; color:#fff; border-radius:2px; overflow:hidden; box-shadow:0 8px 25px rgba(148,7,10,0.2);';
+
+        const tabsWrap = document.createElement('div');
+        tabsWrap.style.cssText = 'display:flex; border-bottom:1px solid rgba(255,255,255,0.18);';
+        state.redTabs.forEach((tab, idx) => {
+            const div = document.createElement('div');
+            div.style.cssText = `flex:1; text-align:center; padding:11px 0; font-size:13px; font-weight:bold; cursor:pointer; ${idx === 0 ? 'color:#fff; background:rgba(0,0,0,0.2);' : 'color:rgba(255,255,255,0.7);'}`;
+            div.textContent = tab.name;
+            tabsWrap.appendChild(div);
+        });
+        right.appendChild(tabsWrap);
+
+        const listWrap = document.createElement('div');
+        listWrap.style.cssText = 'padding:4px 18px 15px;';
+        const activeTab = state.redTabs[0];
+        if (activeTab && activeTab.items.length > 0) {
+            activeTab.items.forEach(item => {
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex; gap:12px; padding:13px 0; border-bottom:1px solid rgba(255,255,255,0.18);';
+                div.innerHTML = `
+                    <div style="width:40px; flex-shrink:0; text-align:center; border-right:1px solid rgba(255,255,255,0.25); padding-right:6px;">
+                        <div style="font-size:16px; font-weight:bold; line-height:1.1;">${escapeHtml(item.day)}</div>
+                        <div style="font-size:9px; opacity:0.8; margin-top:2px;">${escapeHtml(item.ym)}</div>
+                    </div>
+                    <div style="font-size:13px; font-weight:bold; line-height:1.5; color:#fff;">${escapeHtml(item.title)}</div>
+                `;
+                listWrap.appendChild(div);
+            });
+        } else {
+            listWrap.innerHTML = `<div style="color:rgba(255,255,255,0.7); font-size:13px; padding:12px 0;">暂无动态</div>`;
+        }
+        right.appendChild(listWrap);
+        section.appendChild(right);
+        return section;
+    }
+
+    // ==========================================
+    // 后台：渲染侧边栏
+    // ==========================================
+    function renderSidebar() {
+        const sidebar = document.getElementById('admin-sidebar');
+        sidebar.innerHTML = '';
+
+        // 核心头条
+        const coreSection = document.createElement('div');
+        coreSection.className = 'sidebar-section';
+        coreSection.innerHTML = `<div class="sidebar-section-title">核心头条</div>`;
+        const heroBtn = document.createElement('button');
+        heroBtn.className = `sidebar-item ${currentModule === 'heroMain' ? 'active' : ''}`;
+        heroBtn.innerHTML = `<span>大图头条与5快讯</span><span class="badge">固定</span>`;
+        heroBtn.onclick = () => { currentModule = 'heroMain'; renderSidebar(); renderMain(); };
+        coreSection.appendChild(heroBtn);
+        sidebar.appendChild(coreSection);
+
+        // 专题推荐
+        const topicSection = document.createElement('div');
+        topicSection.className = 'sidebar-section';
+        topicSection.innerHTML = `<div class="sidebar-section-title">专题推荐栏</div>`;
+        const topicBtn = document.createElement('button');
+        topicBtn.className = `sidebar-item ${currentModule === 'topics' ? 'active' : ''}`;
+        topicBtn.innerHTML = `<span>专题推荐管理</span><span class="badge">${state.topics.length}</span>`;
+        topicBtn.onclick = () => { currentModule = 'topics'; renderSidebar(); renderMain(); };
+        topicSection.appendChild(topicBtn);
+        sidebar.appendChild(topicSection);
+
+        // 图文分类
+        const catSection = document.createElement('div');
+        catSection.className = 'sidebar-section';
+        catSection.innerHTML = `<div class="sidebar-section-title">图文分类（可增删）</div>`;
+        state.categories.forEach(cat => {
+            const count = (state.feedsByCategory[cat] || []).length;
+            const btn = document.createElement('button');
+            btn.className = `sidebar-item ${currentModule === `cat:${cat}` ? 'active' : ''}`;
+            btn.innerHTML = `<span>${escapeHtml(cat)}</span><span class="badge">${count}</span>`;
+            btn.onclick = () => { currentModule = `cat:${cat}`; renderSidebar(); renderMain(); };
+            catSection.appendChild(btn);
+        });
+        const addCatBtn = document.createElement('button');
+        addCatBtn.className = 'sidebar-add-btn';
+        addCatBtn.innerHTML = `+ 新增分类`;
+        addCatBtn.onclick = addNewCategory;
+        catSection.appendChild(addCatBtn);
+        sidebar.appendChild(catSection);
+
+        // 右侧红看板
+        const redSection = document.createElement('div');
+        redSection.className = 'sidebar-section';
+        redSection.innerHTML = `<div class="sidebar-section-title">右侧红看板标签</div>`;
+        state.redTabs.forEach(tab => {
+            const btn = document.createElement('button');
+            btn.className = `sidebar-item ${currentModule === `red:${tab.id}` ? 'active' : ''}`;
+            btn.innerHTML = `<span>${escapeHtml(tab.name)}</span><span class="badge">${tab.items.length}</span>`;
+            btn.onclick = () => { currentModule = `red:${tab.id}`; renderSidebar(); renderMain(); };
+            redSection.appendChild(btn);
+        });
+        const addRedBtn = document.createElement('button');
+        addRedBtn.className = 'sidebar-add-btn';
+        addRedBtn.innerHTML = `+ 新增标签`;
+        addRedBtn.onclick = addNewRedTab;
+        redSection.appendChild(addRedBtn);
+        sidebar.appendChild(redSection);
+    }
+
+    // ==========================================
+    // 后台：渲染主面板
+    // ==========================================
+    function renderMain() {
+        const main = document.getElementById('admin-main');
+        main.innerHTML = '';
+
+        if (currentModule === 'heroMain') renderHeroMain(main);
+        else if (currentModule === 'topics') renderTopics(main);
+        else if (currentModule.startsWith('cat:')) {
+            const cat = currentModule.slice(4);
+            renderCategory(main, cat);
+        }
+        else if (currentModule.startsWith('red:')) {
+            const tabId = currentModule.slice(4);
+            renderRedTab(main, tabId);
+        }
+    }
+
+    // ---- 大图头条与快讯 ----
+    function renderHeroMain(container) {
+        const header = document.createElement('div');
+        header.className = 'panel-header';
+        header.innerHTML = `
+            <div>
+                <h2>大图头条与右侧5快讯</h2>
+                <p>管理首页头条大图和右侧快讯列表，第一条快讯自动高亮。</p>
+            </div>
+            <div class="panel-actions">
+                <button class="btn btn-primary" onclick="openSideEditor(null)">+ 新增快讯</button>
+            </div>
+        `;
+        container.appendChild(header);
+
+        const mainCard = document.createElement('div');
+        mainCard.className = 'card';
+        mainCard.innerHTML = `
+            <div class="card-header">
+                <h3>左侧大图头条</h3>
+                <button class="btn btn-edit btn-sm" onclick="openMainEditor()">编辑头条</button>
+            </div>
+            <div class="list-row">
+                <div class="list-thumb">大图</div>
+                <div class="list-info">
+                    <h4>${escapeHtml(state.heroMain.title)}</h4>
+                    <p>${escapeHtml(state.heroMain.desc)}</p>
+                </div>
+            </div>
+        `;
+        container.appendChild(mainCard);
+
+        const sideCard = document.createElement('div');
+        sideCard.className = 'card';
+        sideCard.innerHTML = `<div class="card-header"><h3>右侧快讯列表</h3></div>`;
+        if (state.heroSides.length === 0) {
+            sideCard.innerHTML += `<div class="empty-state">暂无快讯，点击右上角新增</div>`;
+        } else {
+            state.heroSides.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'list-row';
+                row.innerHTML = `
+                    <div class="list-thumb">图片</div>
+                    <div class="list-info">
+                        <h4>${idx === 0 ? '🔴 ' : ''}${escapeHtml(item.title)}</h4>
+                        <div class="list-meta">日期：${escapeHtml(item.date)}</div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="btn btn-edit btn-sm" onclick="openSideEditor(${idx})">编辑</button>
+                        <button class="btn btn-delete btn-sm" onclick="deleteSide(${idx})">删除</button>
+                    </div>
+                `;
+                sideCard.appendChild(row);
+            });
+        }
+        container.appendChild(sideCard);
+    }
+
+    // ---- 专题推荐 ----
+    function renderTopics(container) {
+        const header = document.createElement('div');
+        header.className = 'panel-header';
+        header.innerHTML = `
+            <div>
+                <h2>专题推荐栏目管理</h2>
+                <p>管理专题海报卡片，支持自由增减数量与单独发布。</p>
+            </div>
+            <div class="panel-actions">
+                <button class="btn btn-primary" onclick="openTopicEditor(null)">+ 新增专题</button>
+            </div>
+        `;
+        container.appendChild(header);
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        if (state.topics.length === 0) {
+            card.innerHTML = `<div class="empty-state">暂无专题，点击右上角新增</div>`;
+        } else {
+            state.topics.forEach((t, idx) => {
+                const row = document.createElement('div');
+                row.className = 'list-row';
+                row.innerHTML = `
+                    <div class="list-thumb" style="${getPosterStyle(t.style)}; color:#fff;">${t.poster.replace(/<br>/g, ' ')}</div>
+                    <div class="list-info">
+                        <h4>${escapeHtml(t.title)}</h4>
+                        <div class="list-meta">配色：${escapeHtml(t.style)}</div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="btn btn-edit btn-sm" onclick="openTopicEditor(${idx})">编辑</button>
+                        <button class="btn btn-delete btn-sm" onclick="deleteTopic(${idx})">删除</button>
+                    </div>
+                `;
+                card.appendChild(row);
+            });
+        }
+        container.appendChild(card);
+    }
+
+    // ---- 图文分类 ----
+    function renderCategory(container, cat) {
+        const list = state.feedsByCategory[cat] || [];
+        const header = document.createElement('div');
+        header.className = 'panel-header';
+        header.innerHTML = `
+            <div>
+                <h2>图文分类：${escapeHtml(cat)}</h2>
+                <p>管理“${escapeHtml(cat)}”分类下的图文新闻列表，可单独新增发布。</p>
+            </div>
+            <div class="panel-actions">
+                <button class="btn btn-outline btn-sm" onclick="renameCategory('${escapeHtml(cat)}')">重命名</button>
+                <button class="btn btn-delete btn-sm" onclick="deleteCategory('${escapeHtml(cat)}')">删除分类</button>
+                <button class="btn btn-primary" onclick="openFeedEditor(null, '${escapeHtml(cat)}')">+ 发布新图文</button>
+            </div>
+        `;
+        container.appendChild(header);
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        if (list.length === 0) {
+            card.innerHTML = `<div class="empty-state">暂无图文新闻，点击右上角发布</div>`;
+        } else {
+            list.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'list-row';
+                row.innerHTML = `
+                    <div class="list-thumb">图片</div>
+                    <div class="list-info">
+                        <h4>${escapeHtml(item.title)}</h4>
+                        <p>${escapeHtml(item.desc)}</p>
+                        <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="btn btn-edit btn-sm" onclick="openFeedEditor(${idx}, '${escapeHtml(cat)}')">编辑</button>
+                        <button class="btn btn-delete btn-sm" onclick="deleteFeed(${idx}, '${escapeHtml(cat)}')">删除</button>
+                    </div>
+                `;
+                card.appendChild(row);
+            });
+        }
+        container.appendChild(card);
+    }
+
+    // ---- 红看板标签 ----
+    function renderRedTab(container, tabId) {
+        const tab = state.redTabs.find(t => t.id === tabId);
+        if (!tab) return;
+
+        const header = document.createElement('div');
+        header.className = 'panel-header';
+        header.innerHTML = `
+            <div>
+                <h2>红看板标签：${escapeHtml(tab.name)}</h2>
+                <p>管理右侧红色看板“${escapeHtml(tab.name)}”下的动态条目。</p>
+            </div>
+            <div class="panel-actions">
+                <button class="btn btn-outline btn-sm" onclick="renameRedTab('${escapeHtml(tabId)}')">重命名</button>
+                <button class="btn btn-primary" onclick="openRedItemEditor(null, '${escapeHtml(tabId)}')">+ 发布新动态</button>
+            </div>
+        `;
+        container.appendChild(header);
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        if (tab.items.length === 0) {
+            card.innerHTML = `<div class="empty-state">暂无动态，点击右上角发布</div>`;
+        } else {
+            tab.items.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'list-row';
+                row.innerHTML = `
+                    <div class="list-info">
+                        <h4>${escapeHtml(item.title)}</h4>
+                        <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="btn btn-edit btn-sm" onclick="openRedItemEditor(${idx}, '${escapeHtml(tabId)}')">编辑</button>
+                        <button class="btn btn-delete btn-sm" onclick="deleteRedItem(${idx}, '${escapeHtml(tabId)}')">删除</button>
+                    </div>
+                `;
+                card.appendChild(row);
+            });
+        }
+        container.appendChild(card);
+    }
+
+    // ==========================================
+    // 工具函数
+    // ==========================================
+    function escapeHtml(str) {
+        if (str == null) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function getPosterStyle(style) {
+        const map = {
+            'poster-red': 'background:linear-gradient(135deg,#fce4e4 0%,#d34c4c 55%,#94070A 100%);',
+            'poster-purple': 'background:linear-gradient(135deg,#94070A 0%,#b71c1c 60%,#e57373 100%);',
+            'poster-blue': 'background:linear-gradient(135deg,#6e0407 0%,#94070A 60%,#c62828 100%);',
+            'poster-cyan': 'background:linear-gradient(135deg,#4a0203 0%,#7f0608 50%,#b71c1c 100%);'
+        };
+        return map[style] || map['poster-red'];
+    }
+
+    // ==========================================
+    // 编辑弹窗
+    // ==========================================
+    function openEditorModal(title, fieldsHTML, onSubmitHandler) {
+        document.getElementById('editor-title').textContent = title;
+        document.getElementById('editor-fields').innerHTML = fieldsHTML;
+        document.getElementById('editor-form').onsubmit = onSubmitHandler;
+        document.getElementById('editor-modal').classList.add('active');
+    }
+
+    function closeEditor() {
+        document.getElementById('editor-modal').classList.remove('active');
+    }
+
+    // ---- 大图头条 ----
+    function openMainEditor() {
+        openEditorModal('编辑大图头条', `
+            <div class="form-group">
+                <label>主标题</label>
+                <input type="text" id="in-title" value="${escapeHtml(state.heroMain.title)}" required>
+            </div>
+            <div class="form-group">
+                <label>摘要导语</label>
+                <textarea id="in-desc" required>${escapeHtml(state.heroMain.desc)}</textarea>
+            </div>
+        `, (e) => {
+            e.preventDefault();
+            state.heroMain.title = document.getElementById('in-title').value.trim();
+            state.heroMain.desc = document.getElementById('in-desc').value.trim();
+            saveState();
+            closeEditor();
+            renderMain();
+        });
+    }
+
+    // ---- 右侧快讯 ----
+    function openSideEditor(idx) {
+        const isEdit = idx !== null;
+        const item = isEdit ? state.heroSides[idx] : { date: 'YYYY.MM.DD', title: '' };
+        openEditorModal(isEdit ? '编辑快讯' : '新增右侧快讯', `
+            <div class="form-group">
+                <label>日期 (YYYY.MM.DD)</label>
+                <input type="text" id="in-date" value="${escapeHtml(item.date)}" required>
+            </div>
+            <div class="form-group">
+                <label>快讯标题</label>
+                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+            </div>
+        `, (e) => {
+            e.preventDefault();
+            const date = document.getElementById('in-date').value.trim();
+            const title = document.getElementById('in-title').value.trim();
+            if (isEdit) state.heroSides[idx] = { date, title };
+            else state.heroSides.push({ date, title });
+            saveState();
+            closeEditor();
+            renderMain();
+        });
+    }
+
+    function deleteSide(idx) {
+        if (!confirm('确定删除该条快讯？')) return;
+        state.heroSides.splice(idx, 1);
+        saveState();
+        renderMain();
+        renderSidebar();
+    }
+
+    // ---- 专题 ----
+    function openTopicEditor(idx) {
+        const isEdit = idx !== null;
+        const item = isEdit ? state.topics[idx] : { poster: '新专题<br>标题留白', title: '', style: 'poster-red' };
+        openEditorModal(isEdit ? '编辑专题' : '新增专题', `
+            <div class="form-group">
+                <label>海报内文字（可用 &lt;br&gt; 换行）</label>
+                <input type="text" id="in-poster" value="${escapeHtml(item.poster)}" required>
+            </div>
+            <div class="form-group">
+                <label>下方标题</label>
+                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+            </div>
+            <div class="form-group">
+                <label>配色风格</label>
+                <select id="in-style">
+                    <option value="poster-red" ${item.style === 'poster-red' ? 'selected' : ''}>poster-red</option>
+                    <option value="poster-purple" ${item.style === 'poster-purple' ? 'selected' : ''}>poster-purple</option>
+                    <option value="poster-blue" ${item.style === 'poster-blue' ? 'selected' : ''}>poster-blue</option>
+                    <option value="poster-cyan" ${item.style === 'poster-cyan' ? 'selected' : ''}>poster-cyan</option>
+                </select>
+            </div>
+        `, (e) => {
+            e.preventDefault();
+            const obj = {
+                poster: document.getElementById('in-poster').value.trim(),
+                title: document.getElementById('in-title').value.trim(),
+                style: document.getElementById('in-style').value
+            };
+            if (isEdit) state.topics[idx] = obj;
+            else state.topics.push(obj);
+            saveState();
+            closeEditor();
+            renderMain();
+            renderSidebar();
+        });
+    }
+
+    function deleteTopic(idx) {
+        if (!confirm('确定删除该专题？')) return;
+        state.topics.splice(idx, 1);
+        saveState();
+        renderMain();
+        renderSidebar();
+    }
+
+    // ---- 分类操作 ----
+    function addNewCategory() {
+        const name = prompt('请输入新图文分类名称：');
+        if (!name || !name.trim()) return;
+        const n = name.trim();
+        if (state.categories.includes(n)) { alert('分类已存在'); return; }
+        state.categories.push(n);
+        state.feedsByCategory[n] = [];
+        saveState();
+        currentModule = `cat:${n}`;
+        renderSidebar();
+        renderMain();
+    }
+
+    function renameCategory(oldCat) {
+        const newName = prompt('请输入新的分类名称：', oldCat);
+        if (!newName || !newName.trim() || newName.trim() === oldCat) return;
+        const n = newName.trim();
+        if (state.categories.includes(n)) { alert('已存在同名分类'); return; }
+        const idx = state.categories.indexOf(oldCat);
+        state.categories[idx] = n;
+        state.feedsByCategory[n] = state.feedsByCategory[oldCat] || [];
+        delete state.feedsByCategory[oldCat];
+        saveState();
+        currentModule = `cat:${n}`;
+        renderSidebar();
+        renderMain();
+    }
+
+    function deleteCategory(cat) {
+        if (state.categories.length <= 1) { alert('至少保留一个分类'); return; }
+        if (!confirm(`确定删除分类“${cat}”及其中新闻吗？`)) return;
+        state.categories = state.categories.filter(c => c !== cat);
+        delete state.feedsByCategory[cat];
+        saveState();
+        currentModule = 'heroMain';
+        renderSidebar();
+        renderMain();
+    }
+
+    // ---- 图文新闻 ----
+    function openFeedEditor(idx, cat) {
+        const isEdit = idx !== null;
+        const list = state.feedsByCategory[cat] || [];
+        const item = isEdit ? list[idx] : { day: 'DD', ym: 'YYYY.MM', title: '', desc: '' };
+        openEditorModal(isEdit ? '编辑图文新闻' : `发布新图文（${cat}）`, `
+            <div class="form-row">
+                <div class="form-group">
+                    <label>日 (DD)</label>
+                    <input type="text" id="in-day" value="${escapeHtml(item.day)}" required>
+                </div>
+                <div class="form-group">
+                    <label>年月 (YYYY.MM)</label>
+                    <input type="text" id="in-ym" value="${escapeHtml(item.ym)}" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+            </div>
+            <div class="form-group">
+                <label>摘要内容</label>
+                <textarea id="in-desc" required>${escapeHtml(item.desc)}</textarea>
+            </div>
+        `, (e) => {
+            e.preventDefault();
+            const obj = {
+                day: document.getElementById('in-day').value.trim(),
+                ym: document.getElementById('in-ym').value.trim(),
+                title: document.getElementById('in-title').value.trim(),
+                desc: document.getElementById('in-desc').value.trim()
+            };
+            if (!state.feedsByCategory[cat]) state.feedsByCategory[cat] = [];
+            if (isEdit) state.feedsByCategory[cat][idx] = obj;
+            else state.feedsByCategory[cat].push(obj);
+            saveState();
+            closeEditor();
+            renderMain();
+            renderSidebar();
+        });
+    }
+
+    function deleteFeed(idx, cat) {
+        if (!confirm('确定删除该图文新闻？')) return;
+        state.feedsByCategory[cat].splice(idx, 1);
+        saveState();
+        renderMain();
+        renderSidebar();
+    }
+
+    // ---- 红看板 ----
+    function addNewRedTab() {
+        const name = prompt('请输入新红看板标签名称：');
+        if (!name || !name.trim()) return;
+        const id = 'red_' + Date.now();
+        state.redTabs.push({ id, name: name.trim(), items: [] });
+        saveState();
+        currentModule = `red:${id}`;
+        renderSidebar();
+        renderMain();
+    }
+
+    function renameRedTab(tabId) {
+        const tab = state.redTabs.find(t => t.id === tabId);
+        if (!tab) return;
+        const newName = prompt('请输入新的标签名称：', tab.name);
+        if (newName && newName.trim()) {
+            tab.name = newName.trim();
+            saveState();
+            renderSidebar();
+            renderMain();
+        }
+    }
+
+    function openRedItemEditor(idx, tabId) {
+        const tab = state.redTabs.find(t => t.id === tabId);
+        if (!tab) return;
+        const isEdit = idx !== null;
+        const item = isEdit ? tab.items[idx] : { day: 'DD', ym: 'YYYY.MM', title: '' };
+        openEditorModal(isEdit ? `编辑动态（${tab.name}）` : `发布新动态（${tab.name}）`, `
+            <div class="form-row">
+                <div class="form-group">
+                    <label>日 (DD)</label>
+                    <input type="text" id="in-day" value="${escapeHtml(item.day)}" required>
+                </div>
+                <div class="form-group">
+                    <label>年月 (YYYY.MM)</label>
+                    <input type="text" id="in-ym" value="${escapeHtml(item.ym)}" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="in-title" value="${escapeHtml(item.title)}" required>
+            </div>
+        `, (e) => {
+            e.preventDefault();
+            const obj = {
+                day: document.getElementById('in-day').value.trim(),
+                ym: document.getElementById('in-ym').value.trim(),
+                title: document.getElementById('in-title').value.trim()
+            };
+            if (isEdit) tab.items[idx] = obj;
+            else tab.items.push(obj);
+            saveState();
+            closeEditor();
+            renderMain();
+            renderSidebar();
+        });
+    }
+
+    function deleteRedItem(idx, tabId) {
+        const tab = state.redTabs.find(t => t.id === tabId);
+        if (!tab) return;
+        if (!confirm('确定删除该动态？')) return;
+        tab.items.splice(idx, 1);
+        saveState();
+        renderMain();
+        renderSidebar();
+    }
+
+    // ==========================================
+    // 初始化
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+        renderSidebar();
+        renderMain();
+    });
+</script>
+</body>
+</html>
