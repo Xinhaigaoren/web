@@ -982,6 +982,8 @@ async function exportCsv() {
 
 /* ---------------- 志愿排序（平行志愿） ---------------- */
 let assignData = null;
+// 库里已保存的录取结果（以“报名审核”里每条记录的 assign_class / assign_source 为准）
+let persistMap = {};
 
 // 手动调剂结果本地兜底：后端已支持 locked 时以服务端为准，此缓存只用于旧版本兼容与即时回显
 const MANUAL_KEY = 'r2027_manual_assign';
@@ -993,14 +995,60 @@ function writeManualCache(m) {
 }
 
 function renderAssign(data) {
+    const rows = (data && data.rows) || [];
+    const allClasses = (data && data.classes) || [];
+    const classNames = allClasses.map(c => c.name);
+    const nameSet = new Set(classNames);
+    const manualCache = readManualCache();
+
+    // 1) 逐行确定“最终录取班级”：库中已保存的人工/征集结果 > 服务端 locked > 本地缓存
+    rows.forEach(r => {
+        if (r.locked) { delete manualCache[r.id]; return; }
+        const saved = persistMap[r.id];
+        if (saved && saved.cls && nameSet.has(saved.cls)) {
+            r.assigned_class = saved.cls;
+            r.assign_source = saved.source;
+            r.assign_text = saved.source === 'collect' ? '征集志愿' : '管理员手动调剂';
+            delete manualCache[r.id];
+            return;
+        }
+        const ov = manualCache[r.id];
+        if (ov && ov.cls && nameSet.has(ov.cls)) {
+            r.assigned_class = ov.cls;
+            r.assign_source = 'manual';
+            r.assign_text = '管理员手动调剂';
+        } else if (ov) {
+            delete manualCache[r.id];
+        }
+    });
+    // 2) 缓存自愈：只保留仍在名单、且库里尚未落定的临时记录，避免幽灵占位
+    const idSet = new Set(rows.map(r => r.id));
+    Object.keys(manualCache).forEach(k => {
+        const n = Number(k);
+        if (!idSet.has(n) || persistMap[n]) delete manualCache[n];
+    });
+    writeManualCache(manualCache);
+
+    // 3) 统计与班级占用一律按“表格正在显示的录取结果”重算，杜绝旧班级残留占位
+    const rec = { total: rows.length, vol1: 0, vol2: 0, vol3: 0, adjust: 0, manual: 0, collect: 0, none: 0 };
+    const usedMap = {};
+    rows.forEach(r => {
+        const k = r.assign_source || 'none';
+        if (rec[k] === undefined) rec[k] = 0;
+        rec[k] += 1;
+        if (r.assigned_class) usedMap[r.assigned_class] = (usedMap[r.assigned_class] || 0) + 1;
+    });
+    const classes = allClasses.map(c => Object.assign({}, c, { used: usedMap[c.name] || 0 }));
+    data.summary = rec;
+    data.classes = classes;
     assignData = data;
-    const s = (data && data.summary) || {};
+
     const cards = [
-        { k: '参与录取', v: s.total || 0, cls: 'hot' },
-        { k: '第一志愿录取', v: s.vol1 || 0, cls: 'ok' },
-        { k: '第二·三志愿录取', v: (s.vol2 || 0) + (s.vol3 || 0), cls: '' },
-        { k: '调剂录取', v: s.adjust || 0, cls: 'warn', sub: ((s.manual || 0) + (s.collect || 0)) > 0 ? `含人工 ${(s.manual || 0) + (s.collect || 0)} 人` : '' },
-        { k: '未录取', v: s.none || 0, cls: '' }
+        { k: '参与录取', v: rec.total, cls: 'hot' },
+        { k: '第一志愿录取', v: rec.vol1, cls: 'ok' },
+        { k: '第二·三志愿录取', v: rec.vol2 + rec.vol3, cls: '' },
+        { k: '调剂录取', v: rec.adjust, cls: 'warn', sub: (rec.manual + rec.collect) > 0 ? `含人工 ${rec.manual + rec.collect} 人` : '' },
+        { k: '未录取', v: rec.none, cls: '' }
     ];
     $('assign-stats').innerHTML = cards.map(c => `
         <div class="stat-card ${c.cls}">
@@ -1008,20 +1056,6 @@ function renderAssign(data) {
             <div class="v">${c.v}</div>${c.sub ? `<div class="sub">${c.sub}</div>` : ''}
         </div>`).join('');
 
-    const rows = (data && data.rows) || [];
-    const classNames = ((data && data.classes) || []).map(c => c.name);
-    const manualCache = readManualCache();
-    // 服务端已锁定的人工结果优先；否则用本地缓存兜底回显
-    rows.forEach(r => {
-        if (r.locked) { delete manualCache[r.id]; return; }
-        const ov = manualCache[r.id];
-        if (ov && ov.cls) {
-            r.assigned_class = ov.cls;
-            r.assign_source = 'manual';
-            r.assign_text = '管理员手动调剂';
-        }
-    });
-    writeManualCache(manualCache);
     $('assign-empty').hidden = rows.length > 0;
     $('assign-tbody').innerHTML = rows.map(r => {
         const tag = r.assign_source === 'none' ? 'status-rejected' : (r.assign_source === 'adjust' ? 'status-pending' : 'status-approved');
@@ -1044,7 +1078,6 @@ function renderAssign(data) {
         </tr>`;
     }).join('');
 
-    const classes = (data && data.classes) || [];
     const used = classes.filter(c => c.used > 0);
     const maxU = Math.max(1, ...classes.map(c => c.used));
     $('assign-class-bars').innerHTML = used.length ? used.map(c => `
@@ -1065,7 +1098,18 @@ function renderAssign(data) {
 
 async function loadAssign(previewOnly) {
     const cap = Number($('assign-capacity').value) || 5;
-    const d = await api('/api/return/admin/assign?capacity=' + encodeURIComponent(cap));
+    const [d, saved] = await Promise.all([
+        api('/api/return/admin/assign?capacity=' + encodeURIComponent(cap)),
+        api('/api/return/admin/signups?status=approved').catch(() => null)
+    ]);
+    // 重建“库中已保存结果”映射，保证志愿排序与报名审核、班级占用三处完全一致
+    const map = {};
+    ((saved && saved.items) || []).forEach(it => {
+        if (it.assign_class && (it.assign_source === 'manual' || it.assign_source === 'collect')) {
+            map[it.id] = { cls: it.assign_class, source: it.assign_source };
+        }
+    });
+    persistMap = map;
     renderAssign(d);
     return d;
 }
@@ -1087,16 +1131,31 @@ async function applyAssign() {
         });
         // 后端尚未升级（无 locked 字段）时，保存会覆盖人工结果，这里按本地记录补写回库
         if (d && d.locked === undefined) {
+            // 旧版服务端：保存会按重算结果覆盖人工调剂，这里按本地记录补写回库
             const mc = readManualCache();
             const capNow = Number($('assign-capacity').value) || 5;
-            for (const key of Object.keys(mc)) {
+            const ids = new Set(((d && d.rows) || []).map(r => r.id));
+            const restore = [];
+            Object.keys(persistMap).forEach(k => {
+                const id = Number(k);
+                if (ids.has(id)) restore.push({ id: id, cls: persistMap[id].cls });
+            });
+            Object.keys(mc).forEach(k => {
+                const id = Number(k);
+                if (ids.has(id) && !persistMap[id]) restore.push({ id: id, cls: mc[k].cls });
+            });
+            let fixed = 0;
+            for (const it of restore) {
                 try {
                     await api('/api/return/admin/assign/manual', {
                         method: 'POST',
-                        body: JSON.stringify({ id: Number(key), class_name: mc[key].cls, force: true, capacity: capNow })
+                        body: JSON.stringify({ id: it.id, class_name: it.cls, force: true, capacity: capNow })
                     });
-                } catch (e) { /* 单条失败不影响其它 */ }
+                    fixed += 1;
+                } catch (e) { delete mc[it.id]; /* 单条失败即丢弃，避免残留占位 */ }
             }
+            writeManualCache(mc);
+            if (fixed) await loadAssign().catch(() => { });
         }
         renderAssign(d);
         await loadAll(true).catch(() => { });
