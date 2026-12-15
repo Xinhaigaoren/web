@@ -678,6 +678,17 @@
         addRedBtn.onclick = addNewRedTab;
         redSection.appendChild(addRedBtn);
         sidebar.appendChild(redSection);
+
+        // 线上新闻（服务器）
+        const cloudSection = document.createElement('div');
+        cloudSection.className = 'sidebar-section';
+        cloudSection.innerHTML = `<div class="sidebar-section-title">线上新闻（全员可见）</div>`;
+        const cloudBtn = document.createElement('button');
+        cloudBtn.className = `sidebar-item ${currentModule === 'cloud' ? 'active' : ''}`;
+        cloudBtn.innerHTML = `<span>服务器新闻管理</span><span class="badge">线上</span>`;
+        cloudBtn.onclick = () => { currentModule = 'cloud'; renderSidebar(); renderMain(); };
+        cloudSection.appendChild(cloudBtn);
+        sidebar.appendChild(cloudSection);
     }
 
     // ==========================================
@@ -697,6 +708,7 @@
             const tabId = currentModule.slice(4);
             renderRedTab(main, tabId);
         }
+        else if (currentModule === 'cloud') renderCloud(main);
     }
 
     // ---- 大图头条与快讯 ----
@@ -1306,6 +1318,277 @@
         renderSidebar();
         renderMain();
     });
+    // ==========================================
+    // 线上新闻（Render API，全站访客共享）
+    // ==========================================
+    var CLOUD_API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
+    var CLOUD_TOKEN_KEY = 'xinhaigao_news_admin_token';
+    var cloudState = { items: [], loaded: false, loading: false, err: '' };
+
+    function cloudToken() { try { return sessionStorage.getItem(CLOUD_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+
+    function cloudLogout() {
+        try { sessionStorage.removeItem(CLOUD_TOKEN_KEY); } catch (e) {}
+        cloudState = { items: [], loaded: false, loading: false, err: '' };
+        renderMain();
+    }
+
+    function cloudFmt(v) {
+        if (!v) return '';
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return String(v).slice(0, 10);
+        var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
+    function cloudLogin() {
+        var u = document.getElementById('cl-user'), pw = document.getElementById('cl-pass');
+        var msg = document.getElementById('cl-login-msg');
+        if (!u || !pw) return;
+        if (msg) msg.textContent = '登录中…';
+        fetch(CLOUD_API + '/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: u.value.trim(), password: pw.value })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d || !d.ok) { if (msg) msg.textContent = (d && d.message) || '登录失败'; return; }
+            try { sessionStorage.setItem(CLOUD_TOKEN_KEY, d.token); } catch (e) {}
+            cloudState = { items: [], loaded: false, loading: false, err: '' };
+            renderMain();
+        }).catch(function () { if (msg) msg.textContent = '网络错误，请稍后重试'; });
+    }
+
+    function loadCloud(force) {
+        if (cloudState.loading) return;
+        if (cloudState.loaded && !force) return;
+        cloudState.loading = true;
+        cloudState.err = '';
+        fetch(CLOUD_API + '/api/admin/news?pageSize=100', {
+            headers: { Authorization: 'Bearer ' + cloudToken() }
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            cloudState.loading = false;
+            if (!d || !d.ok) { cloudState.err = (d && d.message) || '读取失败'; cloudState.loaded = true; renderMain(); return; }
+            cloudState.items = d.items || [];
+            cloudState.loaded = true;
+            renderMain();
+        }).catch(function () {
+            cloudState.loading = false;
+            cloudState.err = '网络错误，无法连接服务器';
+            cloudState.loaded = true;
+            renderMain();
+        });
+    }
+
+    function renderCloud(container) {
+        var token = cloudToken();
+
+        var header = document.createElement('div');
+        header.className = 'panel-header';
+        header.innerHTML = `
+            <div>
+                <h2>线上新闻（服务器）</h2>
+                <p>在这里发布的新闻会写入服务器数据库，新闻网首页与正文页对所有访客实时可见。</p>
+            </div>
+            <div class="panel-actions">
+                ${token ? '<button class="btn btn-primary" onclick="openCloudEditor(null)">+ 发布新文章</button>' : ''}
+                <button class="btn btn-outline" onclick="window.open('news.html','_blank')">查看新闻网</button>
+                ${token ? '<button class="btn btn-outline" onclick="cloudLogout()">退出登录</button>' : ''}
+            </div>
+        `;
+        container.appendChild(header);
+
+        if (!token) {
+            var loginCard = document.createElement('div');
+            loginCard.className = 'card';
+            loginCard.innerHTML = `
+                <div class="card-header"><h3>管理员登录</h3></div>
+                <div style="padding:16px; max-width:420px;">
+                    <div class="form-group">
+                        <label>管理员账号</label>
+                        <input type="text" id="cl-user" placeholder="邮箱 / 手机号 / 管理员账号" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="cl-pass" placeholder="管理员密码" autocomplete="current-password">
+                    </div>
+                    <button class="btn btn-primary" onclick="cloudLogin()">登录并管理线上新闻</button>
+                    <div id="cl-login-msg" style="margin-top:10px; font-size:13px; color:#b91c1c;"></div>
+                </div>
+            `;
+            container.appendChild(loginCard);
+            return;
+        }
+
+        if (!cloudState.loaded && !cloudState.loading) loadCloud(false);
+
+        var listCard = document.createElement('div');
+        listCard.className = 'card';
+        listCard.innerHTML = `<div class="card-header"><h3>已发布文章（${cloudState.items.length}）</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadCloud(true)">刷新</button></div>`;
+
+        if (cloudState.loading) {
+            listCard.innerHTML += '<div class="empty-state">加载中…</div>';
+        } else if (cloudState.err) {
+            listCard.innerHTML += '<div class="empty-state">' + escapeHtml(cloudState.err) + '</div>';
+        } else if (!cloudState.items.length) {
+            listCard.innerHTML += '<div class="empty-state">线上还没有新闻，点右上角「发布新文章」</div>';
+        } else {
+            cloudState.items.forEach(function (it) {
+                var row = document.createElement('div');
+                row.className = 'list-row';
+                row.innerHTML = `
+                    <div class="list-thumb">${it.is_published ? '已发' : '草稿'}</div>
+                    <div class="list-info">
+                        <h4>${escapeHtml(it.title)}</h4>
+                        <div class="list-meta">栏目：${escapeHtml(it.category || '综合')} · 发布：${cloudFmt(it.published_at)} · 阅读：${it.view_count || 0}</div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-shrink:0;">
+                        <button class="btn btn-outline btn-sm" onclick="window.open('news-detail.html?slug=' + encodeURIComponent('${String(it.slug).replace(/'/g, "\\'")}'),'_blank')">预览</button>
+                        <button class="btn btn-edit btn-sm" onclick="openCloudEditor(${it.id})">编辑</button>
+                        <button class="btn btn-delete btn-sm" onclick="deleteCloudArticle(${it.id})">删除</button>
+                    </div>
+                `;
+                listCard.appendChild(row);
+            });
+        }
+        container.appendChild(listCard);
+
+        var tip = document.createElement('div');
+        tip.className = 'card';
+        tip.innerHTML = `<div class="card-header"><h3>说明</h3></div>
+            <div style="padding:14px 16px; font-size:13px; color:#64748b; line-height:1.9;">
+                1. 正文支持加粗、字号、对齐、列表、插图与直接粘贴图片/文字，粘贴的图片会自动压缩。<br>
+                2. 封面图会显示在新闻网首页缩略图和正文页顶部，不上传封面也可以发布。<br>
+                3. 新闻网首页会自动按「最新发布」排序：最新的那条成为头条，其后 5 条进入右侧快讯。
+            </div>`;
+        container.appendChild(tip);
+    }
+
+    function cloudCompress(file, cb) {
+        var reader = new FileReader();
+        reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+                var maxW = 1400, w = img.width, h = img.height;
+                if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                var cv = document.createElement('canvas');
+                cv.width = w; cv.height = h;
+                cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                cb(cv.toDataURL('image/jpeg', 0.85));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function openCloudEditor(id) {
+        var it = null;
+        if (id) { cloudState.items.forEach(function (x) { if (String(x.id) === String(id)) it = x; }); }
+        var isEdit = !!it;
+        openEditorModal(isEdit ? '编辑线上文章' : '发布线上文章', `
+            <div class="form-group">
+                <label>标题</label>
+                <input type="text" id="cl-title" value="${it ? escapeHtml(it.title) : ''}" placeholder="新闻主标题" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>栏目</label>
+                    <input type="text" id="cl-cat" value="${it ? escapeHtml(it.category || '') : '综合'}" placeholder="如：返校活动 / 综合">
+                </div>
+                <div class="form-group">
+                    <label>编辑 / 作者</label>
+                    <input type="text" id="cl-author" value="${it ? escapeHtml(it.author || '') : ''}" placeholder="如：张文轩">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>信息来源</label>
+                <input type="text" id="cl-source" value="${it ? escapeHtml(it.source || '') : '新海高人校友会'}" placeholder="如：教师教学发展中心">
+            </div>
+            <div class="form-group">
+                <label>摘要（不填则自动截取正文前 80 字）</label>
+                <input type="text" id="cl-summary" value="${it ? escapeHtml(it.summary || '') : ''}">
+            </div>
+            <div class="form-group">
+                <label>封面图（可选，显示在首页缩略图与正文顶部）</label>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <input type="file" id="cl-cover-file" accept="image/*">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cl-cover').value=''; document.getElementById('cl-cover-prev').innerHTML=''; document.getElementById('cl-cover-prev').removeAttribute('data-src');">清除封面</button>
+                    <span id="cl-cover-msg" style="font-size:12px; color:#64748b;"></span>
+                </div>
+                <input type="hidden" id="cl-cover" value="${it ? escapeHtml(it.cover_url || '') : ''}">
+                <div id="cl-cover-prev" data-src="${it ? escapeHtml(it.cover_url || '') : ''}" style="margin-top:10px;">${it && it.cover_url ? '<img src="' + CLOUD_API + it.cover_url + '" style="max-width:240px; border-radius:4px;">' : ''}</div>
+            </div>
+            <div class="form-group">
+                <label>正文（支持加粗/字号/对齐/列表/插图，可直接粘贴图片与文字）</label>
+                ${richInput('cl-content', it ? (it.content || '') : '', true)}
+            </div>
+        `, function (e) {
+            e.preventDefault();
+            var title = (document.getElementById('cl-title').value || '').trim();
+            if (!title) { alert('请填写标题'); return; }
+            var payload = {
+                title: title,
+                summary: (document.getElementById('cl-summary').value || '').trim() || null,
+                content: fv('cl-content'),
+                category: (document.getElementById('cl-cat').value || '').trim() || '综合',
+                author: (document.getElementById('cl-author').value || '').trim() || null,
+                source: (document.getElementById('cl-source').value || '').trim() || null,
+                cover_url: document.getElementById('cl-cover').value || null,
+                is_published: true
+            };
+
+            var submitBtn = document.querySelector('#editor-form button[type="submit"]');
+            function send() {
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '发布中…'; }
+                var url = CLOUD_API + (isEdit ? '/api/admin/news/' + it.id : '/api/admin/news');
+                fetch(url, {
+                    method: isEdit ? 'PATCH' : 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cloudToken() },
+                    body: JSON.stringify(payload)
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '保存并发布'; }
+                    if (!d || !d.ok) { alert((d && d.message) || '发布失败'); return; }
+                    closeEditor();
+                    loadCloud(true);
+                }).catch(function () {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '保存并发布'; }
+                    alert('网络错误，发布失败');
+                });
+            }
+
+            var fileInput = document.getElementById('cl-cover-file');
+            var file = fileInput && fileInput.files && fileInput.files[0];
+            if (file) {
+                var msg = document.getElementById('cl-cover-msg');
+                if (msg) msg.textContent = '封面上传中…';
+                cloudCompress(file, function (dataUrl) {
+                    fetch(CLOUD_API + '/api/uploads', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: dataUrl, mime_type: 'image/jpeg', filename: 'news-cover.jpg', purpose: 'news' })
+                    }).then(function (r) { return r.json(); }).then(function (u) {
+                        if (u && u.ok && u.upload) { payload.cover_url = u.upload.url; }
+                        if (msg) msg.textContent = '';
+                        send();
+                    }).catch(function () { if (msg) msg.textContent = ''; send(); });
+                });
+            } else {
+                send();
+            }
+        });
+    }
+
+    function deleteCloudArticle(id) {
+        if (!confirm('确定删除这条线上新闻吗？删除后所有访客都看不到。')) return;
+        fetch(CLOUD_API + '/api/admin/news/' + id, {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer ' + cloudToken() }
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d || !d.ok) { alert((d && d.message) || '删除失败'); return; }
+            loadCloud(true);
+        }).catch(function () { alert('网络错误，删除失败'); });
+    }
+
 </script>
 </body>
 </html>

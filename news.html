@@ -1262,6 +1262,132 @@
   renderRed(0);
 })();
 </script>
+<script>
+/* 线上新闻（服务器数据）渲染：新闻网与「新闻后台」共用同一份数据 */
+(function () {
+    var API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
+    function $(s, r) { return (r || document).querySelector(s); }
+    function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+    function abs(u) { if (!u) return ''; return /^(https?:|data:)/i.test(u) ? u : API + u; }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+    function plain(s) { return String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
+    function clip(s, n) { s = plain(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+    function parts(v) {
+        var d = new Date(v), p = function (n) { return n < 10 ? '0' + n : '' + n; };
+        if (isNaN(d.getTime())) return { day: '', ym: '', full: '' };
+        return { day: p(d.getDate()), ym: d.getFullYear() + '.' + p(d.getMonth() + 1), full: d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) };
+    }
+    function go(slug) { location.href = 'news-detail.html?slug=' + encodeURIComponent(slug); }
+    function bind(el, slug) {
+        if (!el || !slug) return;
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', function (e) { if (e.target.closest('a')) return; go(slug); });
+    }
+
+    fetch(API + '/api/news?pageSize=30')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            if (!d || !d.ok || !d.items || !d.items.length) return;
+            var items = d.items;
+
+            /* 1. 头条 = 最新一条 */
+            var top = items[0];
+            var heroBox = $('.hero-left'), overlay = $('.hero-left .hero-overlay');
+            if (overlay) {
+                var h2 = overlay.querySelector('h2'); if (h2) h2.textContent = top.title || '';
+                var pp = overlay.querySelector('p'); if (pp) pp.textContent = clip(top.summary || top.content, 90);
+            }
+            if (heroBox) {
+                var oldPic = heroBox.querySelector('.hero-pic'); if (oldPic) oldPic.parentNode.removeChild(oldPic);
+                if (top.cover_url) {
+                    var pic = document.createElement('img');
+                    pic.className = 'hero-pic'; pic.alt = ''; pic.src = abs(top.cover_url);
+                    heroBox.insertBefore(pic, heroBox.firstChild);
+                }
+                bind(heroBox, top.slug);
+            }
+
+            /* 2. 右侧快讯 = 第 2–6 条 */
+            var sides = $$('.hero-right .hero-side-item');
+            items.slice(1, 1 + sides.length).forEach(function (it, i) {
+                var box = sides[i]; if (!box) return;
+                var dt = parts(it.published_at);
+                var dEl = box.querySelector('.hero-side-date'); if (dEl) dEl.textContent = dt.full;
+                var tEl = box.querySelector('.hero-side-title'); if (tEl) tEl.textContent = it.title || '';
+                if (it.cover_url) { var im = box.querySelector('.hero-side-thumb img'); if (im) im.src = abs(it.cover_url); }
+                bind(box, it.slug);
+            });
+
+            /* 3. 专题卡 = 各栏目（按服务器栏目） */
+            var cats = [];
+            items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+            $$('.topics-grid .topic-card').forEach(function (card, i) {
+                var cat = cats[i];
+                if (!cat) { card.style.display = 'none'; return; }
+                var first = items.filter(function (it) { return it.category === cat; })[0];
+                var poster = card.querySelector('.topic-poster');
+                if (poster && first && first.cover_url) poster.innerHTML = '<img src="' + abs(first.cover_url) + '" alt="">';
+                var t = card.querySelector('.topic-card-title'); if (t) t.textContent = cat;
+                bind(card, first.slug);
+            });
+
+            /* 4. 分类图文（tab 名称取服务器栏目） */
+            var tabsWrap = $('.vertical-tabs'), feed = $('.news-feed');
+            function renderFeed(cat) {
+                if (!feed) return;
+                var list = items.filter(function (it) { return it.category === cat; });
+                if (!list.length) {
+                    feed.innerHTML = '<div style="padding:2.4rem 0;color:#999;font-size:.95rem;">该栏目暂无新闻，可在「新闻后台」发布。</div>';
+                    return;
+                }
+                feed.innerHTML = list.map(function (it) {
+                    var dt = parts(it.published_at);
+                    return '<div class="feed-item" data-slug="' + esc(it.slug) + '">' +
+                        '<div class="feed-thumb-wrap">' +
+                            (it.cover_url ? '<img src="' + esc(abs(it.cover_url)) + '" alt="">' : '<div class="feed-thumb-ph">校园</div>') +
+                            '<div class="feed-date-badge"><div class="day">' + dt.day + '</div><div class="ym">' + dt.ym + '</div></div>' +
+                        '</div>' +
+                        '<div class="feed-content"><h3>' + esc(it.title) + '</h3><p>' + esc(clip(it.summary || it.content, 80)) + '</p></div>' +
+                    '</div>';
+                }).join('');
+                $$('.feed-item', feed).forEach(function (el) {
+                    el.style.cursor = 'pointer';
+                    el.addEventListener('click', function () { go(el.getAttribute('data-slug')); });
+                });
+            }
+            if (tabsWrap && cats.length) {
+                tabsWrap.innerHTML = cats.slice(0, 6).map(function (c, i) {
+                    return '<div class="v-tab' + (i === 0 ? ' active' : '') + '">' + esc(c) + '</div>';
+                }).join('');
+                $$('.v-tab', tabsWrap).forEach(function (tab) {
+                    tab.addEventListener('click', function () {
+                        $$('.v-tab', tabsWrap).forEach(function (x) { x.classList.remove('active'); });
+                        tab.classList.add('active');
+                        renderFeed(tab.textContent.trim());
+                    });
+                });
+                renderFeed(cats[0]);
+            }
+
+            /* 5. 右侧红看板 = 最新 3 条 */
+            var redList = $('.purple-list');
+            if (redList) {
+                redList.innerHTML = items.slice(0, 3).map(function (it) {
+                    var dt = parts(it.published_at);
+                    return '<div class="purple-item" data-slug="' + esc(it.slug) + '">' +
+                        '<div class="purple-date"><div class="day">' + dt.day + '</div><div class="ym">' + dt.ym + '</div></div>' +
+                        '<div class="purple-title">' + esc(it.title) + '</div>' +
+                    '</div>';
+                }).join('');
+                $$('.purple-item', redList).forEach(function (el) {
+                    el.style.cursor = 'pointer';
+                    el.addEventListener('click', function () { go(el.getAttribute('data-slug')); });
+                });
+            }
+        })
+        .catch(function () { /* 接口不可用时保留静态稿 */ });
+})();
+</script>
 <script src="site.js?v=20261017"></script>
 <script>
   (function(){
