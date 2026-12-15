@@ -486,14 +486,19 @@ module.exports = function createReturnRouter(ctx = {}) {
           count(distinct user_id) filter (where status='approved')::int as people,
           count(*) filter (where status='approved' and only_visit)::int as visits
         from public.return_signups`);
+      // 班级人数与“录取名单”同一口径：以 assign_class 为准，未生成录取结果时才退回第一志愿
       const byClass = await dbQuery(`
-        select year_key, vol1 as class_name, count(*)::int as n
+        select substring(coalesce(nullif(assign_class,''), vol1) from 1 for 2) as year_key,
+               coalesce(nullif(assign_class,''), vol1) as class_name,
+               count(*)::int as n
         from public.return_signups
-        where status='approved' and coalesce(vol1,'') <> ''
+        where status='approved' and coalesce(nullif(assign_class,''), vol1, '') <> ''
         group by 1,2`);
       const byYear = await dbQuery(`
-        select substring(vol1 from 1 for 2) as year_key, count(*)::int as n
-        from public.return_signups where status='approved' and coalesce(vol1,'') <> '' group by 1`);
+        select substring(coalesce(nullif(assign_class,''), vol1) from 1 for 2) as year_key, count(*)::int as n
+        from public.return_signups
+        where status='approved' and coalesce(nullif(assign_class,''), vol1, '') <> ''
+        group by 1`);
       const recent = await dbQuery(`
         select name, phone, school, grad_year, year_key, vol1, vol2, vol3, adjust, certificate, assign_class, assign_source, only_visit, status, created_at
         from public.return_signups

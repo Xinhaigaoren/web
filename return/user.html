@@ -1468,10 +1468,17 @@ function enterEditMode(yearKey) {
 }
 
 /* ---------------- 看板 ---------------- */
-function updateClassCounts() {
+// 班级人数唯一口径：优先取“录取班级名单”的人数（被调剂走的同学不计入原班级），后端未返回名单时退回报名数
+function classRosterCount(name) {
+    const cs = (stats && stats.class_students) || {};
     const cc = (stats && stats.class_counts) || {};
+    if (Object.keys(cs).length) return (cs[name] || []).length;
+    return Number(cc[name] || 0);
+}
+
+function updateClassCounts() {
     Object.keys(classesData).forEach(year => {
-        classesData[year].forEach(c => { c.count = Number(cc[c.name] || 0); });
+        classesData[year].forEach(c => { c.count = classRosterCount(c.name); });
     });
 }
 
@@ -1566,7 +1573,7 @@ function updateClassRosters() {
         if (box.innerHTML !== html) box.innerHTML = html;
         const cnt = card.querySelector('[data-count]');
         if (cnt) {
-            const n = (stats && stats.class_counts && stats.class_counts[cls]) || 0;
+            const n = classRosterCount(cls);
             const txt = `该班已报名 ${n} 人`;
             if (cnt.textContent !== txt) cnt.textContent = txt;
         }

@@ -208,43 +208,6 @@ body { margin: 0; padding: 0; background-color: #111; }
     fill: #fff;
 }
 
-/* 媒体平台下拉 */
-.nav-dd { position: relative; display: flex; align-items: center; }
-.nav-dd > a { cursor: pointer; }
-.nav-dd-menu {
-    position: absolute;
-    top: calc(100% + 0.6rem);
-    right: 0;
-    min-width: 10.5rem;
-    padding: 0.35rem;
-    background: rgba(148, 7, 10, 0.97);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 0.5rem;
-    box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.3);
-    display: none;
-    z-index: 80;
-}
-.nav-dd.open .nav-dd-menu,
-.nav-dd:hover .nav-dd-menu { display: block; }
-.nav-dd.open .arrow-down,
-.nav-dd:hover .arrow-down { transform: rotate(180deg); fill: #fff; }
-.nav-dd-menu a {
-    display: block;
-    padding: 0.5rem 0.7rem;
-    border-radius: 0.35rem;
-    font-size: 0.92rem;
-    line-height: 1.25;
-    white-space: nowrap;
-}
-.nav-dd-menu a::after { display: none; }
-.nav-dd-menu a:hover { background: rgba(255, 255, 255, 0.15); text-shadow: none; }
-.nav-dd-menu .dd-desc {
-    display: block;
-    margin-top: 0.14rem;
-    font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.72);
-    letter-spacing: 0;
-}
 
 /* 三条横线（汉堡菜单） */
 .hamburger-menu {
@@ -385,23 +348,6 @@ body { margin: 0; padding: 0; background-color: #111; }
     }
     .main-menu a::after { display: none; }
     .main-menu a:last-child { border-bottom: none; }
-    .nav-dd { flex-direction: column; align-items: stretch; width: 100%; }
-    .nav-dd > a {
-        width: 100%; justify-content: space-between;
-        padding: 0.85rem 0.1rem; border-bottom: 1px solid rgba(255,255,255,0.14);
-    }
-    .nav-dd-menu {
-        position: static; min-width: 0; width: 100%;
-        padding: 0; margin: 0;
-        background: rgba(0, 0, 0, 0.18);
-        border: 0; border-radius: 0; box-shadow: none;
-        display: none;
-    }
-    .nav-dd.open .nav-dd-menu { display: block; }
-    .nav-dd:hover .nav-dd-menu { display: none; }
-    .nav-dd.open:hover .nav-dd-menu { display: block; }
-    .nav-dd-menu a { padding: 0.75rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .nav-dd-menu a:last-child { border-bottom: none; }
     .hamburger-menu { margin-left: 0.8rem; width: 1.5rem; height: 1.05rem; padding: 0.3rem 0; box-sizing: content-box; }
     body.nav-open .hamburger-menu { opacity: 0.75; }
 
@@ -482,18 +428,9 @@ body { margin: 0; padding: 0; background-color: #111; }
                     </a>
                     <a href="alumni.html">校友联络</a>
 
-                    <div class="nav-dd" id="navMedia">
-                        <a href="javascript:void(0)" id="navMediaToggle" role="button" aria-haspopup="true" aria-expanded="false">
-                            媒体平台
-                            <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
-                        </a>
-                        <div class="nav-dd-menu" role="menu">
-                            <a href="https://xinhaigaoren.github.io/yuanhaigao/" target="_blank" rel="noopener" role="menuitem">
-                                元海高 · 校园探索
-                                <span class="dd-desc">3D 校园漫游</span>
-                            </a>
-                        </div>
-                    </div>
+                    <a href="https://xinhaigaoren.github.io/yuanhaigao/" target="_blank" rel="noopener">
+                        媒体平台
+                    </a>
                     <a href="#">
                         校友服务
                         <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
@@ -638,27 +575,8 @@ body { margin: 0; padding: 0; background-color: #111; }
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.body.classList.toggle('nav-open'); }
         });
         document.querySelectorAll('.nav-right a').forEach(a => {
-            if (a.id === 'navMediaToggle') return;
             a.addEventListener('click', () => document.body.classList.remove('nav-open'));
         });
-    }
-    /* 媒体平台下拉：桌面悬停 / 触屏点击 */
-    const navMedia = document.getElementById('navMedia');
-    const navMediaToggle = document.getElementById('navMediaToggle');
-    if (navMedia && navMediaToggle) {
-        const setOpen = (on) => {
-            navMedia.classList.toggle('open', on);
-            navMediaToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-        };
-        navMediaToggle.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setOpen(!navMedia.classList.contains('open'));
-        });
-        document.addEventListener('click', (e) => {
-            if (!navMedia.contains(e.target)) setOpen(false);
-        });
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
     }
   </script>
 </body>
