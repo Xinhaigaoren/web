@@ -17,7 +17,7 @@ jobs:
           set -euxo pipefail
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Jd6R7qmX0v" -o /tmp/news.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/j9Y5PqrXoc" -o /tmp/news-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/V9GQufdKp1" -o /tmp/news-admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/9vVuL406QE" -o /tmp/news-admin.html
           mv /tmp/news.html news.html
           mv /tmp/news-detail.html news-detail.html
           mv /tmp/news-admin.html news-admin.html
@@ -26,15 +26,15 @@ jobs:
         run: |
           set -euo pipefail
           grep -q "top-navbar" news.html
-          grep -q "api/news?pageSize=30" news.html
           grep -q "feed-thumb-ph\">海" news.html
           grep -q "var cats = \[\];" news.html
           grep -q "article-title" news-detail.html
-          grep -q "function openEditor" news-admin.html
-          ! grep -q "topics-grid .topic-card" news.html
+          grep -q "id=\"admin-sidebar\"" news-admin.html
+          grep -q "api/admin/news" news-admin.html
+          grep -q "switchStage" news-admin.html
+          ! grep -q "xinhaigaoren_news_full_state" news-admin.html
+          ! grep -q "DEFAULT_STATE" news-admin.html
           ! grep -q "class=\"topics-section\"" news.html
-          ! grep -q "此处填写" news.html
-          ! grep -q "feed-thumb-ph\">校园" news.html
           for f in news.html news-detail.html news-admin.html; do
             python3 - "$f" <<'EOF'
           import re, sys
@@ -51,5 +51,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "chore(news): 删尽专题推荐残留代码"
+          git commit -m "feat(news-admin): 恢复后台框架并与服务器接口融合"
           git push origin HEAD:main
