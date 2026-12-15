@@ -96,6 +96,23 @@
         inset: 0;
         background: linear-gradient(to top, rgba(18,5,5,.96) 0%, rgba(18,5,5,.88) 40%, rgba(18,5,5,.96) 100%);
     }
+    /* 后台粘/传的图片：铺满头条大框，文字压在上面 */
+    .hero-left > .hero-overlay { position: static; }
+    .hero-left > .hero-pic {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        z-index: 0;
+        filter: brightness(.6) saturate(.95);
+    }
+    .hero-left .hero-overlay > h2,
+    .hero-left .hero-overlay > p,
+    .hero-left .hero-overlay > .badge-toutiao,
+    .hero-left .hero-overlay > .hero-cta { position: relative; z-index: 2; }
+    .hero-left:has(> .hero-pic) > .hero-bg { visibility: hidden; }
     .hero-overlay .hero-cta {
         display: inline-block;
         margin-top: 1.1rem;
@@ -1161,6 +1178,18 @@
   if (hero && state.heroMain) {
     put(hero.querySelector('h2'), state.heroMain.title);
     put(hero.querySelector('p'), state.heroMain.desc);
+  }
+  // 后台在标题/摘要里插入的图片 → 铺满整个头条大框
+  var heroBox = document.querySelector('.hero-left');
+  if (hero && heroBox) {
+    Array.prototype.slice.call(hero.querySelectorAll('img')).forEach(function (im) {
+      var pic = document.createElement('img');
+      pic.className = 'hero-pic';
+      pic.alt = '';
+      pic.src = im.getAttribute('src') || im.src;
+      heroBox.insertBefore(pic, heroBox.firstChild);
+      if (im.parentNode) im.parentNode.removeChild(im);
+    });
   }
 
   // 2. 右侧快讯
