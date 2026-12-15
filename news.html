@@ -106,8 +106,20 @@
         object-fit: cover;
         object-position: center;
         z-index: 0;
-        filter: brightness(.6) saturate(.95);
+        filter: brightness(.42) saturate(.9);
     }
+
+    /* 封面压暗遮罩：让标题始终清晰，不被封面上的旧图文干扰 */
+    .hero-left:has(> .hero-pic)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: linear-gradient(105deg, rgba(20,2,2,.78) 0%, rgba(20,2,2,.55) 45%, rgba(20,2,2,.25) 100%);
+    }
+
+    .hero-left > .hero-overlay { z-index: 2; }
     .hero-left .hero-overlay > h2,
     .hero-left .hero-overlay > p,
     .hero-left .hero-overlay > .badge-toutiao,
@@ -922,52 +934,23 @@
 <div class="page-container">
 
     <!-- 1. 视觉头条区 -->
-    <section class="hero-grid">
+        <section class="hero-grid">
         <div class="hero-left">
             <div class="hero-bg"></div>
             <div class="hero-overlay">
                 <span class="badge-toutiao">头条新闻</span>
-                <h2>2027年情系海高校友返校活动正式启动</h2>
-                <p>寒假返校宣讲与校园开放日同步开启，报名通道已在官网首页上线。校友注册并经管理员审核后，即可填写返校时间与宣讲班级志愿。</p>
+                <h2></h2>
+                <p></p>
                 <a class="hero-cta" href="return/login.html">进入 2027 返校报名系统 →</a>
             </div>
         </div>
 
-        <div class="hero-right"><div class="hero-side-item highlight">
-                <div class="hero-side-text">
-                    <div class="hero-side-date">2026.12.15</div>
-                    <div class="hero-side-title">返校报名系统上线：宣讲班级志愿与自动调剂</div>
-                </div>
-                <div class="hero-side-thumb"><img src="assets/slide-2.jpg" alt=""></div>
-            </div>
-            <div class="hero-side-item">
-                <div class="hero-side-text">
-                    <div class="hero-side-date">2026.12.12</div>
-                    <div class="hero-side-title">高三 17 个班型志愿信息已更新</div>
-                </div>
-                <div class="hero-side-thumb"><img src="assets/slide-3.jpg" alt=""></div>
-            </div>
-            <div class="hero-side-item">
-                <div class="hero-side-text">
-                    <div class="hero-side-date">2026.12.05</div>
-                    <div class="hero-side-title">《新海高青年期刊》冬季号征稿启事</div>
-                </div>
-                <div class="hero-side-thumb"><img src="assets/slide-4.jpg" alt=""></div>
-            </div>
-            <div class="hero-side-item">
-                <div class="hero-side-text">
-                    <div class="hero-side-date">2026.11.20</div>
-                    <div class="hero-side-title">2026 年国庆校友返校活动纪实</div>
-                </div>
-                <div class="hero-side-thumb"><img src="assets/slide-5.jpg" alt=""></div>
-            </div>
-            <div class="hero-side-item">
-                <div class="hero-side-text">
-                    <div class="hero-side-date">2026.11.06</div>
-                    <div class="hero-side-title">校友内网与返校报名系统正式启用</div>
-                </div>
-                <div class="hero-side-thumb"><img src="assets/slide-6.jpg" alt=""></div>
-            </div>
+        <div class="hero-right">
+            <div class="hero-side-item"><div class="hero-side-text"><div class="hero-side-date"></div><div class="hero-side-title"></div></div><div class="hero-side-thumb"></div></div>
+            <div class="hero-side-item"><div class="hero-side-text"><div class="hero-side-date"></div><div class="hero-side-title"></div></div><div class="hero-side-thumb"></div></div>
+            <div class="hero-side-item"><div class="hero-side-text"><div class="hero-side-date"></div><div class="hero-side-title"></div></div><div class="hero-side-thumb"></div></div>
+            <div class="hero-side-item"><div class="hero-side-text"><div class="hero-side-date"></div><div class="hero-side-title"></div></div><div class="hero-side-thumb"></div></div>
+            <div class="hero-side-item"><div class="hero-side-text"><div class="hero-side-date"></div><div class="hero-side-title"></div></div><div class="hero-side-thumb"></div></div>
         </div>
     </section>
 
@@ -984,31 +967,11 @@
             </div>
         </div>
 
-        <div class="topics-grid">
-            <div class="topic-card">
-                <div class="topic-poster poster-red"><img src="assets/slide-2.jpg" alt=""></div>
-                <div class="topic-card-bottom">
-                    <span class="topic-card-title">2027 返校活动</span>
-                </div>
-            </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-purple"><img src="assets/slide-3.jpg" alt=""></div>
-                <div class="topic-card-bottom">
-                    <span class="topic-card-title">校友故事</span>
-                </div>
-            </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-blue"><img src="assets/slide-4.jpg" alt=""></div>
-                <div class="topic-card-bottom">
-                    <span class="topic-card-title">新海高青年期刊</span>
-                </div>
-            </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-cyan"><img src="assets/slide-5.jpg" alt=""></div>
-                <div class="topic-card-bottom">
-                    <span class="topic-card-title">母校要闻</span>
-                </div>
-            </div>
+                <div class="topics-grid">
+            <div class="topic-card"><div class="topic-poster poster-red"></div><div class="topic-card-bottom"><span class="topic-card-title"></span></div></div>
+            <div class="topic-card"><div class="topic-poster poster-purple"></div><div class="topic-card-bottom"><span class="topic-card-title"></span></div></div>
+            <div class="topic-card"><div class="topic-poster poster-blue"></div><div class="topic-card-bottom"><span class="topic-card-title"></span></div></div>
+            <div class="topic-card"><div class="topic-poster poster-cyan"></div><div class="topic-card-bottom"><span class="topic-card-title"></span></div></div>
         </div>
     </section>
 
@@ -1024,35 +987,7 @@
                 <div class="v-tab">青青校园</div>
             </div>
 
-            <div class="news-feed">
-                <div class="feed-item">
-                    <div class="feed-thumb-wrap">
-                        <img src="assets/slide-1.jpg" alt="">
-                        <div class="feed-date-badge">
-                            <div class="day">15</div>
-                            <div class="ym">2026.12</div>
-                        </div>
-                    </div>
-                    <div class="feed-content">
-                        <h3>2027 返校报名开放注册，宣讲班级志愿按填报时间提档</h3>
-                        <p>报名对象为海林市高级中学历届校友。注册信息由管理员审核通过后开放填报，志愿按提交时间自动提档，未录取的进入征集志愿通道。</p>
-                    </div>
-                </div>
-
-                <div class="feed-item">
-                    <div class="feed-thumb-wrap">
-                        <img src="assets/slide-3.jpg" alt="">
-                        <div class="feed-date-badge">
-                            <div class="day">20</div>
-                            <div class="ym">2026.11</div>
-                        </div>
-                    </div>
-                    <div class="feed-content">
-                        <h3>2026 年国庆校友返校：六百余名校友重回母校</h3>
-                        <p>10 月 1 日至 10 日，校友返校宣讲、校园开放日与班级座谈同步开展，各届校友按片区联络人组织返校。</p>
-                    </div>
-                </div>
-            </div>
+            <div class="news-feed"></div>
         </div>
 
         <div class="lower-right">
@@ -1060,29 +995,7 @@
                 <div class="purple-tab active">最新动态</div>
                 <div class="purple-tab">媒体海高</div>
             </div>
-            <div class="purple-list">
-                <div class="purple-item">
-                    <div class="purple-date">
-                        <div class="day">15</div>
-                        <div class="ym">2026.12</div>
-                    </div>
-                    <div class="purple-title">2027 返校报名系统开放注册与志愿填报</div>
-                </div>
-                <div class="purple-item">
-                    <div class="purple-date">
-                        <div class="day">12</div>
-                        <div class="ym">2026.12</div>
-                    </div>
-                    <div class="purple-title">高三 17 个班型信息更新：物化生、物化地、物化政、政史地</div>
-                </div>
-                <div class="purple-item">
-                    <div class="purple-date">
-                        <div class="day">08</div>
-                        <div class="ym">2026.12</div>
-                    </div>
-                    <div class="purple-title">“媒体平台”入口已接入元海高，可在官网首页直达</div>
-                </div>
-            </div>
+            <div class="purple-list"></div>
         </div>
     </section>
 
@@ -1160,6 +1073,7 @@
 /* 线上新闻（服务器数据）渲染：新闻网与「新闻后台」共用同一份数据 */
 (function () {
     var API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
+    var emptyTip = '<div style="padding:2.4rem 0;color:#999;font-size:.95rem;">暂无已发布新闻</div>';
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
     function abs(u) { if (!u) return ''; return /^(https?:|data:)/i.test(u) ? u : API + u; }
@@ -1181,7 +1095,7 @@
     fetch(API + '/api/news?pageSize=30')
         .then(function (r) { return r.json(); })
         .then(function (d) {
-            if (!d || !d.ok || !d.items || !d.items.length) return;
+            if (!d || !d.ok || !d.items || !d.items.length) { var f0 = document.querySelector('.news-feed'); if (f0) f0.innerHTML = emptyTip; return; }
             var items = d.items;
 
             /* 1. 头条 = 最新一条 */
@@ -1219,6 +1133,7 @@
             items.slice(1, 1 + sides.length).forEach(function (it, i) {
                 var box = sides[i]; if (!box) return;
                 box.style.display = '';
+                if (i === 0) box.classList.add('highlight');
                 var dt = parts(it.published_at);
                 var dEl = box.querySelector('.hero-side-date'); if (dEl) dEl.textContent = dt.full;
                 var tEl = box.querySelector('.hero-side-title'); if (tEl) tEl.textContent = it.title || '';
@@ -1302,7 +1217,7 @@
                 });
             }
         })
-        .catch(function () { /* 接口不可用时保留静态稿 */ });
+        .catch(function () { var f1 = document.querySelector('.news-feed'); if (f1) f1.innerHTML = emptyTip; });
 })();
 </script>
 <script src="site.js?v=20261017"></script>
