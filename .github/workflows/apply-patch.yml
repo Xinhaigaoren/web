@@ -12,34 +12,42 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch admin.html
+      - name: Fetch user.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/VwthhO33Om" -o /tmp/admin.html
-          mv /tmp/admin.html return/admin.html
-          wc -c return/admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/f5zVWQwVjb" -o /tmp/user.html
+          mv /tmp/user.html return/user.html
+          wc -c return/user.html
       - name: Fetch index.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/LBZKEatVGa" -o /tmp/index.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/XRyKK2YeN4" -o /tmp/index.html
           mv /tmp/index.html index.html
           wc -c index.html
+      - name: Fetch router.js
+        run: |
+          set -euxo pipefail
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/0Iq8OZenFU" -o /tmp/router.js
+          mv /tmp/router.js server/return-api/router.js
+          wc -c server/return-api/router.js
       - name: Verify
         run: |
           set -euo pipefail
-          grep -q "persistMap" return/admin.html
-          grep -q "attachLockedAssign" server/return-api/router.js
+          grep -q "classRosterCount" return/user.html
           grep -q "yuanhaigao" index.html
-          grep -q "navMediaToggle" index.html
+          grep -q "nav-dd" index.html && exit 1 || true
+          grep -q "attachLockedAssign" server/return-api/router.js
           python3 - <<'EOF'
           import re
-          for src, out in (('index.html', '/tmp/i.js'), ('return/admin.html', '/tmp/a.js')):
+          for src, out in (('index.html', '/tmp/i.js'), ('return/user.html', '/tmp/u.js'), ('return/admin.html', '/tmp/a.js')):
               html = open(src, encoding='utf-8').read()
               js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
               open(out, 'w', encoding='utf-8').write(js)
           EOF
           node --check /tmp/i.js
+          node --check /tmp/u.js
           node --check /tmp/a.js
+          node --check server/return-api/router.js
       - name: Commit and push
         run: |
           set -euo pipefail
@@ -47,5 +55,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(web): 媒体平台新增元海高入口；fix(admin): 调剂结果以库中记录为准，消除班级残留"
+          git commit -m "fix(return): 班级人数以录取名单为准，清除调剂后的原班级残留；媒体平台直接跳转元海高"
           git push origin HEAD:main
