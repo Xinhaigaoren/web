@@ -44,8 +44,8 @@
         flex-direction: column;
         border-radius: 0.2rem;
         overflow: hidden;
-        min-height: 32rem;
-        background: #1a1a1a;
+        min-height: 24rem;
+        background-image: radial-gradient(circle at 78% 18%, rgba(255, 170, 170, 0.16) 0%, transparent 58%), linear-gradient(135deg, #2b0f0f 0%, #4a1616 42%, #1c0707 100%);
         cursor: pointer;
     }
     .hero-bg {
@@ -53,7 +53,7 @@
         height: 100%;
         position: absolute;
         top: 0; left: 0;
-        background: linear-gradient(135deg, #2b0f0f 0%, #4a1616 40%, #1f0808 100%);
+        background: #1a1a1a;
         background-image: 
             radial-gradient(circle at 50% 45%, rgba(255, 160, 160, 0.18) 0%, transparent 60%),
             linear-gradient(to bottom, #1c0909 0%, #3a1212 50%, #120404 100%);
@@ -82,6 +82,32 @@
         letter-spacing: 0.1rem;
     }
     /* 底部渐变遮罩与文字（留白） */
+    .hero-left > .hero-bg::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url(assets/slide-6.jpg) 50% 82% / 165% auto no-repeat;
+        opacity: 0.46;
+        filter: saturate(0.85) brightness(0.7);
+    }
+    .hero-left > .hero-bg::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(18,5,5,.96) 0%, rgba(18,5,5,.88) 40%, rgba(18,5,5,.96) 100%);
+    }
+    .hero-overlay .hero-cta {
+        display: inline-block;
+        margin-top: 1.1rem;
+        align-self: flex-start;
+        padding: 0.55rem 1.1rem;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 2rem;
+        color: #ffe9a8;
+        font-size: 0.85rem;
+        text-decoration: none;
+    }
+    .hero-overlay .hero-cta:hover { background: rgba(255, 255, 255, 0.12); }
     .hero-overlay {
         position: relative;
         bottom: auto; left: auto; right: auto;
@@ -99,6 +125,7 @@
         margin-bottom: 0.8rem;
         font-weight: bold;
     }
+    .hero-left > .hero-overlay { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
     .hero-overlay h2 {
         font-size: 1.6rem;
         font-weight: bold;
@@ -106,6 +133,7 @@
         margin-bottom: 0.8rem;
         color: rgba(255,255,255,0.9);
     }
+    .hero-overlay .badge-toutiao { align-self: flex-start; }
     .hero-overlay p {
         font-size: 0.88rem;
         color: rgba(255,255,255,0.65);
@@ -225,6 +253,17 @@
     .topic-card {
         cursor: pointer;
     }
+    .feed-thumb-wrap .feed-thumb-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #bbb; font-size: .8rem; background: #f0f2f5; }
+    .feed-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .topic-poster:has(img) { padding: 0; position: relative; background: #2b0f0f; }
+    .topic-poster img { width: 100%; height: 100%; object-fit: cover; object-position: center 74%; display: block; }
+    .topic-poster:has(img)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(160deg, rgba(148, 7, 10, 0.55) 0%, rgba(148, 7, 10, 0.28) 55%, rgba(30, 8, 8, 0.6) 100%);
+    }
+    .hero-side-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .topic-poster {
         height: 11rem;
         border-radius: 0.15rem;
@@ -480,13 +519,13 @@
     height: 8rem;
     background: linear-gradient(
         to bottom,
-        rgba(148, 7, 10, 0.95) 0%,
-        rgba(148, 7, 10, 0.7) 40%,
-        rgba(148, 7, 10, 0.2) 80%,
-        rgba(148, 7, 10, 0) 100%
+        #94070A 0%,
+        #94070A 76%,
+        rgba(148, 7, 10, 0.96) 100%
     );
     display: flex;
     justify-content: center;
+    box-shadow: 0 0.15rem 0.6rem rgba(0, 0, 0, 0.18);
     z-index: 1000;
 }
 
@@ -867,51 +906,48 @@
     <section class="hero-grid">
         <div class="hero-left">
             <div class="hero-bg"></div>
-            <div class="hero-stage-screen">
-                <h4>图片/主视觉留白区</h4>
-            </div>
             <div class="hero-overlay">
                 <span class="badge-toutiao">头条新闻</span>
-                <h2>此处填写头条新闻主标题（可替换为返校活动或母校要闻）</h2>
-                <p>此处填写头条新闻摘要或导语内容，建议控制在 80 字以内，简明扼要展示新闻核心信息，后续接入后端可直接渲染。</p>
+                <h2>2027年情系海高校友返校活动正式启动</h2>
+                <p>寒假返校宣讲与校园开放日同步开启，报名通道已在官网首页上线。校友注册并经管理员审核后，即可填写返校时间与宣讲班级志愿。</p>
+                <a class="hero-cta" href="return/login.html">进入 2027 返校报名系统 →</a>
             </div>
         </div>
 
-        <div class="hero-right">
-            <div class="hero-side-item highlight">
+        <div class="hero-right"><div class="hero-side-item highlight">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写高亮新闻标题（第一条）</div>
+                    <div class="hero-side-date">2026.12.15</div>
+                    <div class="hero-side-title">返校报名系统上线：宣讲班级志愿与自动调剂</div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"><img src="assets/slide-2.jpg" alt=""></div>
             </div>
             <div class="hero-side-item">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第二条）</div>
+                    <div class="hero-side-date">2026.12.12</div>
+                    <div class="hero-side-title">高三 17 个班型志愿信息已更新</div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"><img src="assets/slide-3.jpg" alt=""></div>
             </div>
             <div class="hero-side-item">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第三条）</div>
+                    <div class="hero-side-date">2026.12.05</div>
+                    <div class="hero-side-title">《新海高青年期刊》冬季号征稿启事</div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"><img src="assets/slide-4.jpg" alt=""></div>
             </div>
             <div class="hero-side-item">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第四条）</div>
+                    <div class="hero-side-date">2026.11.20</div>
+                    <div class="hero-side-title">2026 年国庆校友返校活动纪实</div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"><img src="assets/slide-5.jpg" alt=""></div>
             </div>
             <div class="hero-side-item">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第五条）</div>
+                    <div class="hero-side-date">2026.11.06</div>
+                    <div class="hero-side-title">校友内网与返校报名系统正式启用</div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"><img src="assets/slide-6.jpg" alt=""></div>
             </div>
         </div>
     </section>
@@ -931,35 +967,27 @@
 
         <div class="topics-grid">
             <div class="topic-card">
-                <div class="topic-poster poster-red">
-                    专题海报一<br>标题留白
-                </div>
+                <div class="topic-poster poster-red"><img src="assets/slide-2.jpg" alt=""></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题一标题</span>
+                    <span class="topic-card-title">2027 返校活动</span>
                 </div>
             </div>
             <div class="topic-card">
-                <div class="topic-poster poster-purple">
-                    专题海报二<br>标题留白
-                </div>
+                <div class="topic-poster poster-purple"><img src="assets/slide-3.jpg" alt=""></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题二标题</span>
+                    <span class="topic-card-title">校友故事</span>
                 </div>
             </div>
             <div class="topic-card">
-                <div class="topic-poster poster-blue">
-                    专题海报三<br>标题留白
-                </div>
+                <div class="topic-poster poster-blue"><img src="assets/slide-4.jpg" alt=""></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题三标题</span>
+                    <span class="topic-card-title">新海高青年期刊</span>
                 </div>
             </div>
             <div class="topic-card">
-                <div class="topic-poster poster-cyan">
-                    专题海报四<br>标题留白
-                </div>
+                <div class="topic-poster poster-cyan"><img src="assets/slide-5.jpg" alt=""></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题四标题</span>
+                    <span class="topic-card-title">母校要闻</span>
                 </div>
             </div>
         </div>
@@ -980,29 +1008,29 @@
             <div class="news-feed">
                 <div class="feed-item">
                     <div class="feed-thumb-wrap">
-                        图片留白
+                        <img src="assets/slide-1.jpg" alt="">
                         <div class="feed-date-badge">
-                            <div class="day">DD</div>
-                            <div class="ym">YYYY.MM</div>
+                            <div class="day">15</div>
+                            <div class="ym">2026.12</div>
                         </div>
                     </div>
                     <div class="feed-content">
-                        <h3>此处填写左侧图文新闻标题一</h3>
-                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                        <h3>2027 返校报名开放注册，宣讲班级志愿按填报时间提档</h3>
+                        <p>报名对象为海林市高级中学历届校友。注册信息由管理员审核通过后开放填报，志愿按提交时间自动提档，未录取的进入征集志愿通道。</p>
                     </div>
                 </div>
 
                 <div class="feed-item">
                     <div class="feed-thumb-wrap">
-                        图片留白
+                        <img src="assets/slide-3.jpg" alt="">
                         <div class="feed-date-badge">
-                            <div class="day">DD</div>
-                            <div class="ym">YYYY.MM</div>
+                            <div class="day">20</div>
+                            <div class="ym">2026.11</div>
                         </div>
                     </div>
                     <div class="feed-content">
-                        <h3>此处填写左侧图文新闻标题二</h3>
-                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                        <h3>2026 年国庆校友返校：六百余名校友重回母校</h3>
+                        <p>10 月 1 日至 10 日，校友返校宣讲、校园开放日与班级座谈同步开展，各届校友按片区联络人组织返校。</p>
                     </div>
                 </div>
             </div>
@@ -1016,24 +1044,24 @@
             <div class="purple-list">
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        <div class="day">15</div>
+                        <div class="ym">2026.12</div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第一条动态标题</div>
+                    <div class="purple-title">2027 返校报名系统开放注册与志愿填报</div>
                 </div>
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        <div class="day">12</div>
+                        <div class="ym">2026.12</div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第二条动态标题</div>
+                    <div class="purple-title">高三 17 个班型信息更新：物化生、物化地、物化政、政史地</div>
                 </div>
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        <div class="day">08</div>
+                        <div class="ym">2026.12</div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第三条动态标题</div>
+                    <div class="purple-title">“媒体平台”入口已接入元海高，可在官网首页直达</div>
                 </div>
             </div>
         </div>
@@ -1165,7 +1193,7 @@
     }
     feed.innerHTML = list.map(function (it) {
       return '<div class="feed-item">' +
-        '<div class="feed-thumb-wrap">图片留白<div class="feed-date-badge">' +
+        '<div class="feed-thumb-wrap"><div class="feed-thumb-ph">校园</div><div class="feed-date-badge">' +
           '<div class="day">' + esc(it.day) + '</div><div class="ym">' + esc(it.ym) + '</div>' +
         '</div></div>' +
         '<div class="feed-content"><h3>' + san(it.title) + '</h3><p>' + san(it.desc) + '</p></div>' +
