@@ -15,7 +15,7 @@ jobs:
       - name: Fetch pages
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/r4gldCEHUV" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Jd6R7qmX0v" -o /tmp/news.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/j9Y5PqrXoc" -o /tmp/news-detail.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/V9GQufdKp1" -o /tmp/news-admin.html
           mv /tmp/news.html news.html
@@ -28,9 +28,11 @@ jobs:
           grep -q "top-navbar" news.html
           grep -q "api/news?pageSize=30" news.html
           grep -q "feed-thumb-ph\">海" news.html
+          grep -q "var cats = \[\];" news.html
           grep -q "article-title" news-detail.html
-          grep -q "split('<div>&nbsp;</div>')" news-detail.html
           grep -q "function openEditor" news-admin.html
+          ! grep -q "topics-grid" news.html
+          ! grep -q "topic-poster" news.html
           ! grep -q "class=\"topics-section\"" news.html
           ! grep -q "此处填写" news.html
           ! grep -q "feed-thumb-ph\">校园" news.html
@@ -50,5 +52,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(news-detail): 压缩正文空行，版面紧凑"
+          git commit -m "chore(news): 删尽专题推荐残留代码"
           git push origin HEAD:main
