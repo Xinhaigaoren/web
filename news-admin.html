@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>新海高人新闻网 · 后台管理系统</title>
+<script src="config.js?v=20261013"></script>
 <style>
     /* ========== 全局重置与基础 ========== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -16,10 +17,6 @@
     }
 
     /* ========== 顶部导航栏 ========== */
-    .top-links { display: flex; align-items: center; gap: 14px; margin-left: 18px; }
-    .top-links a { font-size: 13px; color: #64748b; text-decoration: none; }
-    .top-links a:hover { color: #94070A; }
-    .top-links .ghost { border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 12px; }
     .top-bar {
         position: sticky; top: 0; z-index: 100;
         background: #ffffff;
@@ -122,8 +119,9 @@
         width: 88px; height: 60px; background: #f1f5f9;
         border-radius: 8px; display: flex; align-items: center; justify-content: center;
         color: #94a3b8; font-size: 12px; flex-shrink: 0;
-        border: 1px dashed #cbd5e1;
+        border: 1px dashed #cbd5e1; overflow: hidden;
     }
+    .list-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .list-info { flex: 1; min-width: 0; }
     .list-info h4 {
         font-size: 14px; font-weight: 600; color: #0f172a;
@@ -134,7 +132,7 @@
         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
         overflow: hidden; margin-bottom: 4px;
     }
-    .list-meta { font-size: 12px; color: #94a3b8; }
+    .list-meta { font-size: 12px; color: #94a3b8; display: flex; gap: 10px; flex-wrap: wrap; }
     .list-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
     /* ========== 按钮 ========== */
@@ -162,7 +160,7 @@
     }
     .modal-overlay.active { display: flex; }
     .modal-box {
-        background: #ffffff; width: 100%; max-width: 560px;
+        background: #ffffff; width: 100%; max-width: 760px;
         border-radius: 16px; padding: 28px 32px;
         box-shadow: 0 20px 60px rgba(0,0,0,0.2);
         max-height: 90vh; overflow-y: auto;
@@ -193,29 +191,44 @@
         box-shadow: 0 0 0 3px rgba(148,7,10,0.08);
     }
     .form-group textarea { min-height: 90px; resize: vertical; }
-
-    /* ===== 富文本编辑 ===== */
-    .rt-toolbar { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;
-        padding:.5rem .6rem; margin-bottom:1rem; background:#fafafa;
-        border:1px solid #eee; border-radius:6px; }
-    .rt-toolbar button { border:1px solid #ddd; background:#fff; color:#333; cursor:pointer;
-        min-width:2rem; height:1.9rem; padding:0 .5rem; border-radius:4px; font-size:.82rem;
-        font-family:inherit; }
-    .rt-toolbar button:hover { border-color:#94070A; color:#94070A; }
-    .rt-toolbar .sep { width:1px; height:1.2rem; background:#e0e0e0; margin:0 .15rem; }
-    .rt-toolbar .hint { margin-left:auto; font-size:.72rem; color:#999; }
-    .rt { border:1px solid #dcdcdc; border-radius:5px; background:#fff; padding:.6rem .8rem;
-        min-height:2.6rem; line-height:1.75; font-size:.92rem; color:#222; outline:none;
-        overflow-wrap:anywhere; }
-    .rt:focus { border-color:#94070A; box-shadow:0 0 0 2px rgba(148,7,10,.08); }
-    .rt[data-line="1"] { min-height:2.4rem; }
-    .rt img { max-width:100%; height:auto; border-radius:4px; margin:.3rem 0; display:block; }
-    .rt p { margin:.2rem 0; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .modal-footer {
         display: flex; justify-content: flex-end; gap: 10px;
         margin-top: 24px; padding-top: 16px; border-top: 1px solid #e9edf4;
     }
+
+    /* ========== 正文编辑器 ========== */
+    .rte-toolbar {
+        display: flex; flex-wrap: wrap; gap: 6px;
+        padding: 8px; background: #f8fafc;
+        border: 1px solid #e2e8f0; border-bottom: none;
+        border-radius: 8px 8px 0 0;
+    }
+    .rte-btn {
+        padding: 4px 10px; font-size: 12px; color: #475569;
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 6px;
+        cursor: pointer;
+    }
+    .rte-btn:hover { color: #94070A; border-color: #f0c5c6; }
+    .rte {
+        min-height: 260px; max-height: 46vh; overflow-y: auto;
+        padding: 14px 16px; font-size: 15px; line-height: 1.9;
+        border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px;
+        background: #fff; outline: none;
+    }
+    .rte:focus { border-color: #94070A; box-shadow: 0 0 0 3px rgba(148,7,10,0.08); }
+    .rte img { max-width: 100%; height: auto; display: block; margin: 10px 0; }
+    .rte p { margin: 0 0 10px; }
+
+    .cover-box { display: flex; gap: 12px; align-items: flex-start; }
+    .cover-preview {
+        width: 160px; height: 100px; border-radius: 8px;
+        border: 1px dashed #cbd5e1; background: #f8fafc;
+        display: flex; align-items: center; justify-content: center;
+        color: #94a3b8; font-size: 12px; overflow: hidden; flex-shrink: 0;
+    }
+    .cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .cover-tools { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #94a3b8; }
 
     /* ========== 空状态 ========== */
     .empty-state {
@@ -244,6 +257,29 @@
     .front-preview-bar h3 { font-size: 15px; font-weight: 600; color: #0f172a; }
     .front-preview-bar .hint { font-size: 12px; color: #94a3b8; }
 
+    /* ========== 登录 ========== */
+    .login-wrap {
+        min-height: calc(100vh - 64px);
+        display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-card {
+        width: 100%; max-width: 380px; background: #fff;
+        border: 1px solid #e9edf4; border-radius: 16px;
+        padding: 32px; box-shadow: 0 10px 40px rgba(15,23,42,0.06);
+    }
+    .login-card h2 { font-size: 18px; font-weight: 600; color: #0f172a; margin-bottom: 6px; }
+    .login-card .sub { font-size: 13px; color: #94a3b8; margin-bottom: 22px; }
+
+    /* ========== 提示 ========== */
+    .toast {
+        position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
+        background: #0f172a; color: #fff; font-size: 13px;
+        padding: 10px 18px; border-radius: 8px; opacity: 0;
+        transition: all .25s; pointer-events: none; z-index: 3000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.err { background: #b91c1c; }
+
     /* ========== 响应式 ========== */
     @media (max-width: 1024px) {
         .sidebar { width: 220px; }
@@ -271,24 +307,47 @@
         .list-row { flex-wrap: wrap; }
         .list-actions { width: 100%; justify-content: flex-end; margin-top: 8px; }
         .form-row { grid-template-columns: 1fr; }
+        .modal-box { padding: 20px; }
+        .cover-box { flex-direction: column; }
     }
-</style></head>
+</style>
+</head>
 <body>
 
-<!-- ========== 顶部 ========== -->
+<!-- ========== 顶部导航 ========== -->
 <header class="top-bar">
     <div class="brand">
         <div class="brand-logo">新</div>
-        <span class="brand-name">新海高人新闻网 · 后台</span>
+        <span class="brand-name">新海高人新闻网 · 后台管理</span>
     </div>
-    <div class="top-links">
-        <a href="news.html" target="_blank" rel="noopener" class="ghost">查看新闻网</a>
-        <a href="admin.html">内网后台</a>
-        <button class="btn btn-outline btn-sm" id="logout-btn" style="display:none;" onclick="logout()">退出登录</button>
+    <div class="top-tabs">
+        <button class="top-tab active" id="tab-admin" onclick="switchStage('admin')">后台管理</button>
+        <button class="top-tab" id="tab-front" onclick="switchStage('front')">前台预览</button>
+        <button class="top-tab" id="tab-logout" onclick="logout()" style="display:none">退出</button>
     </div>
 </header>
 
-<div class="app-layout">
+<!-- ========== 登录 ========== -->
+<div class="login-wrap" id="login-wrap" style="display:none">
+    <div class="login-card">
+        <h2>登录后台</h2>
+        <p class="sub">只有管理员可以发布、修改和删除新闻</p>
+        <form onsubmit="login(event)">
+            <div class="form-group">
+                <label>管理员账号</label>
+                <input id="login-user" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input id="login-pass" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-primary" type="submit" style="width:100%;justify-content:center;padding:10px">登录</button>
+        </form>
+    </div>
+</div>
+
+<!-- ========== 主体 ========== -->
+<div class="app-layout" id="app-layout" style="display:none">
     <aside class="sidebar" id="admin-sidebar"></aside>
     <main class="main-panel" id="admin-main"></main>
 </div>
@@ -297,30 +356,64 @@
 <div class="modal-overlay" id="editor-modal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3 id="editor-title">编辑文章</h3>
+            <h3 id="editor-title">发布新闻</h3>
             <button class="modal-close" onclick="closeEditor()">×</button>
         </div>
-        <form id="editor-form">
-            <div class="rt-toolbar" id="rt-toolbar">
-                <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
-                <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
-                <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>
-                <span class="sep"></span>
-                <button type="button" data-size="2" title="小号">小</button>
-                <button type="button" data-size="4" title="中号">中</button>
-                <button type="button" data-size="6" title="大号">大</button>
-                <span class="sep"></span>
-                <button type="button" data-cmd="justifyLeft" title="左对齐">左</button>
-                <button type="button" data-cmd="justifyCenter" title="居中">中</button>
-                <button type="button" data-cmd="justifyRight" title="右对齐">右</button>
-                <span class="sep"></span>
-                <button type="button" data-cmd="insertUnorderedList" title="列表">• 列表</button>
-                <button type="button" id="rt-img" title="插入图片">插入图片</button>
-                <button type="button" data-cmd="removeFormat" title="清除格式">清除格式</button>
-                <span class="hint">可直接粘贴文字 / 截图</span>
+        <form id="editor-form" onsubmit="saveEditor(event)">
+            <div class="form-group">
+                <label>标题</label>
+                <input id="f-title" required>
             </div>
-            <input type="file" id="rt-file" accept="image/*" style="display:none">
-            <div id="editor-fields"></div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>栏目</label>
+                    <input id="f-category" list="cat-list" placeholder="如 综合 / 返校活动">
+                    <datalist id="cat-list"></datalist>
+                </div>
+                <div class="form-group">
+                    <label>编辑（作者）</label>
+                    <input id="f-author" placeholder="如 张文轩">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>信息来源</label>
+                    <input id="f-source" placeholder="选填，如 教育部">
+                </div>
+                <div class="form-group">
+                    <label>发布时间</label>
+                    <input id="f-published" type="datetime-local">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>摘要（列表导语，留空自动取正文）</label>
+                <textarea id="f-summary" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+                <label>封面图</label>
+                <div class="cover-box">
+                    <div class="cover-preview" id="cover-preview">未上传</div>
+                    <div class="cover-tools">
+                        <input type="file" id="cover-file" accept="image/*" style="display:none" onchange="uploadCover(this)">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cover-file').click()">上传封面</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="clearCover()">移除</button>
+                        <span>建议 16:9，≤5MB</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>正文</label>
+                <div class="rte-toolbar">
+                    <button type="button" class="rte-btn" onclick="rteCmd('bold')">加粗</button>
+                    <button type="button" class="rte-btn" onclick="rteCmd('formatBlock','p')">正文段</button>
+                    <button type="button" class="rte-btn" onclick="rteCmd('formatBlock','h3')">小标题</button>
+                    <button type="button" class="rte-btn" onclick="rteCmd('insertUnorderedList')">列表</button>
+                    <button type="button" class="rte-btn" onclick="rteLink()">链接</button>
+                    <button type="button" class="rte-btn" onclick="document.getElementById('rte-file').click()">插入图片</button>
+                    <input type="file" id="rte-file" accept="image/*" style="display:none" onchange="insertImage(this)">
+                </div>
+                <div class="rte" id="f-content" contenteditable="true"></div>
+            </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="closeEditor()">取消</button>
                 <button type="submit" class="btn btn-primary" id="editor-submit">保存并发布</button>
@@ -329,370 +422,352 @@
     </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
-/* ============================================================
-   新海高人新闻网后台 —— 完全基于服务器接口（Render + PostgreSQL）
-   前台 news.html / news-detail.html 读同一份数据，发布即同步
-   ============================================================ */
 (function () {
     var API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
     var TOKEN_KEY = 'xinhaigao_news_admin_token';
-    var state = { items: [], categories: [], loading: false, loaded: false, err: '' };
-    var currentId = null;
 
-    function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
-    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
-    function fmt(v) {
-        if (!v) return '';
+    var state = { token: '', items: [], categories: [], filter: 'all', keyword: '', editing: null, cover: '' };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+    function toast(msg, isErr) {
+        var t = $('toast');
+        t.textContent = msg;
+        t.className = 'toast show' + (isErr ? ' err' : '');
+        clearTimeout(t._tm);
+        t._tm = setTimeout(function () { t.className = 'toast'; }, 2200);
+    }
+    function fmtDate(v) {
+        if (!v) return '—';
         var d = new Date(v);
         if (isNaN(d.getTime())) return String(v).slice(0, 10);
         var p = function (n) { return n < 10 ? '0' + n : '' + n; };
-        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+        return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
     }
-    function san(html) {
-        var s = String(html || '');
-        s = s.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-        s = s.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '');
-        s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-        s = s.replace(/javascript:/gi, '');
-        return s;
+    function toLocalInput(v) {
+        var d = v ? new Date(v) : new Date();
+        if (isNaN(d.getTime())) d = new Date();
+        var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
     }
-    function api(path, opts) {
-        opts = opts || {};
-        opts.headers = Object.assign({}, opts.headers || {});
-        var t = token();
-        if (t) opts.headers.Authorization = 'Bearer ' + t;
-        return fetch(API + path, opts).then(function (r) { return r.json(); });
-    }
+    function absImg(u) { if (!u) return ''; return /^https?:/i.test(u) ? u : API + u; }
 
-    /* ---------- 侧边栏 ---------- */
-    function renderSidebar() {
-        var bar = document.getElementById('admin-sidebar');
-        bar.innerHTML = '';
-        var s1 = document.createElement('div');
-        s1.className = 'sidebar-section';
-        s1.innerHTML = '<div class="sidebar-section-title">新闻管理</div>';
-        var b1 = document.createElement('button');
-        b1.className = 'sidebar-item active';
-        b1.innerHTML = '<span>全部文章</span><span class="badge">' + state.items.length + '</span>';
-        b1.onclick = function () { load(true); };
-        s1.appendChild(b1);
-        var b2 = document.createElement('button');
-        b2.className = 'sidebar-add-btn';
-        b2.innerHTML = '+ 发布新文章';
-        b2.onclick = function () { openEditor(null); };
-        b2.style.display = token() ? '' : 'none';
-        s1.appendChild(b2);
-        bar.appendChild(s1);
-
-        var s2 = document.createElement('div');
-        s2.className = 'sidebar-section';
-        s2.innerHTML = '<div class="sidebar-section-title">前台入口</div>' +
-            '<a class="sidebar-item" href="news.html" target="_blank" rel="noopener" style="text-decoration:none;"><span>新闻网首页</span></a>';
-        bar.appendChild(s2);
-        document.getElementById('logout-btn').style.display = token() ? '' : 'none';
-    }
-
-    /* ---------- 主面板 ---------- */
-    function renderMain() {
-        var main = document.getElementById('admin-main');
-        main.innerHTML = '';
-
-        var header = document.createElement('div');
-        header.className = 'panel-header';
-        header.innerHTML =
-            '<div><h2>线上新闻</h2><p>这里的内容直接写入服务器，新闻网首页与正文页对所有访客同步可见。</p></div>' +
-            '<div class="panel-actions">' +
-              (token() ? '<button class="btn btn-primary" onclick="openEditor(null)">+ 发布新文章</button>' : '') +
-              '<button class="btn btn-outline" onclick="load(true)">刷新</button>' +
-            '</div>';
-        main.appendChild(header);
-
-        if (!token()) {
-            var login = document.createElement('div');
-            login.className = 'card';
-            login.innerHTML =
-                '<div class="card-header"><h3>管理员登录</h3></div>' +
-                '<div style="padding:18px; max-width:420px;">' +
-                  '<div class="form-group"><label>管理员账号</label><input type="text" id="lg-user" placeholder="邮箱 / 手机号 / 管理员账号" autocomplete="username"></div>' +
-                  '<div class="form-group"><label>密码</label><input type="password" id="lg-pass" placeholder="管理员密码" autocomplete="current-password"></div>' +
-                  '<button class="btn btn-primary" onclick="login()">登录</button>' +
-                  '<div id="lg-msg" style="margin-top:10px; font-size:13px; color:#b91c1c;"></div>' +
-                '</div>';
-            main.appendChild(login);
-            return;
+    function api(path, options) {
+        options = options || {};
+        var headers = options.headers || {};
+        if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+        if (options.body && typeof options.body !== 'string') {
+            headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(options.body);
         }
-
-        var card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = '<div class="card-header"><h3>文章列表（' + state.items.length + '）</h3></div>';
-
-        if (state.loading) card.innerHTML += '<div class="empty-state">加载中…</div>';
-        else if (state.err) card.innerHTML += '<div class="empty-state">' + esc(state.err) + '</div>';
-        else if (!state.items.length) card.innerHTML += '<div class="empty-state">还没有新闻，点右上角「发布新文章」</div>';
-        else {
-            state.items.forEach(function (it) {
-                var row = document.createElement('div');
-                row.className = 'list-row';
-                row.innerHTML =
-                    '<div class="list-thumb">' + (it.is_published ? '已发' : '草稿') + '</div>' +
-                    '<div class="list-info">' +
-                      '<h4>' + esc(it.title) + '</h4>' +
-                      '<div class="list-meta">栏目：' + esc(it.category || '综合') + ' · 发布：' + fmt(it.published_at) +
-                        ' · 阅读：' + (it.view_count || 0) + (it.author ? ' · 编辑：' + esc(it.author) : '') + '</div>' +
-                    '</div>' +
-                    '<div class="list-actions" style="display:flex; gap:6px; flex-shrink:0;">' +
-                      '<a class="btn btn-outline btn-sm" href="news-detail.html?slug=' + encodeURIComponent(it.slug) + '" target="_blank" rel="noopener">预览</a>' +
-                      '<button class="btn btn-edit btn-sm" data-edit="' + it.id + '">编辑</button>' +
-                      '<button class="btn btn-delete btn-sm" data-del="' + it.id + '">删除</button>' +
-                    '</div>';
-                card.appendChild(row);
+        options.headers = headers;
+        return fetch(API + path, options).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+                if (r.status === 401) { state.token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); throw new Error('登录已过期，请重新登录'); }
+                if (!r.ok || d.ok === false) throw new Error(d.message || ('请求失败 ' + r.status));
+                return d;
             });
-        }
-        main.appendChild(card);
-
-        card.querySelectorAll('[data-edit]').forEach(function (b) {
-            b.onclick = function () { openEditor(b.getAttribute('data-edit')); };
-        });
-        card.querySelectorAll('[data-del]').forEach(function (b) {
-            b.onclick = function () { remove(b.getAttribute('data-del')); };
         });
     }
 
-    /* ---------- 数据 ---------- */
-    function load(force) {
-        if (!token()) { render(); return; }
-        if (state.loading) return;
-        if (state.loaded && !force) return;
-        state.loading = true; state.err = '';
-        render();
-        api('/api/admin/news?pageSize=100').then(function (d) {
-            state.loading = false; state.loaded = true;
-            if (!d || !d.ok) { state.err = (d && d.message) || '读取失败'; if (/token|登录|401/i.test((d && d.message) || '')) clear(); }
-            else state.items = d.items || [];
-            render();
-        }).catch(function () {
-            state.loading = false; state.loaded = true;
-            state.err = '网络错误，无法连接服务器';
-            render();
-        });
+    /* ---------- 登录 ---------- */
+    function showLogin() {
+        $('login-wrap').style.display = 'flex';
+        $('app-layout').style.display = 'none';
+        $('tab-logout').style.display = 'none';
+        $('tab-admin').classList.add('active');
+        $('tab-front').classList.remove('active');
     }
-
-    function clear() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} state.items = []; state.loaded = false; }
-
-    function render() { renderSidebar(); renderMain(); }
-
-    function login() {
-        var u = document.getElementById('lg-user'), p = document.getElementById('lg-pass');
-        var msg = document.getElementById('lg-msg');
-        if (!u || !p) return;
-        if (msg) msg.textContent = '登录中…';
+    function showApp() {
+        $('login-wrap').style.display = 'none';
+        $('app-layout').style.display = 'flex';
+        $('tab-logout').style.display = '';
+    }
+    window.login = function (e) {
+        if (e) e.preventDefault();
+        var u = $('login-user').value.trim(), p = $('login-pass').value;
+        if (!u || !p) { toast('请输入账号和密码', true); return; }
         fetch(API + '/api/admin/login', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: u.value.trim(), password: p.value })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (!d || !d.ok) { if (msg) msg.textContent = (d && d.message) || '登录失败'; return; }
-            try { sessionStorage.setItem(TOKEN_KEY, d.token); } catch (e) {}
-            state.loaded = false;
-            load(true);
-        }).catch(function () { if (msg) msg.textContent = '网络错误，请稍后重试'; });
+            body: JSON.stringify({ username: u, password: p })
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+            .then(function (res) {
+                if (!res.ok || !res.d.token) throw new Error((res.d && res.d.message) || '登录失败');
+                state.token = res.d.token;
+                sessionStorage.setItem(TOKEN_KEY, state.token);
+                $('login-pass').value = '';
+                showApp();
+                load();
+            }).catch(function (err) { toast(err.message, true); });
+    };
+    window.logout = function () {
+        state.token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin();
+    };
+
+    /* ---------- 数据 ---------- */
+    function load() {
+        return Promise.all([
+            api('/api/admin/news?pageSize=100'),
+            fetch(API + '/api/news?pageSize=100').then(function (r) { return r.json(); }).catch(function () { return { items: [] }; })
+        ]).then(function (res) {
+            var adminItems = res[0].items || [];
+            var pub = (res[1] && res[1].items) || [];
+            var coverMap = {};
+            pub.forEach(function (it) { coverMap[it.id] = it.cover_url || ''; });
+            state.items = adminItems.map(function (it) {
+                it.cover_url = it.cover_url || coverMap[it.id] || '';
+                return it;
+            });
+            state.categories = (res[1] && res[1].categories) || [];
+            if (!state.categories.length) {
+                state.items.forEach(function (it) { if (it.category && state.categories.indexOf(it.category) < 0) state.categories.push(it.category); });
+            }
+            renderSidebar();
+            renderMain();
+        }).catch(function (err) { toast(err.message, true); });
     }
 
-    function logout() { clear(); render(); }
-
-    function remove(id) {
-        if (!confirm('确定删除这条新闻？删除后所有访客都看不到。')) return;
-        api('/api/admin/news/' + id, { method: 'DELETE' }).then(function (d) {
-            if (!d || !d.ok) { alert((d && d.message) || '删除失败'); return; }
-            load(true);
-        }).catch(function () { alert('网络错误，删除失败'); });
+    function counts() {
+        var c = { all: state.items.length };
+        state.items.forEach(function (it) {
+            var k = it.category || '未分类';
+            c[k] = (c[k] || 0) + 1;
+        });
+        return c;
     }
+
+    function renderSidebar() {
+        var c = counts();
+        var cats = state.categories.slice();
+        state.items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+        var html = '<div class="sidebar-section">' +
+            '<div class="sidebar-section-title">栏目</div>' +
+            '<button class="sidebar-item ' + (state.filter === 'all' ? 'active' : '') + '" onclick="filterBy(\'all\')"><span>全部新闻</span><span class="badge">' + c.all + '</span></button>';
+        cats.forEach(function (cat) {
+            html += '<button class="sidebar-item ' + (state.filter === cat ? 'active' : '') + '" onclick="filterBy(\'' + esc(cat).replace(/'/g, '') + '\')"><span>' + esc(cat) + '</span><span class="badge">' + (c[cat] || 0) + '</span></button>';
+        });
+        html += '</div><button class="sidebar-add-btn" onclick="openEditor()">＋ 发布新新闻</button>';
+        $('admin-sidebar').innerHTML = html;
+    }
+    window.filterBy = function (cat) {
+        state.filter = cat;
+        var f = $('stage-front'); if (f && f.style.display !== 'none') switchStage('admin');
+        renderSidebar(); renderMain();
+    };
+
+    function currentList() {
+        var list = state.items.slice();
+        if (state.filter !== 'all') list = list.filter(function (it) { return it.category === state.filter; });
+        if (state.keyword) {
+            var k = state.keyword.toLowerCase();
+            list = list.filter(function (it) { return (it.title || '').toLowerCase().indexOf(k) >= 0; });
+        }
+        return list;
+    }
+
+    function renderMain() {
+        var list = currentList();
+        var title = state.filter === 'all' ? '全部新闻' : state.filter;
+        var html = '<div id="stage-admin">' +
+            '<div class="panel-header"><div><h2>' + esc(title) + ' · ' + list.length + ' 条</h2>' +
+            '<p>前台新闻网与正文页实时读取下面的数据，发布后刷新即生效</p></div>' +
+            '<div class="panel-actions">' +
+            '<input id="kw" placeholder="搜索标题" value="' + esc(state.keyword) + '" style="padding:7px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;min-width:180px">' +
+            '<button class="btn btn-outline" onclick="reload()">刷新</button>' +
+            '<button class="btn btn-primary" onclick="openEditor()">＋ 发布</button>' +
+            '</div></div>';
+
+        if (!list.length) {
+            html += '<div class="card"><div class="empty-state">这个栏目还没有新闻，点右上角「发布」写第一篇。</div></div>';
+        } else {
+            html += '<div class="card"><div class="card-header"><h3>新闻列表</h3><span class="list-meta">共 ' + list.length + ' 条</span></div>';
+            list.forEach(function (it) {
+                html += '<div class="list-row">' +
+                    '<div class="list-thumb">' + (it.cover_url ? '<img src="' + esc(absImg(it.cover_url)) + '" alt="">' : '无封面') + '</div>' +
+                    '<div class="list-info"><h4>' + esc(it.title) + '</h4>' +
+                    '<p>' + esc(it.summary || '（无摘要）') + '</p>' +
+                    '<div class="list-meta"><span>' + esc(it.category || '未分类') + '</span><span>' + fmtDate(it.published_at) + '</span><span>阅读 ' + (it.view_count || 0) + '</span><span>' + (it.is_published ? '已发布' : '草稿') + '</span></div></div>' +
+                    '<div class="list-actions">' +
+                    '<button class="btn btn-edit btn-sm" onclick="previewArticle(\'' + it.slug + '\')">预览</button>' +
+                    '<button class="btn btn-outline btn-sm" onclick="openEditor(\'' + it.id + '\')">编辑</button>' +
+                    '<button class="btn btn-delete btn-sm" onclick="removeArticle(\'' + it.id + '\')">删除</button>' +
+                    '</div></div>';
+            });
+            html += '</div>';
+        }
+        html += '</div>' +
+            '<div id="stage-front" class="front-preview" style="display:none">' +
+            '<div class="front-preview-bar"><h3>前台预览</h3><span class="hint">就是校友看到的新闻网，数据同源</span></div>' +
+            '<iframe src="news.html"></iframe></div>';
+        $('admin-main').innerHTML = html;
+
+        var kw = $('kw');
+        if (kw) {
+            kw.addEventListener('input', function () {
+                state.keyword = this.value.trim();
+                var pos = this.selectionStart;
+                renderMain();
+                var n = $('kw'); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+            });
+        }
+    }
+
+    window.reload = function () { load().then(function () { toast('已刷新'); }); };
+    window.switchStage = function (stage) {
+        var a = $('stage-admin'), f = $('stage-front');
+        if (!a || !f) return;
+        var front = stage === 'front';
+        a.style.display = front ? 'none' : '';
+        f.style.display = front ? '' : 'none';
+        $('tab-admin').classList.toggle('active', !front);
+        $('tab-front').classList.toggle('active', front);
+        if (front) { var ifr = f.querySelector('iframe'); if (ifr) ifr.src = 'news.html?t=' + Date.now(); }
+    };
+    window.previewArticle = function (slug) {
+        window.open('news-detail.html?slug=' + encodeURIComponent(slug), '_blank');
+    };
 
     /* ---------- 编辑器 ---------- */
-    function richInput(id, value) {
-        return '<div class="rt" id="' + id + '" contenteditable="true">' + (value == null ? '' : String(value)) + '</div>';
+    function fillCats() {
+        var cats = state.categories.slice();
+        state.items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+        $('cat-list').innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
     }
-    function fv(id) {
-        var el = document.getElementById(id);
-        if (!el) return '';
-        if (el.classList && el.classList.contains('rt')) return san(el.innerHTML.trim());
-        return el.value.trim();
-    }
-    function openEditor(id) {
-        if (!token()) return;
-        var it = null;
-        if (id) state.items.forEach(function (x) { if (String(x.id) === String(id)) it = x; });
-        currentId = it ? it.id : null;
+    window.openEditor = function (id) {
+        fillCats();
+        state.editing = null;
+        state.cover = '';
+        $('f-title').value = '';
+        $('f-category').value = state.filter !== 'all' ? state.filter : '';
+        $('f-author').value = '';
+        $('f-source').value = '';
+        $('f-summary').value = '';
+        $('f-published').value = toLocalInput();
+        $('f-content').innerHTML = '';
+        $('cover-preview').innerHTML = '未上传';
+        $('editor-title').textContent = '发布新闻';
+        $('editor-submit').textContent = '保存并发布';
 
-        document.getElementById('editor-title').textContent = it ? '编辑文章' : '发布新文章';
-        document.getElementById('editor-fields').innerHTML =
-            '<div class="form-group"><label>标题</label><input type="text" id="f-title" value="' + (it ? esc(it.title) : '') + '" placeholder="新闻主标题" required></div>' +
-            '<div class="form-row">' +
-              '<div class="form-group"><label>栏目</label><input type="text" id="f-cat" value="' + (it ? esc(it.category || '') : '综合') + '" placeholder="如：返校活动 / 综合"></div>' +
-              '<div class="form-group"><label>编辑 / 作者</label><input type="text" id="f-author" value="' + (it ? esc(it.author || '') : '') + '" placeholder="如：张文轩"></div>' +
-            '</div>' +
-            '<div class="form-group"><label>信息来源</label><input type="text" id="f-source" value="' + (it ? esc(it.source || '') : '新海高人校友会') + '"></div>' +
-            '<div class="form-group"><label>摘要（不填自动截取正文前 80 字）</label><input type="text" id="f-summary" value="' + (it ? esc(it.summary || '') : '') + '"></div>' +
-            '<div class="form-group"><label>封面图（可选，显示在首页缩略图）</label>' +
-              '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +
-                '<input type="file" id="f-cover-file" accept="image/*">' +
-                '<button type="button" class="btn btn-outline btn-sm" id="f-cover-clear">清除封面</button>' +
-                '<span id="f-cover-msg" style="font-size:12px; color:#64748b;"></span>' +
-              '</div>' +
-              '<input type="hidden" id="f-cover" value="' + (it ? esc(it.cover_url || '') : '') + '">' +
-              '<div id="f-cover-prev" style="margin-top:10px;">' + (it && it.cover_url ? '<img src="' + esc(API + it.cover_url) + '" style="max-width:240px; border-radius:4px;">' : '') + '</div>' +
-            '</div>' +
-            '<div class="form-group"><label>正文（加粗/字号/对齐/列表/插图，可直接粘贴）</label>' + richInput('f-content', it ? (it.content || '') : '') + '</div>';
-
-        document.getElementById('f-cover-clear').onclick = function () {
-            document.getElementById('f-cover').value = '';
-            document.getElementById('f-cover-prev').innerHTML = '';
-            if (document.getElementById('f-cover-file')) document.getElementById('f-cover-file').value = '';
-        };
-        document.getElementById('f-cover-file').onchange = function () {
-            var f = this.files && this.files[0];
-            if (!f) return;
-            compress(f, function (dataUrl) {
-                document.getElementById('f-cover').value = 'DATAURL';
-                document.getElementById('f-cover-prev').innerHTML = '<img src="' + dataUrl + '" style="max-width:240px; border-radius:4px;">';
-                document.getElementById('f-cover').dataset.data = dataUrl;
-                document.getElementById('f-cover-msg').textContent = '已选择，保存时上传';
-            });
-        };
-
-        document.getElementById('editor-modal').classList.add('active');
-        document.getElementById('editor-form').onsubmit = submit;
-    }
-
-    function closeEditor() { document.getElementById('editor-modal').classList.remove('active'); }
-
-    function compress(file, cb) {
-        var reader = new FileReader();
-        reader.onload = function () {
-            var img = new Image();
-            img.onload = function () {
-                var maxW = 1400, w = img.width, h = img.height;
-                if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
-                var cv = document.createElement('canvas');
-                cv.width = w; cv.height = h;
-                cv.getContext('2d').drawImage(img, 0, 0, w, h);
-                cb(cv.toDataURL('image/jpeg', 0.85));
-            };
-            img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-    }
-
-    function uploadCover(dataUrl) {
-        return fetch(API + '/api/uploads', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: dataUrl, mime_type: 'image/jpeg', filename: 'news-cover.jpg', purpose: 'news' })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (d && d.ok && d.upload) return d.upload.url;
-            throw new Error((d && d.message) || '封面上传失败');
-        });
-    }
-
-    function submit(e) {
-        e.preventDefault();
-        var title = (document.getElementById('f-title').value || '').trim();
-        if (!title) { alert('请填写标题'); return; }
-        var btn = document.getElementById('editor-submit');
-        btn.disabled = true; btn.textContent = '保存中…';
-
-        var coverEl = document.getElementById('f-cover');
-        var pending = coverEl && coverEl.dataset ? coverEl.dataset.data : '';
-
-        var step = pending ? uploadCover(pending) : Promise.resolve(coverEl ? coverEl.value : '');
-        step.then(function (coverUrl) {
-            var payload = {
-                title: title,
-                summary: (document.getElementById('f-summary').value || '').trim() || null,
-                content: fv('f-content'),
-                category: (document.getElementById('f-cat').value || '').trim() || '综合',
-                author: (document.getElementById('f-author').value || '').trim() || null,
-                source: (document.getElementById('f-source').value || '').trim() || null,
-                cover_url: coverUrl && coverUrl !== 'DATAURL' ? coverUrl : null,
-                is_published: true
-            };
-            var url = currentId ? '/api/admin/news/' + currentId : '/api/admin/news';
-            return api(url, { method: currentId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        }).then(function (d) {
-            btn.disabled = false; btn.textContent = '保存并发布';
-            if (!d || !d.ok) { alert((d && d.message) || '保存失败'); return; }
-            closeEditor();
-            load(true);
-        }).catch(function (err) {
-            btn.disabled = false; btn.textContent = '保存并发布';
-            alert(err && err.message ? err.message : '网络错误，保存失败');
-        });
-    }
-
-    /* ---------- 富文本工具条 ---------- */
-    (function initRich() {
-        var bar = document.getElementById('rt-toolbar');
-        var lastRT = null;
-        document.addEventListener('focusin', function (e) {
-            if (e.target.classList && e.target.classList.contains('rt')) lastRT = e.target;
-        });
-        bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
-        bar.addEventListener('click', function (e) {
-            var btn = e.target.closest('button'); if (!btn) return;
-            e.preventDefault();
-            var rt = lastRT || document.querySelector('#editor-fields .rt'); if (!rt) return;
-            rt.focus();
-            if (btn.dataset.cmd) document.execCommand(btn.dataset.cmd, false, null);
-            else if (btn.dataset.size) document.execCommand('fontSize', false, btn.dataset.size);
-            else if (btn.id === 'rt-img') document.getElementById('rt-file').click();
-        });
-        document.getElementById('rt-file').addEventListener('change', function () {
-            var f = this.files && this.files[0];
-            if (f) insertImage(f);
-            this.value = '';
-        });
-        document.addEventListener('paste', function (e) {
-            var rt = e.target;
-            if (!rt.classList || !rt.classList.contains('rt')) return;
-            var dt = e.clipboardData || window.clipboardData; if (!dt) return;
-            var items = dt.items || [];
-            for (var i = 0; i < items.length; i++) {
-                if (items[i].type && items[i].type.indexOf('image') === 0) {
-                    e.preventDefault();
-                    insertImage(items[i].getAsFile());
-                    return;
-                }
+        if (id) {
+            var it = state.items.filter(function (x) { return String(x.id) === String(id); })[0];
+            if (it) {
+                state.editing = it;
+                $('editor-title').textContent = '编辑新闻';
+                $('f-title').value = it.title || '';
+                $('f-category').value = it.category || '';
+                $('f-author').value = it.author || '';
+                $('f-source').value = it.source || '';
+                $('f-summary').value = it.summary || '';
+                $('f-published').value = toLocalInput(it.published_at);
+                $('cover-preview').innerHTML = it.cover_url ? '<img src="' + esc(absImg(it.cover_url)) + '" alt="">' : '未上传';
+                state.cover = it.cover_url || '';
+                $('f-content').innerHTML = '';
+                // 正文按需拉全文
+                api('/api/admin/news/' + encodeURIComponent(it.id)).then(function (d) {
+                    if (d && d.article) $('f-content').innerHTML = d.article.content || '';
+                }).catch(function () { toast('正文加载失败，可重新打开', true); });
             }
-        });
-        function insertImage(file) {
-            if (!file) return;
-            var reader = new FileReader();
-            reader.onload = function () {
-                var img = new Image();
-                img.onload = function () {
-                    var maxW = 1000, w = img.width, h = img.height;
-                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
-                    var cv = document.createElement('canvas');
-                    cv.width = w; cv.height = h;
-                    cv.getContext('2d').drawImage(img, 0, 0, w, h);
-                    var url = cv.toDataURL('image/jpeg', 0.86);
-                    var rt = lastRT || document.querySelector('#editor-fields .rt');
-                    if (rt) { rt.focus(); document.execCommand('insertHTML', false, '<img src="' + url + '" alt="">'); }
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
         }
-    })();
+        $('editor-modal').classList.add('active');
+    };
+    window.closeEditor = function () { $('editor-modal').classList.remove('active'); };
+
+    window.rteCmd = function (cmd, val) {
+        $('f-content').focus();
+        document.execCommand(cmd, false, val || null);
+    };
+    window.rteLink = function () {
+        var url = prompt('链接地址');
+        if (url) document.execCommand('createLink', false, url);
+    };
+    window.insertImage = function (input) {
+        var f = input.files && input.files[0];
+        if (!f) return;
+        uploadFile(f).then(function (url) {
+            $('f-content').focus();
+            document.execCommand('insertHTML', false, '<div><img src="' + API + url + '" alt=""></div>');
+            toast('图片已插入');
+        }).catch(function (e) { toast(e.message, true); });
+        input.value = '';
+    };
+    window.uploadCover = function (input) {
+        var f = input.files && input.files[0];
+        if (!f) return;
+        uploadFile(f).then(function (url) {
+            state.cover = url;
+            $('cover-preview').innerHTML = '<img src="' + esc(absImg(url)) + '" alt="">';
+            toast('封面上传成功');
+        }).catch(function (e) { toast(e.message, true); });
+        input.value = '';
+    };
+    window.clearCover = function () { state.cover = ''; $('cover-preview').innerHTML = '未上传'; };
+
+    function uploadFile(file) {
+        if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('图片超过 5MB'));
+        return new Promise(function (resolve, reject) {
+            var fr = new FileReader();
+            fr.onload = function () {
+                api('/api/uploads', {
+                    method: 'POST',
+                    body: { data: String(fr.result), mime_type: file.type, filename: file.name, purpose: 'news-cover' }
+                }).then(function (d) {
+                    var u = d.upload && d.upload.url;
+                    if (!u) throw new Error('上传失败');
+                    resolve(u);
+                }).catch(reject);
+            };
+            fr.onerror = function () { reject(new Error('读取图片失败')); };
+            fr.readAsDataURL(file);
+        });
+    }
+
+    window.saveEditor = function (e) {
+        if (e) e.preventDefault();
+        var title = $('f-title').value.trim();
+        if (!title) { toast('标题不能为空', true); return; }
+        var content = $('f-content').innerHTML.trim();
+        var payload = {
+            title: title,
+            category: ($('f-category').value || '综合').trim(),
+            author: $('f-author').value.trim(),
+            source: $('f-source').value.trim(),
+            summary: $('f-summary').value.trim(),
+            cover_url: state.cover || '',
+            content: content,
+            published_at: new Date($('f-published').value || Date.now()).toISOString(),
+            is_published: true
+        };
+        var btn = $('editor-submit');
+        btn.disabled = true; btn.textContent = '保存中…';
+        var req = state.editing
+            ? api('/api/admin/news/' + encodeURIComponent(state.editing.id), { method: 'PATCH', body: payload })
+            : api('/api/admin/news', { method: 'POST', body: payload });
+        req.then(function () {
+            toast(state.editing ? '已保存，前台已同步' : '已发布，前台已同步');
+            closeEditor();
+            return load();
+        }).catch(function (err) {
+            toast(err.message, true);
+        }).then(function () {
+            btn.disabled = false;
+            btn.textContent = state.editing ? '保存并发布' : '保存并发布';
+        });
+    };
+
+    window.removeArticle = function (id) {
+        var it = state.items.filter(function (x) { return String(x.id) === String(id); })[0];
+        if (!confirm('确定删除《' + (it ? it.title : '') + '》？前台会同时消失。')) return;
+        api('/api/admin/news/' + encodeURIComponent(id), { method: 'DELETE' })
+            .then(function () { toast('已删除'); return load(); })
+            .catch(function (err) { toast(err.message, true); });
+    };
 
     /* ---------- 启动 ---------- */
-    window.openEditor = openEditor;
-    window.closeEditor = closeEditor;
-    window.login = login;
-    window.logout = logout;
-    window.load = load;
-
-    render();
-    load(false);
+    state.token = sessionStorage.getItem(TOKEN_KEY) || '';
+    if (state.token) { showApp(); load(); } else { showLogin(); }
 })();
 </script>
 </body>
