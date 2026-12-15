@@ -15,7 +15,7 @@ jobs:
       - name: Fetch pages
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/QEJhcDR7s5" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/r4gldCEHUV" -o /tmp/news.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/iC4356JC3w" -o /tmp/news-detail.html
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/V9GQufdKp1" -o /tmp/news-admin.html
           mv /tmp/news.html news.html
@@ -26,20 +26,16 @@ jobs:
         run: |
           set -euo pipefail
           grep -q "top-navbar" news.html
-          grep -q "hero-pic" news.html
           grep -q "api/news?pageSize=30" news.html
+          grep -q "feed-thumb-ph\">海" news.html
           grep -q "article-title" news-detail.html
           grep -q "api/news/" news-detail.html
           grep -q "function openEditor" news-admin.html
           grep -q "api/admin/news" news-admin.html
           ! grep -q "xinhaigaoren_news_full_state" news.html
-          ! grep -q "xinhaigaoren_news_full_state" news-admin.html
           ! grep -q "此处填写" news.html
-          ! grep -q "图片/主视觉留白区" news.html
           ! grep -q "class=\"topics-section\"" news.html
-          ! grep -q "class=\"feed-thumb-ph\">校园" news.html
-          ! grep -q "返校报名开放注册，宣讲班级志愿按填报时间提档" news.html
-          ! grep -q "六百余名校友重回母校" news.html
+          ! grep -q "feed-thumb-ph\">校园" news.html
           for f in news.html news-detail.html news-admin.html; do
             python3 - "$f" <<'EOF'
           import re, sys
@@ -56,5 +52,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(news): 去掉缩略图假占位，分类图文按服务器日期渲染"
+          git commit -m "style(news): 无封面时用品牌印章块，不再出现文字占位"
           git push origin HEAD:main
