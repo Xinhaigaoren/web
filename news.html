@@ -1120,18 +1120,9 @@
                 bind(box, it.slug);
             });
 
-            /* 3. 专题卡 = 各栏目（按服务器栏目） */
+            /* 3. 栏目列表（取服务器返回的 categories） */
             var cats = [];
             items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
-            $$('.topics-grid .topic-card').forEach(function (card, i) {
-                var cat = cats[i];
-                if (!cat) { card.style.display = 'none'; return; }
-                var first = items.filter(function (it) { return it.category === cat; })[0];
-                var poster = card.querySelector('.topic-poster');
-                if (poster && first && first.cover_url) poster.innerHTML = '<img src="' + abs(first.cover_url) + '" alt="">';
-                var t = card.querySelector('.topic-card-title'); if (t) t.textContent = cat;
-                bind(card, first.slug);
-            });
 
             /* 4. 分类图文（tab 名称取服务器栏目） */
             var tabsWrap = $('.vertical-tabs'), feed = $('.news-feed');
