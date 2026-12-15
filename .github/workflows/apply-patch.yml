@@ -15,7 +15,7 @@ jobs:
       - name: Fetch news.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/DvaKmKsD4y" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/oXDrkaZ1fL" -o /tmp/news.html
           mv /tmp/news.html news.html
           wc -c news.html
       - name: Verify
@@ -24,6 +24,7 @@ jobs:
           grep -q "top-navbar" news.html
           grep -q "site-footer" news.html
           grep -q "#94070A 76%" news.html
+          grep -q "hero-pic" news.html
           ! grep -q "此处填写" news.html
           ! grep -q "图片/主视觉留白区" news.html
           python3 - <<'EOF'
@@ -40,5 +41,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news): 导航改为官网同款实心红条，头条/快讯/专题/栏目全部换成真实图文"
+          git commit -m "feat(news): 后台头条图片自动铺满整框"
           git push origin HEAD:main
