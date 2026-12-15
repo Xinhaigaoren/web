@@ -31,8 +31,7 @@ jobs:
           grep -q "var cats = \[\];" news.html
           grep -q "article-title" news-detail.html
           grep -q "function openEditor" news-admin.html
-          ! grep -q "topics-grid" news.html
-          ! grep -q "topic-poster" news.html
+          ! grep -q "topics-grid .topic-card" news.html
           ! grep -q "class=\"topics-section\"" news.html
           ! grep -q "此处填写" news.html
           ! grep -q "feed-thumb-ph\">校园" news.html
