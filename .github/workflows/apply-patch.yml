@@ -15,7 +15,7 @@ jobs:
       - name: Fetch news.html
         run: |
           set -euxo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/CAp7bGpHUk" -o /tmp/news.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/R99BKIiQ1Z" -o /tmp/news.html
           mv /tmp/news.html news.html
           wc -c news.html
       - name: Verify
@@ -24,6 +24,7 @@ jobs:
           grep -q "top-navbar" news.html
           grep -q "hero-stage-screen" news.html
           grep -q "site-footer" news.html
+          grep -q "0.98) 96%" news.html
           python3 - <<'EOF'
           import re
           html = open('news.html', encoding='utf-8').read()
@@ -38,5 +39,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(news): 导航恢复官网渐变、头条图文分栏不再压住占位框、页脚底部去空白"
+          git commit -m "style(news): 导航渐变只底边羽化，菜单文字不再被沖淡"
           git push origin HEAD:main
