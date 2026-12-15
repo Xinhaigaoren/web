@@ -209,6 +209,8 @@
     .hero-side-thumb {
         width: 7.5rem;
         flex-shrink: 0;
+        position: relative;
+        overflow: hidden;
         background: #f0f0f0;
         display: flex;
         align-items: center;
@@ -280,7 +282,7 @@
         inset: 0;
         background: linear-gradient(160deg, rgba(148, 7, 10, 0.55) 0%, rgba(148, 7, 10, 0.28) 55%, rgba(30, 8, 8, 0.6) 100%);
     }
-    .hero-side-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-side-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     .topic-poster {
         height: 11rem;
         border-radius: 0.15rem;
@@ -1155,114 +1157,6 @@
 </footer>
 
 <script>
-/* 由「新闻后台」发布的本地数据渲染（同一域名下共享 localStorage） */
-(function () {
-  var KEY = 'xinhaigaoren_news_full_state';
-  var state = null;
-  try { var raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) { state = null; }
-  if (!state) return;
-
-  function san(v) {
-    var str = String(v == null ? '' : v);
-    str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-    str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '');
-    str = str.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-    str = str.replace(/javascript:/gi, '');
-    return str;
-  }
-  function txt(el, v) { if (el && v !== undefined && v !== null) el.textContent = v; }
-  function put(el, v) { if (el && v !== undefined && v !== null) el.innerHTML = san(v); }
-
-  // 1. 头条
-  var hero = document.querySelector('.hero-left .hero-overlay');
-  if (hero && state.heroMain) {
-    put(hero.querySelector('h2'), state.heroMain.title);
-    put(hero.querySelector('p'), state.heroMain.desc);
-  }
-  // 后台在标题/摘要里插入的图片 → 铺满整个头条大框
-  var heroBox = document.querySelector('.hero-left');
-  if (hero && heroBox) {
-    Array.prototype.slice.call(hero.querySelectorAll('img')).forEach(function (im) {
-      var pic = document.createElement('img');
-      pic.className = 'hero-pic';
-      pic.alt = '';
-      pic.src = im.getAttribute('src') || im.src;
-      heroBox.insertBefore(pic, heroBox.firstChild);
-      if (im.parentNode) im.parentNode.removeChild(im);
-    });
-  }
-
-  // 2. 右侧快讯
-  var sides = document.querySelectorAll('.hero-right .hero-side-item');
-  (state.heroSides || []).forEach(function (it, i) {
-    var box = sides[i]; if (!box) return;
-    txt(box.querySelector('.hero-side-date'), it.date);
-    put(box.querySelector('.hero-side-title'), it.title);
-  });
-
-  // 3. 专题推荐
-  var cards = document.querySelectorAll('.topics-grid .topic-card');
-  (state.topics || []).forEach(function (t, i) {
-    var card = cards[i]; if (!card) return;
-    var poster = card.querySelector('.topic-poster');
-    if (poster) { poster.innerHTML = t.poster || ''; poster.className = 'topic-poster ' + (t.style || 'poster-red'); }
-    put(card.querySelector('.topic-card-title'), t.title);
-  });
-
-  // 4. 底部左侧：分类图文
-  var tabs = document.querySelectorAll('.vertical-tabs .v-tab');
-  var feed = document.querySelector('.news-feed');
-  function esc(v) { return String(v == null ? '' : v); }
-  function renderFeed(cat) {
-    if (!feed) return;
-    var list = (state.feedsByCategory && state.feedsByCategory[cat]) || [];
-    if (!list.length) {
-      feed.innerHTML = '<div style="padding:2.4rem 0;color:#999;font-size:.95rem;">该栏目暂无内容，可在“新闻后台”发布。</div>';
-      return;
-    }
-    feed.innerHTML = list.map(function (it) {
-      return '<div class="feed-item">' +
-        '<div class="feed-thumb-wrap"><div class="feed-thumb-ph">校园</div><div class="feed-date-badge">' +
-          '<div class="day">' + esc(it.day) + '</div><div class="ym">' + esc(it.ym) + '</div>' +
-        '</div></div>' +
-        '<div class="feed-content"><h3>' + san(it.title) + '</h3><p>' + san(it.desc) + '</p></div>' +
-      '</div>';
-    }).join('');
-  }
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (t) { t.classList.remove('active'); });
-      tab.classList.add('active');
-      var name = tab.textContent.replace('>', '').trim();
-      renderFeed(name);
-    });
-  });
-  var firstTab = document.querySelector('.vertical-tabs .v-tab.active') || tabs[0];
-  if (firstTab) renderFeed(firstTab.textContent.replace('>', '').trim());
-
-  // 5. 右下红色看板
-  var redTabs = document.querySelectorAll('.purple-tabs .purple-tab');
-  var redList = document.querySelector('.purple-list');
-  function renderRed(idx) {
-    var tab = (state.redTabs || [])[idx];
-    if (!redList || !tab) return;
-    redList.innerHTML = (tab.items || []).map(function (it) {
-      return '<div class="purple-item"><div class="purple-date"><div class="day">' + esc(it.day) +
-             '</div><div class="ym">' + esc(it.ym) + '</div></div><div class="purple-title">' + esc(it.title) + '</div></div>';
-    }).join('') || '<div style="padding:1rem 0;color:#999;font-size:.85rem;">暂无动态</div>';
-  }
-  redTabs.forEach(function (t, i) {
-    if (state.redTabs && state.redTabs[i]) t.textContent = state.redTabs[i].name;
-    t.addEventListener('click', function () {
-      redTabs.forEach(function (x) { x.classList.remove('active'); });
-      t.classList.add('active');
-      renderRed(i);
-    });
-  });
-  renderRed(0);
-})();
-</script>
-<script>
 /* 线上新闻（服务器数据）渲染：新闻网与「新闻后台」共用同一份数据 */
 (function () {
     var API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
@@ -1297,6 +1191,18 @@
                 var h2 = overlay.querySelector('h2'); if (h2) h2.textContent = top.title || '';
                 var pp = overlay.querySelector('p'); if (pp) pp.textContent = clip(top.summary || top.content, 90);
             }
+            // 列表接口不返回正文：摘要为空时补取一次详情，用正文首段做导语
+            if (!top.summary) {
+                fetch(API + '/api/news/' + encodeURIComponent(top.slug))
+                    .then(function (r) { return r.json(); })
+                    .then(function (dd) {
+                        if (dd && dd.ok && dd.article && overlay) {
+                            var pd = overlay.querySelector('p');
+                            if (pd && !pd.textContent.trim()) pd.textContent = clip(dd.article.content, 90);
+                        }
+                    })
+                    .catch(function () {});
+            }
             if (heroBox) {
                 var oldPic = heroBox.querySelector('.hero-pic'); if (oldPic) oldPic.parentNode.removeChild(oldPic);
                 if (top.cover_url) {
@@ -1309,8 +1215,10 @@
 
             /* 2. 右侧快讯 = 第 2–6 条 */
             var sides = $$('.hero-right .hero-side-item');
+            sides.forEach(function (box) { box.style.display = 'none'; });
             items.slice(1, 1 + sides.length).forEach(function (it, i) {
                 var box = sides[i]; if (!box) return;
+                box.style.display = '';
                 var dt = parts(it.published_at);
                 var dEl = box.querySelector('.hero-side-date'); if (dEl) dEl.textContent = dt.full;
                 var tEl = box.querySelector('.hero-side-title'); if (tEl) tEl.textContent = it.title || '';
@@ -1356,15 +1264,24 @@
                 });
             }
             if (tabsWrap && cats.length) {
-                tabsWrap.innerHTML = cats.slice(0, 6).map(function (c, i) {
-                    return '<div class="v-tab' + (i === 0 ? ' active' : '') + '">' + esc(c) + '</div>';
-                }).join('');
-                $$('.v-tab', tabsWrap).forEach(function (tab) {
-                    tab.addEventListener('click', function () {
-                        $$('.v-tab', tabsWrap).forEach(function (x) { x.classList.remove('active'); });
-                        tab.classList.add('active');
-                        renderFeed(tab.textContent.trim());
-                    });
+                var tabs = $$('.v-tab', tabsWrap);
+                tabs.forEach(function (tab, i) {
+                    if (i < cats.length) {
+                        tab.innerHTML = esc(cats[i]) + (i === 0 ? ' <span class="arrow">&gt;</span>' : '');
+                        tab.style.display = '';
+                        tab.classList.toggle('active', i === 0);
+                        if (!tab.getAttribute('data-bound')) {
+                            tab.setAttribute('data-bound', '1');
+                            tab.addEventListener('click', function () {
+                                $$('.v-tab', tabsWrap).forEach(function (x) { x.classList.remove('active'); });
+                                tab.classList.add('active');
+                                renderFeed(tab.getAttribute('data-cat'));
+                            });
+                        }
+                        tab.setAttribute('data-cat', cats[i]);
+                    } else {
+                        tab.style.display = 'none';
+                    }
                 });
                 renderFeed(cats[0]);
             }

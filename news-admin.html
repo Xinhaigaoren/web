@@ -272,34 +272,24 @@
         .list-actions { width: 100%; justify-content: flex-end; margin-top: 8px; }
         .form-row { grid-template-columns: 1fr; }
     }
-</style>
-</head>
+</style></head>
 <body>
 
-<!-- ========== 顶部导航 ========== -->
+<!-- ========== 顶部 ========== -->
 <header class="top-bar">
     <div class="brand">
         <div class="brand-logo">新</div>
-        <span class="brand-name">新海高人新闻网 · 后台管理</span>
+        <span class="brand-name">新海高人新闻网 · 后台</span>
     </div>
-    <div style="display:flex; align-items:center;">
-        <div class="top-tabs">
-            <button class="top-tab" id="tab-front" onclick="switchStage('front')">前台预览</button>
-            <button class="top-tab active" id="tab-admin" onclick="switchStage('admin')">后台管理</button>
-        </div>
-        <div class="top-links">
-            <a href="news.html" target="_blank" rel="noopener" class="ghost">查看前台</a>
-            <a href="index.html">官网首页</a>
-        </div>
+    <div class="top-links">
+        <a href="news.html" target="_blank" rel="noopener" class="ghost">查看新闻网</a>
+        <a href="admin.html">内网后台</a>
+        <button class="btn btn-outline btn-sm" id="logout-btn" style="display:none;" onclick="logout()">退出登录</button>
     </div>
 </header>
 
-<!-- ========== 主体 ========== -->
 <div class="app-layout">
-    <!-- 左侧边栏 -->
     <aside class="sidebar" id="admin-sidebar"></aside>
-
-    <!-- 右侧主面板 -->
     <main class="main-panel" id="admin-main"></main>
 </div>
 
@@ -307,10 +297,10 @@
 <div class="modal-overlay" id="editor-modal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3 id="editor-title">编辑内容</h3>
+            <h3 id="editor-title">编辑文章</h3>
             <button class="modal-close" onclick="closeEditor()">×</button>
         </div>
-        <form id="editor-form" onsubmit="saveEditor(event)">
+        <form id="editor-form">
             <div class="rt-toolbar" id="rt-toolbar">
                 <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
                 <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
@@ -333,1138 +323,250 @@
             <div id="editor-fields"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" onclick="closeEditor()">取消</button>
-                <button type="submit" class="btn btn-primary">保存并发布</button>
+                <button type="submit" class="btn btn-primary" id="editor-submit">保存并发布</button>
             </div>
         </form>
     </div>
 </div>
 
 <script>
-    // ==========================================
-    // 默认数据
-    // ==========================================
-    const DEFAULT_STATE = {
-        heroMain: {
-            title: '此处填写头条新闻主标题（可替换为返校活动或母校要闻）',
-            desc: '此处填写头条新闻摘要或导语内容，建议控制在 80 字以内，简明扼要展示新闻核心信息，后续接入后端可直接渲染。'
-        },
-        heroSides: [
-            { date: 'YYYY.MM.DD', title: '此处填写高亮新闻标题（第一条）' },
-            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第二条）' },
-            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第三条）' },
-            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第四条）' },
-            { date: 'YYYY.MM.DD', title: '此处填写新闻列表标题（第五条）' }
-        ],
-        topics: [
-            { poster: '专题海报一<br>标题留白', title: '专题一标题', style: 'poster-red' },
-            { poster: '专题海报二<br>标题留白', title: '专题二标题', style: 'poster-purple' },
-            { poster: '专题海报三<br>标题留白', title: '专题三标题', style: 'poster-blue' },
-            { poster: '专题海报四<br>标题留白', title: '专题四标题', style: 'poster-cyan' }
-        ],
-        categories: ['综合时讯', '人才培养', '学术科研', '交流合作', '校友人物', '青青校园'],
-        feedsByCategory: {
-            '综合时讯': [
-                { day: 'DD', ym: 'YYYY.MM', title: '此处填写左侧图文新闻标题一', desc: '此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。' },
-                { day: 'DD', ym: 'YYYY.MM', title: '此处填写左侧图文新闻标题二', desc: '此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。' }
-            ],
-            '人才培养': [], '学术科研': [], '交流合作': [], '校友人物': [], '青青校园': []
-        },
-        redTabs: [
-            {
-                id: 'latest', name: '最新动态',
-                items: [
-                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第一条动态标题' },
-                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第二条动态标题' },
-                    { day: 'DD', ym: 'YYYY.MM', title: '此处填写红色看板第三条动态标题' }
-                ]
-            },
-            {
-                id: 'media', name: '媒体海高',
-                items: [ { day: 'DD', ym: 'YYYY.MM', title: '此处填写媒体海高第一条标题' } ]
-            }
-        ]
-    };
-
-    // ==========================================
-    // 状态管理
-    // ==========================================
-    let state = loadState();
-    let currentModule = 'heroMain';
-    let currentStage = 'admin'; // admin | front
-
-    function loadState() {
-        try {
-            const raw = localStorage.getItem('xinhaigaoren_news_full_state');
-            if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function saveState() {
-        try {
-            localStorage.setItem('xinhaigaoren_news_full_state', JSON.stringify(state));
-        } catch (e) {
-            alert('保存失败：内容（含图片）超出浏览器本地存储上限（约 5MB）。请减少图片数量或改用外链图片。');
-        }
-    }
-
-    // ==========================================
-    // 切换前台/后台
-    // ==========================================
-    function switchStage(stage) {
-        currentStage = stage;
-        document.getElementById('tab-front').classList.toggle('active', stage === 'front');
-        document.getElementById('tab-admin').classList.toggle('active', stage === 'admin');
-
-        if (stage === 'front') {
-            renderFrontPreview();
-        } else {
-            renderSidebar();
-            renderMain();
-        }
-    }
-
-    // ==========================================
-    // 前台预览（完整渲染前台新闻页面）
-    // ==========================================
-    function renderFrontPreview() {
-        const main = document.getElementById('admin-main');
-        main.innerHTML = `
-            <div class="front-preview-bar">
-                <h3>前台新闻页面预览</h3>
-                <span class="hint">当前显示的是已发布的数据，编辑后保存即可更新</span>
-            </div>
-            <div class="front-preview" id="front-preview-container"></div>
-        `;
-        // 渲染完整前台内容
-        const container = document.getElementById('front-preview-container');
-        container.innerHTML = '';
-
-        // 1. 视觉头条区
-        container.appendChild(renderFrontHero());
-        // 2. 专题推荐区
-        container.appendChild(renderFrontTopics());
-        // 3. 底部双栏
-        container.appendChild(renderFrontLower());
-    }
-
-    // ---- 前台：视觉头条区 ----
-    function renderFrontHero() {
-        const section = document.createElement('section');
-        section.style.cssText = 'display:grid; grid-template-columns:2.15fr 1fr; gap:1.5rem; margin-bottom:2.5rem;';
-
-        // 左侧大图
-        const left = document.createElement('div');
-        left.style.cssText = 'position:relative; border-radius:4px; overflow:hidden; min-height:320px; background:linear-gradient(135deg,#2b0f0f 0%,#4a1616 40%,#1f0808 100%);';
-        left.innerHTML = `
-            <div style="position:absolute; bottom:0; left:0; right:0; padding:40px 24px 20px; background:linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); color:#fff;">
-                <span style="display:inline-block; background:#94070A; color:#fff; font-size:12px; padding:2px 7px; border-radius:2px; margin-bottom:8px; font-weight:bold;">头条新闻</span>
-                <h2 style="font-size:20px; font-weight:bold; line-height:1.35; margin-bottom:8px;">${san(state.heroMain.title)}</h2>
-                <p style="font-size:13px; color:rgba(255,255,255,0.7); line-height:1.6;">${san(state.heroMain.desc)}</p>
-            </div>
-        `;
-        section.appendChild(left);
-
-        // 右侧快讯列表
-        const right = document.createElement('div');
-        right.style.cssText = 'display:flex; flex-direction:column; background:#fff; border:1px solid #eaeaea;';
-        state.heroSides.forEach((item, idx) => {
-            const div = document.createElement('div');
-            div.style.cssText = `display:flex; border-bottom:1px solid #f0f0f0; flex:1; min-height:62px; ${idx === 0 ? 'background:linear-gradient(135deg,#94070A 0%,#6e0407 100%); color:#fff;' : ''}`;
-            div.innerHTML = `
-                <div style="flex:1; padding:8px 12px; display:flex; flex-direction:column; justify-content:center;">
-                    <div style="font-size:11px; color:${idx === 0 ? 'rgba(255,255,255,0.75)' : '#999'}; margin-bottom:2px;">${escapeHtml(item.date)}</div>
-                    <div style="font-size:13px; font-weight:bold; line-height:1.4; color:${idx === 0 ? '#fff' : '#222'};">${san(item.title)}</div>
-                </div>
-                <div style="width:75px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; color:#bbb; font-size:12px;">图片</div>
-            `;
-            right.appendChild(div);
-        });
-        section.appendChild(right);
-        return section;
-    }
-
-    // ---- 前台：专题推荐区 ----
-    function renderFrontTopics() {
-        const section = document.createElement('section');
-        section.style.cssText = 'margin-bottom:2.5rem;';
-
-        const bar = document.createElement('div');
-        bar.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;';
-        bar.innerHTML = `
-            <div>
-                <span style="font-size:18px; font-weight:bold; color:#111;">专题推荐</span>
-                <a href="#" style="font-size:12px; color:#999; margin-left:12px; text-decoration:none;">更多 &gt;</a>
-            </div>
-            <div style="display:flex; gap:6px;">
-                <div style="width:28px; height:28px; border-radius:50%; border:1px solid #ddd; display:flex; align-items:center; justify-content:center; color:#666; cursor:pointer; font-size:12px;">←</div>
-                <div style="width:28px; height:28px; border-radius:50%; border:1px solid #ddd; display:flex; align-items:center; justify-content:center; color:#666; cursor:pointer; font-size:12px;">→</div>
-            </div>
-        `;
-        section.appendChild(bar);
-
-        const grid = document.createElement('div');
-        grid.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:1.5rem;';
-        state.topics.forEach(t => {
-            const card = document.createElement('div');
-            card.style.cssText = 'cursor:pointer;';
-            const posterStyles = {
-                'poster-red': 'background:linear-gradient(135deg,#fce4e4 0%,#d34c4c 55%,#94070A 100%); color:#4a0203;',
-                'poster-purple': 'background:linear-gradient(135deg,#94070A 0%,#b71c1c 60%,#e57373 100%); color:#fff;',
-                'poster-blue': 'background:linear-gradient(135deg,#6e0407 0%,#94070A 60%,#c62828 100%); color:#fff;',
-                'poster-cyan': 'background:linear-gradient(135deg,#4a0203 0%,#7f0608 50%,#b71c1c 100%); color:#fff;'
-            };
-            card.innerHTML = `
-                <div style="height:110px; border-radius:2px; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; font-size:16px; font-weight:bold; line-height:1.5; margin-bottom:8px; ${posterStyles[t.style] || posterStyles['poster-red']}">${t.poster}</div>
-                <div style="border-top:1px solid #eee; padding-top:6px;">
-                    <span style="font-size:13px; font-weight:bold; color:#333;">${san(t.title)}</span>
-                </div>
-            `;
-            grid.appendChild(card);
-        });
-        section.appendChild(grid);
-        return section;
-    }
-
-    // ---- 前台：底部双栏 ----
-    function renderFrontLower() {
-        const section = document.createElement('section');
-        section.style.cssText = 'display:grid; grid-template-columns:2.1fr 1fr; gap:3rem; align-items:start;';
-
-        // 左侧
-        const left = document.createElement('div');
-        left.style.cssText = 'display:flex; gap:2rem;';
-
-        // 竖排分类
-        const vTabs = document.createElement('div');
-        vTabs.style.cssText = 'width:120px; flex-shrink:0; border-right:1px solid #eee; padding-right:12px;';
-        state.categories.forEach((cat, idx) => {
-            const div = document.createElement('div');
-            div.style.cssText = `padding:10px 6px; font-size:13px; cursor:pointer; border-left:3px solid ${idx === 0 ? '#94070A' : 'transparent'}; ${idx === 0 ? 'color:#94070A; font-weight:bold; background:#fef2f2;' : 'color:#555;'}`;
-            div.textContent = cat;
-            vTabs.appendChild(div);
-        });
-        left.appendChild(vTabs);
-
-        // 图文列表
-        const feed = document.createElement('div');
-        feed.style.cssText = 'flex:1; display:flex; flex-direction:column; gap:20px;';
-        const list = state.feedsByCategory[state.categories[0]] || [];
-        if (list.length === 0) {
-            feed.innerHTML = `<div style="color:#999; font-size:13px;">该分类暂无新闻内容</div>`;
-        } else {
-            list.forEach(item => {
-                const div = document.createElement('div');
-                div.style.cssText = 'display:flex; gap:16px; cursor:pointer;';
-                div.innerHTML = `
-                    <div style="width:180px; height:110px; position:relative; flex-shrink:0; background:#f0f2f5; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:12px; border:1px solid #e8e8e8;">
-                        图片留白
-                        <div style="position:absolute; bottom:0; left:0; background:#94070A; color:#fff; padding:4px 6px; text-align:center; min-width:36px;">
-                            <div style="font-size:14px; font-weight:bold; line-height:1.1;">${escapeHtml(item.day)}</div>
-                            <div style="font-size:9px; opacity:0.9;">${escapeHtml(item.ym)}</div>
-                        </div>
-                    </div>
-                    <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
-                        <h3 style="font-size:15px; font-weight:bold; color:#111; margin-bottom:6px; line-height:1.4;">${san(item.title)}</h3>
-                        <p style="font-size:12px; color:#777; line-height:1.65;">${san(item.desc)}</p>
-                    </div>
-                `;
-                feed.appendChild(div);
-            });
-        }
-        left.appendChild(feed);
-        section.appendChild(left);
-
-        // 右侧红看板
-        const right = document.createElement('div');
-        right.style.cssText = 'background:#94070A; color:#fff; border-radius:2px; overflow:hidden; box-shadow:0 8px 25px rgba(148,7,10,0.2);';
-
-        const tabsWrap = document.createElement('div');
-        tabsWrap.style.cssText = 'display:flex; border-bottom:1px solid rgba(255,255,255,0.18);';
-        state.redTabs.forEach((tab, idx) => {
-            const div = document.createElement('div');
-            div.style.cssText = `flex:1; text-align:center; padding:11px 0; font-size:13px; font-weight:bold; cursor:pointer; ${idx === 0 ? 'color:#fff; background:rgba(0,0,0,0.2);' : 'color:rgba(255,255,255,0.7);'}`;
-            div.textContent = tab.name;
-            tabsWrap.appendChild(div);
-        });
-        right.appendChild(tabsWrap);
-
-        const listWrap = document.createElement('div');
-        listWrap.style.cssText = 'padding:4px 18px 15px;';
-        const activeTab = state.redTabs[0];
-        if (activeTab && activeTab.items.length > 0) {
-            activeTab.items.forEach(item => {
-                const div = document.createElement('div');
-                div.style.cssText = 'display:flex; gap:12px; padding:13px 0; border-bottom:1px solid rgba(255,255,255,0.18);';
-                div.innerHTML = `
-                    <div style="width:40px; flex-shrink:0; text-align:center; border-right:1px solid rgba(255,255,255,0.25); padding-right:6px;">
-                        <div style="font-size:16px; font-weight:bold; line-height:1.1;">${escapeHtml(item.day)}</div>
-                        <div style="font-size:9px; opacity:0.8; margin-top:2px;">${escapeHtml(item.ym)}</div>
-                    </div>
-                    <div style="font-size:13px; font-weight:bold; line-height:1.5; color:#fff;">${san(item.title)}</div>
-                `;
-                listWrap.appendChild(div);
-            });
-        } else {
-            listWrap.innerHTML = `<div style="color:rgba(255,255,255,0.7); font-size:13px; padding:12px 0;">暂无动态</div>`;
-        }
-        right.appendChild(listWrap);
-        section.appendChild(right);
-        return section;
-    }
-
-    // ==========================================
-    // 后台：渲染侧边栏
-    // ==========================================
-    function renderSidebar() {
-        const sidebar = document.getElementById('admin-sidebar');
-        sidebar.innerHTML = '';
-
-        // 核心头条
-        const coreSection = document.createElement('div');
-        coreSection.className = 'sidebar-section';
-        coreSection.innerHTML = `<div class="sidebar-section-title">核心头条</div>`;
-        const heroBtn = document.createElement('button');
-        heroBtn.className = `sidebar-item ${currentModule === 'heroMain' ? 'active' : ''}`;
-        heroBtn.innerHTML = `<span>大图头条与5快讯</span><span class="badge">固定</span>`;
-        heroBtn.onclick = () => { currentModule = 'heroMain'; renderSidebar(); renderMain(); };
-        coreSection.appendChild(heroBtn);
-        sidebar.appendChild(coreSection);
-
-        // 专题推荐
-        const topicSection = document.createElement('div');
-        topicSection.className = 'sidebar-section';
-        topicSection.innerHTML = `<div class="sidebar-section-title">专题推荐栏</div>`;
-        const topicBtn = document.createElement('button');
-        topicBtn.className = `sidebar-item ${currentModule === 'topics' ? 'active' : ''}`;
-        topicBtn.innerHTML = `<span>专题推荐管理</span><span class="badge">${state.topics.length}</span>`;
-        topicBtn.onclick = () => { currentModule = 'topics'; renderSidebar(); renderMain(); };
-        topicSection.appendChild(topicBtn);
-        sidebar.appendChild(topicSection);
-
-        // 图文分类
-        const catSection = document.createElement('div');
-        catSection.className = 'sidebar-section';
-        catSection.innerHTML = `<div class="sidebar-section-title">图文分类（可增删）</div>`;
-        state.categories.forEach(cat => {
-            const count = (state.feedsByCategory[cat] || []).length;
-            const btn = document.createElement('button');
-            btn.className = `sidebar-item ${currentModule === `cat:${cat}` ? 'active' : ''}`;
-            btn.innerHTML = `<span>${escapeHtml(cat)}</span><span class="badge">${count}</span>`;
-            btn.onclick = () => { currentModule = `cat:${cat}`; renderSidebar(); renderMain(); };
-            catSection.appendChild(btn);
-        });
-        const addCatBtn = document.createElement('button');
-        addCatBtn.className = 'sidebar-add-btn';
-        addCatBtn.innerHTML = `+ 新增分类`;
-        addCatBtn.onclick = addNewCategory;
-        catSection.appendChild(addCatBtn);
-        sidebar.appendChild(catSection);
-
-        // 右侧红看板
-        const redSection = document.createElement('div');
-        redSection.className = 'sidebar-section';
-        redSection.innerHTML = `<div class="sidebar-section-title">右侧红看板标签</div>`;
-        state.redTabs.forEach(tab => {
-            const btn = document.createElement('button');
-            btn.className = `sidebar-item ${currentModule === `red:${tab.id}` ? 'active' : ''}`;
-            btn.innerHTML = `<span>${san(tab.name)}</span><span class="badge">${tab.items.length}</span>`;
-            btn.onclick = () => { currentModule = `red:${tab.id}`; renderSidebar(); renderMain(); };
-            redSection.appendChild(btn);
-        });
-        const addRedBtn = document.createElement('button');
-        addRedBtn.className = 'sidebar-add-btn';
-        addRedBtn.innerHTML = `+ 新增标签`;
-        addRedBtn.onclick = addNewRedTab;
-        redSection.appendChild(addRedBtn);
-        sidebar.appendChild(redSection);
-
-        // 线上新闻（服务器）
-        const cloudSection = document.createElement('div');
-        cloudSection.className = 'sidebar-section';
-        cloudSection.innerHTML = `<div class="sidebar-section-title">线上新闻（全员可见）</div>`;
-        const cloudBtn = document.createElement('button');
-        cloudBtn.className = `sidebar-item ${currentModule === 'cloud' ? 'active' : ''}`;
-        cloudBtn.innerHTML = `<span>服务器新闻管理</span><span class="badge">线上</span>`;
-        cloudBtn.onclick = () => { currentModule = 'cloud'; renderSidebar(); renderMain(); };
-        cloudSection.appendChild(cloudBtn);
-        sidebar.appendChild(cloudSection);
-    }
-
-    // ==========================================
-    // 后台：渲染主面板
-    // ==========================================
-    function renderMain() {
-        const main = document.getElementById('admin-main');
-        main.innerHTML = '';
-
-        if (currentModule === 'heroMain') renderHeroMain(main);
-        else if (currentModule === 'topics') renderTopics(main);
-        else if (currentModule.startsWith('cat:')) {
-            const cat = currentModule.slice(4);
-            renderCategory(main, cat);
-        }
-        else if (currentModule.startsWith('red:')) {
-            const tabId = currentModule.slice(4);
-            renderRedTab(main, tabId);
-        }
-        else if (currentModule === 'cloud') renderCloud(main);
-    }
-
-    // ---- 大图头条与快讯 ----
-    function renderHeroMain(container) {
-        const header = document.createElement('div');
-        header.className = 'panel-header';
-        header.innerHTML = `
-            <div>
-                <h2>大图头条与右侧5快讯</h2>
-                <p>管理首页头条大图和右侧快讯列表，第一条快讯自动高亮。</p>
-            </div>
-            <div class="panel-actions">
-                <button class="btn btn-primary" onclick="openSideEditor(null)">+ 新增快讯</button>
-            </div>
-        `;
-        container.appendChild(header);
-
-        const mainCard = document.createElement('div');
-        mainCard.className = 'card';
-        mainCard.innerHTML = `
-            <div class="card-header">
-                <h3>左侧大图头条</h3>
-                <button class="btn btn-edit btn-sm" onclick="openMainEditor()">编辑头条</button>
-            </div>
-            <div class="list-row">
-                <div class="list-thumb">大图</div>
-                <div class="list-info">
-                    <h4>${san(state.heroMain.title)}</h4>
-                    <p>${san(state.heroMain.desc)}</p>
-                </div>
-            </div>
-        `;
-        container.appendChild(mainCard);
-
-        const sideCard = document.createElement('div');
-        sideCard.className = 'card';
-        sideCard.innerHTML = `<div class="card-header"><h3>右侧快讯列表</h3></div>`;
-        if (state.heroSides.length === 0) {
-            sideCard.innerHTML += `<div class="empty-state">暂无快讯，点击右上角新增</div>`;
-        } else {
-            state.heroSides.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'list-row';
-                row.innerHTML = `
-                    <div class="list-thumb">图片</div>
-                    <div class="list-info">
-                        <h4>${idx === 0 ? '🔴 ' : ''}${san(item.title)}</h4>
-                        <div class="list-meta">日期：${escapeHtml(item.date)}</div>
-                    </div>
-                    <div class="list-actions">
-                        <button class="btn btn-edit btn-sm" onclick="openSideEditor(${idx})">编辑</button>
-                        <button class="btn btn-delete btn-sm" onclick="deleteSide(${idx})">删除</button>
-                    </div>
-                `;
-                sideCard.appendChild(row);
-            });
-        }
-        container.appendChild(sideCard);
-    }
-
-    // ---- 专题推荐 ----
-    function renderTopics(container) {
-        const header = document.createElement('div');
-        header.className = 'panel-header';
-        header.innerHTML = `
-            <div>
-                <h2>专题推荐栏目管理</h2>
-                <p>管理专题海报卡片，支持自由增减数量与单独发布。</p>
-            </div>
-            <div class="panel-actions">
-                <button class="btn btn-primary" onclick="openTopicEditor(null)">+ 新增专题</button>
-            </div>
-        `;
-        container.appendChild(header);
-
-        const card = document.createElement('div');
-        card.className = 'card';
-        if (state.topics.length === 0) {
-            card.innerHTML = `<div class="empty-state">暂无专题，点击右上角新增</div>`;
-        } else {
-            state.topics.forEach((t, idx) => {
-                const row = document.createElement('div');
-                row.className = 'list-row';
-                row.innerHTML = `
-                    <div class="list-thumb" style="${getPosterStyle(t.style)}; color:#fff;">${t.poster.replace(/<br>/g, ' ')}</div>
-                    <div class="list-info">
-                        <h4>${san(t.title)}</h4>
-                        <div class="list-meta">配色：${escapeHtml(t.style)}</div>
-                    </div>
-                    <div class="list-actions">
-                        <button class="btn btn-edit btn-sm" onclick="openTopicEditor(${idx})">编辑</button>
-                        <button class="btn btn-delete btn-sm" onclick="deleteTopic(${idx})">删除</button>
-                    </div>
-                `;
-                card.appendChild(row);
-            });
-        }
-        container.appendChild(card);
-    }
-
-    // ---- 图文分类 ----
-    function renderCategory(container, cat) {
-        const list = state.feedsByCategory[cat] || [];
-        const header = document.createElement('div');
-        header.className = 'panel-header';
-        header.innerHTML = `
-            <div>
-                <h2>图文分类：${escapeHtml(cat)}</h2>
-                <p>管理“${escapeHtml(cat)}”分类下的图文新闻列表，可单独新增发布。</p>
-            </div>
-            <div class="panel-actions">
-                <button class="btn btn-outline btn-sm" onclick="renameCategory('${escapeHtml(cat)}')">重命名</button>
-                <button class="btn btn-delete btn-sm" onclick="deleteCategory('${escapeHtml(cat)}')">删除分类</button>
-                <button class="btn btn-primary" onclick="openFeedEditor(null, '${escapeHtml(cat)}')">+ 发布新图文</button>
-            </div>
-        `;
-        container.appendChild(header);
-
-        const card = document.createElement('div');
-        card.className = 'card';
-        if (list.length === 0) {
-            card.innerHTML = `<div class="empty-state">暂无图文新闻，点击右上角发布</div>`;
-        } else {
-            list.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'list-row';
-                row.innerHTML = `
-                    <div class="list-thumb">图片</div>
-                    <div class="list-info">
-                        <h4>${san(item.title)}</h4>
-                        <p>${san(item.desc)}</p>
-                        <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
-                    </div>
-                    <div class="list-actions">
-                        <button class="btn btn-edit btn-sm" onclick="openFeedEditor(${idx}, '${escapeHtml(cat)}')">编辑</button>
-                        <button class="btn btn-delete btn-sm" onclick="deleteFeed(${idx}, '${escapeHtml(cat)}')">删除</button>
-                    </div>
-                `;
-                card.appendChild(row);
-            });
-        }
-        container.appendChild(card);
-    }
-
-    // ---- 红看板标签 ----
-    function renderRedTab(container, tabId) {
-        const tab = state.redTabs.find(t => t.id === tabId);
-        if (!tab) return;
-
-        const header = document.createElement('div');
-        header.className = 'panel-header';
-        header.innerHTML = `
-            <div>
-                <h2>红看板标签：${san(tab.name)}</h2>
-                <p>管理右侧红色看板“${san(tab.name)}”下的动态条目。</p>
-            </div>
-            <div class="panel-actions">
-                <button class="btn btn-outline btn-sm" onclick="renameRedTab('${escapeHtml(tabId)}')">重命名</button>
-                <button class="btn btn-primary" onclick="openRedItemEditor(null, '${escapeHtml(tabId)}')">+ 发布新动态</button>
-            </div>
-        `;
-        container.appendChild(header);
-
-        const card = document.createElement('div');
-        card.className = 'card';
-        if (tab.items.length === 0) {
-            card.innerHTML = `<div class="empty-state">暂无动态，点击右上角发布</div>`;
-        } else {
-            tab.items.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'list-row';
-                row.innerHTML = `
-                    <div class="list-info">
-                        <h4>${san(item.title)}</h4>
-                        <div class="list-meta">日期：${escapeHtml(item.ym)}.${escapeHtml(item.day)}</div>
-                    </div>
-                    <div class="list-actions">
-                        <button class="btn btn-edit btn-sm" onclick="openRedItemEditor(${idx}, '${escapeHtml(tabId)}')">编辑</button>
-                        <button class="btn btn-delete btn-sm" onclick="deleteRedItem(${idx}, '${escapeHtml(tabId)}')">删除</button>
-                    </div>
-                `;
-                card.appendChild(row);
-            });
-        }
-        container.appendChild(card);
-    }
-
-    // ==========================================
-    // 工具函数
-    // ==========================================
-    function escapeHtml(str) {
-        if (str == null) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    // 富文本：允许的标签白名单（渲染时清洗）
-    function san(v) {
-        var str = String(v == null ? '' : v);
-        str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-        str = str.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '');
-        str = str.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-        str = str.replace(/javascript:/gi, '');
-        return str;
-    }
-
-    // <font size=N> → <span style="font-size:Xem">，便于前台等比显示
-    function normalizeRich(html) {
-        var map = { '1': '0.8em', '2': '0.9em', '3': '1em', '4': '1.15em', '5': '1.35em', '6': '1.6em', '7': '2em' };
-        return String(html || '').replace(/<font[^>]*size=["']?(\d)["']?[^>]*>([\s\S]*?)<\/font>/gi, function (m, n, inner) {
-            return '<span style="font-size:' + (map[n] || '1em') + '">' + inner + '</span>';
-        });
-    }
-
-    // 生成富文本输入框；multiline=true 时允许多行
-    function richInput(id, value, multiline) {
-        return '<div class="rt" id="' + id + '" contenteditable="true"' + (multiline ? '' : ' data-line="1"') + '>' + (value == null ? '' : String(value)) + '</div>';
-    }
-
-    // 读取富文本输入框的值（普通控件走 value）
-    function fv(id) {
-        var el = document.getElementById(id);
-        if (!el) return '';
-        if (el.classList && el.classList.contains('rt')) {
-            if (!el.innerHTML.trim()) return '';
-            return normalizeRich(san(el.innerHTML.trim()));
-        }
-        return el.value.trim();
-    }
-
-    // 把富文本内容压平成纯文本（用于标题等单行字段的长度校验）
-    function plain(html) {
-        var d = document.createElement('div');
-        d.innerHTML = san(html);
-        return (d.textContent || '').trim();
-    }
-
-    function getPosterStyle(style) {
-        const map = {
-            'poster-red': 'background:linear-gradient(135deg,#fce4e4 0%,#d34c4c 55%,#94070A 100%);',
-            'poster-purple': 'background:linear-gradient(135deg,#94070A 0%,#b71c1c 60%,#e57373 100%);',
-            'poster-blue': 'background:linear-gradient(135deg,#6e0407 0%,#94070A 60%,#c62828 100%);',
-            'poster-cyan': 'background:linear-gradient(135deg,#4a0203 0%,#7f0608 50%,#b71c1c 100%);'
-        };
-        return map[style] || map['poster-red'];
-    }
-
-    // ==========================================
-    // 编辑弹窗
-    // ==========================================
-    function openEditorModal(title, fieldsHTML, onSubmitHandler) {
-        document.getElementById('editor-title').textContent = title;
-        document.getElementById('editor-fields').innerHTML = fieldsHTML;
-        document.getElementById('editor-form').onsubmit = onSubmitHandler;
-        document.getElementById('editor-modal').classList.add('active');
-    }
-
-    function closeEditor() {
-        document.getElementById('editor-modal').classList.remove('active');
-    }
-
-    // ---- 富文本工具条 / 粘贴 / 插图 ----
-    (function initRich() {
-        var bar = document.getElementById('rt-toolbar');
-        if (!bar) return;
-        var lastRT = null;
-        document.addEventListener('focusin', function (e) {
-            if (e.target.classList && e.target.classList.contains('rt')) lastRT = e.target;
-        });
-        bar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // 保持选区
-        bar.addEventListener('click', function (e) {
-            var btn = e.target.closest('button');
-            if (!btn) return;
-            e.preventDefault();
-            var rt = lastRT || document.querySelector('#editor-fields .rt');
-            if (!rt) return;
-            rt.focus();
-            if (btn.dataset.cmd) {
-                document.execCommand(btn.dataset.cmd, false, null);
-            } else if (btn.dataset.size) {
-                document.execCommand('fontSize', false, btn.dataset.size);
-            } else if (btn.id === 'rt-img') {
-                document.getElementById('rt-file').click();
-            }
-        });
-
-        document.getElementById('rt-file').addEventListener('change', function () {
-            var f = this.files && this.files[0];
-            if (f) insertImageFile(f);
-            this.value = '';
-        });
-
-        // 粘贴：截图/图片文件 → 压缩后插入；纯文字保持原有格式
-        document.addEventListener('paste', function (e) {
-            var rt = e.target;
-            if (!rt.classList || !rt.classList.contains('rt')) return;
-            var dt = e.clipboardData || window.clipboardData;
-            if (!dt) return;
-            var files = [];
-            if (dt.items) {
-                for (var i = 0; i < dt.items.length; i++) {
-                    if (dt.items[i].kind === 'file' && /^image\//.test(dt.items[i].type)) {
-                        files.push(dt.items[i].getAsFile());
-                    }
-                }
-            } else if (dt.files) {
-                for (var j = 0; j < dt.files.length; j++) files.push(dt.files[j]);
-            }
-            if (files.length) {
-                e.preventDefault();
-                lastRT = rt;
-                files.forEach(function (f) { insertImageFile(f); });
-            }
-        });
-
-        function insertImageFile(file) {
-            var reader = new FileReader();
-            reader.onload = function () {
-                var img = new Image();
-                img.onload = function () {
-                    var maxW = 900;
-                    var w = img.width, h = img.height;
-                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
-                    var cv = document.createElement('canvas');
-                    cv.width = w; cv.height = h;
-                    cv.getContext('2d').drawImage(img, 0, 0, w, h);
-                    var url = cv.toDataURL('image/jpeg', 0.82);
-                    var rt = lastRT || document.querySelector('#editor-fields .rt');
-                    if (rt) {
-                        rt.focus();
-                        document.execCommand('insertHTML', false, '<img src="' + url + '" alt="">');
-                    }
-                };
-                img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
-        }
-    })();
-
-    // ---- 大图头条 ----
-    function openMainEditor() {
-        openEditorModal('编辑大图头条', `
-            <div class="form-group">
-                <label>主标题</label>
-                ${richInput('in-title', state.heroMain.title)}
-            </div>
-            <div class="form-group">
-                <label>摘要导语</label>
-                ${richInput('in-desc', state.heroMain.desc, true)}
-            </div>
-        `, (e) => {
-            e.preventDefault();
-            state.heroMain.title = fv('in-title');
-            state.heroMain.desc = fv('in-desc');
-            saveState();
-            closeEditor();
-            renderMain();
-        });
-    }
-
-    // ---- 右侧快讯 ----
-    function openSideEditor(idx) {
-        const isEdit = idx !== null;
-        const item = isEdit ? state.heroSides[idx] : { date: 'YYYY.MM.DD', title: '' };
-        openEditorModal(isEdit ? '编辑快讯' : '新增右侧快讯', `
-            <div class="form-group">
-                <label>日期 (YYYY.MM.DD)</label>
-                ${richInput('in-date', item.date)}
-            </div>
-            <div class="form-group">
-                <label>快讯标题</label>
-                ${richInput('in-title', item.title)}
-            </div>
-        `, (e) => {
-            e.preventDefault();
-            const date = fv('in-date');
-            const title = fv('in-title');
-            if (isEdit) state.heroSides[idx] = { date, title };
-            else state.heroSides.push({ date, title });
-            saveState();
-            closeEditor();
-            renderMain();
-        });
-    }
-
-    function deleteSide(idx) {
-        if (!confirm('确定删除该条快讯？')) return;
-        state.heroSides.splice(idx, 1);
-        saveState();
-        renderMain();
-        renderSidebar();
-    }
-
-    // ---- 专题 ----
-    function openTopicEditor(idx) {
-        const isEdit = idx !== null;
-        const item = isEdit ? state.topics[idx] : { poster: '新专题<br>标题留白', title: '', style: 'poster-red' };
-        openEditorModal(isEdit ? '编辑专题' : '新增专题', `
-            <div class="form-group">
-                <label>海报内文字（可用 &lt;br&gt; 换行）</label>
-                ${richInput('in-poster', item.poster)}
-            </div>
-            <div class="form-group">
-                <label>下方标题</label>
-                ${richInput('in-title', item.title)}
-            </div>
-            <div class="form-group">
-                <label>配色风格</label>
-                <select id="in-style">
-                    <option value="poster-red" ${item.style === 'poster-red' ? 'selected' : ''}>poster-red</option>
-                    <option value="poster-purple" ${item.style === 'poster-purple' ? 'selected' : ''}>poster-purple</option>
-                    <option value="poster-blue" ${item.style === 'poster-blue' ? 'selected' : ''}>poster-blue</option>
-                    <option value="poster-cyan" ${item.style === 'poster-cyan' ? 'selected' : ''}>poster-cyan</option>
-                </select>
-            </div>
-        `, (e) => {
-            e.preventDefault();
-            const obj = {
-                poster: fv('in-poster'),
-                title: fv('in-title'),
-                style: document.getElementById('in-style').value
-            };
-            if (isEdit) state.topics[idx] = obj;
-            else state.topics.push(obj);
-            saveState();
-            closeEditor();
-            renderMain();
-            renderSidebar();
-        });
-    }
-
-    function deleteTopic(idx) {
-        if (!confirm('确定删除该专题？')) return;
-        state.topics.splice(idx, 1);
-        saveState();
-        renderMain();
-        renderSidebar();
-    }
-
-    // ---- 分类操作 ----
-    function addNewCategory() {
-        const name = prompt('请输入新图文分类名称：');
-        if (!name || !name.trim()) return;
-        const n = name.trim();
-        if (state.categories.includes(n)) { alert('分类已存在'); return; }
-        state.categories.push(n);
-        state.feedsByCategory[n] = [];
-        saveState();
-        currentModule = `cat:${n}`;
-        renderSidebar();
-        renderMain();
-    }
-
-    function renameCategory(oldCat) {
-        const newName = prompt('请输入新的分类名称：', oldCat);
-        if (!newName || !newName.trim() || newName.trim() === oldCat) return;
-        const n = newName.trim();
-        if (state.categories.includes(n)) { alert('已存在同名分类'); return; }
-        const idx = state.categories.indexOf(oldCat);
-        state.categories[idx] = n;
-        state.feedsByCategory[n] = state.feedsByCategory[oldCat] || [];
-        delete state.feedsByCategory[oldCat];
-        saveState();
-        currentModule = `cat:${n}`;
-        renderSidebar();
-        renderMain();
-    }
-
-    function deleteCategory(cat) {
-        if (state.categories.length <= 1) { alert('至少保留一个分类'); return; }
-        if (!confirm(`确定删除分类“${cat}”及其中新闻吗？`)) return;
-        state.categories = state.categories.filter(c => c !== cat);
-        delete state.feedsByCategory[cat];
-        saveState();
-        currentModule = 'heroMain';
-        renderSidebar();
-        renderMain();
-    }
-
-    // ---- 图文新闻 ----
-    function openFeedEditor(idx, cat) {
-        const isEdit = idx !== null;
-        const list = state.feedsByCategory[cat] || [];
-        const item = isEdit ? list[idx] : { day: 'DD', ym: 'YYYY.MM', title: '', desc: '' };
-        openEditorModal(isEdit ? '编辑图文新闻' : `发布新图文（${cat}）`, `
-            <div class="form-row">
-                <div class="form-group">
-                    <label>日 (DD)</label>
-                    <input type="text" id="in-day" value="${escapeHtml(item.day)}" required>
-                </div>
-                <div class="form-group">
-                    <label>年月 (YYYY.MM)</label>
-                    <input type="text" id="in-ym" value="${escapeHtml(item.ym)}" required>
-                </div>
-            </div>
-            <div class="form-group">
-                <label>标题</label>
-                ${richInput('in-title', item.title)}
-            </div>
-            <div class="form-group">
-                <label>摘要内容</label>
-                ${richInput('in-desc', item.desc, true)}
-            </div>
-        `, (e) => {
-            e.preventDefault();
-            const obj = {
-                day: fv('in-day'),
-                ym: fv('in-ym'),
-                title: fv('in-title'),
-                desc: fv('in-desc')
-            };
-            if (!state.feedsByCategory[cat]) state.feedsByCategory[cat] = [];
-            if (isEdit) state.feedsByCategory[cat][idx] = obj;
-            else state.feedsByCategory[cat].push(obj);
-            saveState();
-            closeEditor();
-            renderMain();
-            renderSidebar();
-        });
-    }
-
-    function deleteFeed(idx, cat) {
-        if (!confirm('确定删除该图文新闻？')) return;
-        state.feedsByCategory[cat].splice(idx, 1);
-        saveState();
-        renderMain();
-        renderSidebar();
-    }
-
-    // ---- 红看板 ----
-    function addNewRedTab() {
-        const name = prompt('请输入新红看板标签名称：');
-        if (!name || !name.trim()) return;
-        const id = 'red_' + Date.now();
-        state.redTabs.push({ id, name: name.trim(), items: [] });
-        saveState();
-        currentModule = `red:${id}`;
-        renderSidebar();
-        renderMain();
-    }
-
-    function renameRedTab(tabId) {
-        const tab = state.redTabs.find(t => t.id === tabId);
-        if (!tab) return;
-        const newName = prompt('请输入新的标签名称：', tab.name);
-        if (newName && newName.trim()) {
-            tab.name = newName.trim();
-            saveState();
-            renderSidebar();
-            renderMain();
-        }
-    }
-
-    function openRedItemEditor(idx, tabId) {
-        const tab = state.redTabs.find(t => t.id === tabId);
-        if (!tab) return;
-        const isEdit = idx !== null;
-        const item = isEdit ? tab.items[idx] : { day: 'DD', ym: 'YYYY.MM', title: '' };
-        openEditorModal(isEdit ? `编辑动态（${tab.name}）` : `发布新动态（${tab.name}）`, `
-            <div class="form-row">
-                <div class="form-group">
-                    <label>日 (DD)</label>
-                    <input type="text" id="in-day" value="${escapeHtml(item.day)}" required>
-                </div>
-                <div class="form-group">
-                    <label>年月 (YYYY.MM)</label>
-                    <input type="text" id="in-ym" value="${escapeHtml(item.ym)}" required>
-                </div>
-            </div>
-            <div class="form-group">
-                <label>标题</label>
-                ${richInput('in-title', item.title)}
-            </div>
-        `, (e) => {
-            e.preventDefault();
-            const obj = {
-                day: fv('in-day'),
-                ym: fv('in-ym'),
-                title: fv('in-title')
-            };
-            if (isEdit) tab.items[idx] = obj;
-            else tab.items.push(obj);
-            saveState();
-            closeEditor();
-            renderMain();
-            renderSidebar();
-        });
-    }
-
-    function deleteRedItem(idx, tabId) {
-        const tab = state.redTabs.find(t => t.id === tabId);
-        if (!tab) return;
-        if (!confirm('确定删除该动态？')) return;
-        tab.items.splice(idx, 1);
-        saveState();
-        renderMain();
-        renderSidebar();
-    }
-
-    // ==========================================
-    // 初始化
-    // ==========================================
-    window.addEventListener('DOMContentLoaded', () => {
-        renderSidebar();
-        renderMain();
-    });
-    // ==========================================
-    // 线上新闻（Render API，全站访客共享）
-    // ==========================================
-    var CLOUD_API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
-    var CLOUD_TOKEN_KEY = 'xinhaigao_news_admin_token';
-    var cloudState = { items: [], loaded: false, loading: false, err: '' };
-
-    function cloudToken() { try { return sessionStorage.getItem(CLOUD_TOKEN_KEY) || ''; } catch (e) { return ''; } }
-
-    function cloudLogout() {
-        try { sessionStorage.removeItem(CLOUD_TOKEN_KEY); } catch (e) {}
-        cloudState = { items: [], loaded: false, loading: false, err: '' };
-        renderMain();
-    }
-
-    function cloudFmt(v) {
+/* ============================================================
+   新海高人新闻网后台 —— 完全基于服务器接口（Render + PostgreSQL）
+   前台 news.html / news-detail.html 读同一份数据，发布即同步
+   ============================================================ */
+(function () {
+    var API = (window.SITE_CONFIG && window.SITE_CONFIG.API_BASE_URL) || 'https://hailin-alumni-api.onrender.com';
+    var TOKEN_KEY = 'xinhaigao_news_admin_token';
+    var state = { items: [], categories: [], loading: false, loaded: false, err: '' };
+    var currentId = null;
+
+    function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+    function fmt(v) {
         if (!v) return '';
         var d = new Date(v);
         if (isNaN(d.getTime())) return String(v).slice(0, 10);
         var p = function (n) { return n < 10 ? '0' + n : '' + n; };
         return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
     }
-
-    function cloudLogin() {
-        var u = document.getElementById('cl-user'), pw = document.getElementById('cl-pass');
-        var msg = document.getElementById('cl-login-msg');
-        if (!u || !pw) return;
-        if (msg) msg.textContent = '登录中…';
-        fetch(CLOUD_API + '/api/admin/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: u.value.trim(), password: pw.value })
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (!d || !d.ok) { if (msg) msg.textContent = (d && d.message) || '登录失败'; return; }
-            try { sessionStorage.setItem(CLOUD_TOKEN_KEY, d.token); } catch (e) {}
-            cloudState = { items: [], loaded: false, loading: false, err: '' };
-            renderMain();
-        }).catch(function () { if (msg) msg.textContent = '网络错误，请稍后重试'; });
+    function san(html) {
+        var s = String(html || '');
+        s = s.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+        s = s.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '');
+        s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+        s = s.replace(/javascript:/gi, '');
+        return s;
+    }
+    function api(path, opts) {
+        opts = opts || {};
+        opts.headers = Object.assign({}, opts.headers || {});
+        var t = token();
+        if (t) opts.headers.Authorization = 'Bearer ' + t;
+        return fetch(API + path, opts).then(function (r) { return r.json(); });
     }
 
-    function loadCloud(force) {
-        if (cloudState.loading) return;
-        if (cloudState.loaded && !force) return;
-        cloudState.loading = true;
-        cloudState.err = '';
-        fetch(CLOUD_API + '/api/admin/news?pageSize=100', {
-            headers: { Authorization: 'Bearer ' + cloudToken() }
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            cloudState.loading = false;
-            if (!d || !d.ok) { cloudState.err = (d && d.message) || '读取失败'; cloudState.loaded = true; renderMain(); return; }
-            cloudState.items = d.items || [];
-            cloudState.loaded = true;
-            renderMain();
-        }).catch(function () {
-            cloudState.loading = false;
-            cloudState.err = '网络错误，无法连接服务器';
-            cloudState.loaded = true;
-            renderMain();
-        });
+    /* ---------- 侧边栏 ---------- */
+    function renderSidebar() {
+        var bar = document.getElementById('admin-sidebar');
+        bar.innerHTML = '';
+        var s1 = document.createElement('div');
+        s1.className = 'sidebar-section';
+        s1.innerHTML = '<div class="sidebar-section-title">新闻管理</div>';
+        var b1 = document.createElement('button');
+        b1.className = 'sidebar-item active';
+        b1.innerHTML = '<span>全部文章</span><span class="badge">' + state.items.length + '</span>';
+        b1.onclick = function () { load(true); };
+        s1.appendChild(b1);
+        var b2 = document.createElement('button');
+        b2.className = 'sidebar-add-btn';
+        b2.innerHTML = '+ 发布新文章';
+        b2.onclick = function () { openEditor(null); };
+        b2.style.display = token() ? '' : 'none';
+        s1.appendChild(b2);
+        bar.appendChild(s1);
+
+        var s2 = document.createElement('div');
+        s2.className = 'sidebar-section';
+        s2.innerHTML = '<div class="sidebar-section-title">前台入口</div>' +
+            '<a class="sidebar-item" href="news.html" target="_blank" rel="noopener" style="text-decoration:none;"><span>新闻网首页</span></a>';
+        bar.appendChild(s2);
+        document.getElementById('logout-btn').style.display = token() ? '' : 'none';
     }
 
-    function renderCloud(container) {
-        var token = cloudToken();
+    /* ---------- 主面板 ---------- */
+    function renderMain() {
+        var main = document.getElementById('admin-main');
+        main.innerHTML = '';
 
         var header = document.createElement('div');
         header.className = 'panel-header';
-        header.innerHTML = `
-            <div>
-                <h2>线上新闻（服务器）</h2>
-                <p>在这里发布的新闻会写入服务器数据库，新闻网首页与正文页对所有访客实时可见。</p>
-            </div>
-            <div class="panel-actions">
-                ${token ? '<button class="btn btn-primary" onclick="openCloudEditor(null)">+ 发布新文章</button>' : ''}
-                <button class="btn btn-outline" onclick="window.open('news.html','_blank')">查看新闻网</button>
-                ${token ? '<button class="btn btn-outline" onclick="cloudLogout()">退出登录</button>' : ''}
-            </div>
-        `;
-        container.appendChild(header);
+        header.innerHTML =
+            '<div><h2>线上新闻</h2><p>这里的内容直接写入服务器，新闻网首页与正文页对所有访客同步可见。</p></div>' +
+            '<div class="panel-actions">' +
+              (token() ? '<button class="btn btn-primary" onclick="openEditor(null)">+ 发布新文章</button>' : '') +
+              '<button class="btn btn-outline" onclick="load(true)">刷新</button>' +
+            '</div>';
+        main.appendChild(header);
 
-        if (!token) {
-            var loginCard = document.createElement('div');
-            loginCard.className = 'card';
-            loginCard.innerHTML = `
-                <div class="card-header"><h3>管理员登录</h3></div>
-                <div style="padding:16px; max-width:420px;">
-                    <div class="form-group">
-                        <label>管理员账号</label>
-                        <input type="text" id="cl-user" placeholder="邮箱 / 手机号 / 管理员账号" autocomplete="username">
-                    </div>
-                    <div class="form-group">
-                        <label>密码</label>
-                        <input type="password" id="cl-pass" placeholder="管理员密码" autocomplete="current-password">
-                    </div>
-                    <button class="btn btn-primary" onclick="cloudLogin()">登录并管理线上新闻</button>
-                    <div id="cl-login-msg" style="margin-top:10px; font-size:13px; color:#b91c1c;"></div>
-                </div>
-            `;
-            container.appendChild(loginCard);
+        if (!token()) {
+            var login = document.createElement('div');
+            login.className = 'card';
+            login.innerHTML =
+                '<div class="card-header"><h3>管理员登录</h3></div>' +
+                '<div style="padding:18px; max-width:420px;">' +
+                  '<div class="form-group"><label>管理员账号</label><input type="text" id="lg-user" placeholder="邮箱 / 手机号 / 管理员账号" autocomplete="username"></div>' +
+                  '<div class="form-group"><label>密码</label><input type="password" id="lg-pass" placeholder="管理员密码" autocomplete="current-password"></div>' +
+                  '<button class="btn btn-primary" onclick="login()">登录</button>' +
+                  '<div id="lg-msg" style="margin-top:10px; font-size:13px; color:#b91c1c;"></div>' +
+                '</div>';
+            main.appendChild(login);
             return;
         }
 
-        if (!cloudState.loaded && !cloudState.loading) loadCloud(false);
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = '<div class="card-header"><h3>文章列表（' + state.items.length + '）</h3></div>';
 
-        var listCard = document.createElement('div');
-        listCard.className = 'card';
-        listCard.innerHTML = `<div class="card-header"><h3>已发布文章（${cloudState.items.length}）</h3>
-            <button class="btn btn-outline btn-sm" onclick="loadCloud(true)">刷新</button></div>`;
-
-        if (cloudState.loading) {
-            listCard.innerHTML += '<div class="empty-state">加载中…</div>';
-        } else if (cloudState.err) {
-            listCard.innerHTML += '<div class="empty-state">' + escapeHtml(cloudState.err) + '</div>';
-        } else if (!cloudState.items.length) {
-            listCard.innerHTML += '<div class="empty-state">线上还没有新闻，点右上角「发布新文章」</div>';
-        } else {
-            cloudState.items.forEach(function (it) {
+        if (state.loading) card.innerHTML += '<div class="empty-state">加载中…</div>';
+        else if (state.err) card.innerHTML += '<div class="empty-state">' + esc(state.err) + '</div>';
+        else if (!state.items.length) card.innerHTML += '<div class="empty-state">还没有新闻，点右上角「发布新文章」</div>';
+        else {
+            state.items.forEach(function (it) {
                 var row = document.createElement('div');
                 row.className = 'list-row';
-                row.innerHTML = `
-                    <div class="list-thumb">${it.is_published ? '已发' : '草稿'}</div>
-                    <div class="list-info">
-                        <h4>${escapeHtml(it.title)}</h4>
-                        <div class="list-meta">栏目：${escapeHtml(it.category || '综合')} · 发布：${cloudFmt(it.published_at)} · 阅读：${it.view_count || 0}</div>
-                    </div>
-                    <div style="display:flex; gap:6px; flex-shrink:0;">
-                        <button class="btn btn-outline btn-sm" onclick="window.open('news-detail.html?slug=' + encodeURIComponent('${String(it.slug).replace(/'/g, "\\'")}'),'_blank')">预览</button>
-                        <button class="btn btn-edit btn-sm" onclick="openCloudEditor(${it.id})">编辑</button>
-                        <button class="btn btn-delete btn-sm" onclick="deleteCloudArticle(${it.id})">删除</button>
-                    </div>
-                `;
-                listCard.appendChild(row);
+                row.innerHTML =
+                    '<div class="list-thumb">' + (it.is_published ? '已发' : '草稿') + '</div>' +
+                    '<div class="list-info">' +
+                      '<h4>' + esc(it.title) + '</h4>' +
+                      '<div class="list-meta">栏目：' + esc(it.category || '综合') + ' · 发布：' + fmt(it.published_at) +
+                        ' · 阅读：' + (it.view_count || 0) + (it.author ? ' · 编辑：' + esc(it.author) : '') + '</div>' +
+                    '</div>' +
+                    '<div class="list-actions" style="display:flex; gap:6px; flex-shrink:0;">' +
+                      '<a class="btn btn-outline btn-sm" href="news-detail.html?slug=' + encodeURIComponent(it.slug) + '" target="_blank" rel="noopener">预览</a>' +
+                      '<button class="btn btn-edit btn-sm" data-edit="' + it.id + '">编辑</button>' +
+                      '<button class="btn btn-delete btn-sm" data-del="' + it.id + '">删除</button>' +
+                    '</div>';
+                card.appendChild(row);
             });
         }
-        container.appendChild(listCard);
+        main.appendChild(card);
 
-        var tip = document.createElement('div');
-        tip.className = 'card';
-        tip.innerHTML = `<div class="card-header"><h3>说明</h3></div>
-            <div style="padding:14px 16px; font-size:13px; color:#64748b; line-height:1.9;">
-                1. 正文支持加粗、字号、对齐、列表、插图与直接粘贴图片/文字，粘贴的图片会自动压缩。<br>
-                2. 封面图会显示在新闻网首页缩略图和正文页顶部，不上传封面也可以发布。<br>
-                3. 新闻网首页会自动按「最新发布」排序：最新的那条成为头条，其后 5 条进入右侧快讯。
-            </div>`;
-        container.appendChild(tip);
+        card.querySelectorAll('[data-edit]').forEach(function (b) {
+            b.onclick = function () { openEditor(b.getAttribute('data-edit')); };
+        });
+        card.querySelectorAll('[data-del]').forEach(function (b) {
+            b.onclick = function () { remove(b.getAttribute('data-del')); };
+        });
     }
 
-    function cloudCompress(file, cb) {
+    /* ---------- 数据 ---------- */
+    function load(force) {
+        if (!token()) { render(); return; }
+        if (state.loading) return;
+        if (state.loaded && !force) return;
+        state.loading = true; state.err = '';
+        render();
+        api('/api/admin/news?pageSize=100').then(function (d) {
+            state.loading = false; state.loaded = true;
+            if (!d || !d.ok) { state.err = (d && d.message) || '读取失败'; if (/token|登录|401/i.test((d && d.message) || '')) clear(); }
+            else state.items = d.items || [];
+            render();
+        }).catch(function () {
+            state.loading = false; state.loaded = true;
+            state.err = '网络错误，无法连接服务器';
+            render();
+        });
+    }
+
+    function clear() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} state.items = []; state.loaded = false; }
+
+    function render() { renderSidebar(); renderMain(); }
+
+    function login() {
+        var u = document.getElementById('lg-user'), p = document.getElementById('lg-pass');
+        var msg = document.getElementById('lg-msg');
+        if (!u || !p) return;
+        if (msg) msg.textContent = '登录中…';
+        fetch(API + '/api/admin/login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: u.value.trim(), password: p.value })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d || !d.ok) { if (msg) msg.textContent = (d && d.message) || '登录失败'; return; }
+            try { sessionStorage.setItem(TOKEN_KEY, d.token); } catch (e) {}
+            state.loaded = false;
+            load(true);
+        }).catch(function () { if (msg) msg.textContent = '网络错误，请稍后重试'; });
+    }
+
+    function logout() { clear(); render(); }
+
+    function remove(id) {
+        if (!confirm('确定删除这条新闻？删除后所有访客都看不到。')) return;
+        api('/api/admin/news/' + id, { method: 'DELETE' }).then(function (d) {
+            if (!d || !d.ok) { alert((d && d.message) || '删除失败'); return; }
+            load(true);
+        }).catch(function () { alert('网络错误，删除失败'); });
+    }
+
+    /* ---------- 编辑器 ---------- */
+    function richInput(id, value) {
+        return '<div class="rt" id="' + id + '" contenteditable="true">' + (value == null ? '' : String(value)) + '</div>';
+    }
+    function fv(id) {
+        var el = document.getElementById(id);
+        if (!el) return '';
+        if (el.classList && el.classList.contains('rt')) return san(el.innerHTML.trim());
+        return el.value.trim();
+    }
+    function openEditor(id) {
+        if (!token()) return;
+        var it = null;
+        if (id) state.items.forEach(function (x) { if (String(x.id) === String(id)) it = x; });
+        currentId = it ? it.id : null;
+
+        document.getElementById('editor-title').textContent = it ? '编辑文章' : '发布新文章';
+        document.getElementById('editor-fields').innerHTML =
+            '<div class="form-group"><label>标题</label><input type="text" id="f-title" value="' + (it ? esc(it.title) : '') + '" placeholder="新闻主标题" required></div>' +
+            '<div class="form-row">' +
+              '<div class="form-group"><label>栏目</label><input type="text" id="f-cat" value="' + (it ? esc(it.category || '') : '综合') + '" placeholder="如：返校活动 / 综合"></div>' +
+              '<div class="form-group"><label>编辑 / 作者</label><input type="text" id="f-author" value="' + (it ? esc(it.author || '') : '') + '" placeholder="如：张文轩"></div>' +
+            '</div>' +
+            '<div class="form-group"><label>信息来源</label><input type="text" id="f-source" value="' + (it ? esc(it.source || '') : '新海高人校友会') + '"></div>' +
+            '<div class="form-group"><label>摘要（不填自动截取正文前 80 字）</label><input type="text" id="f-summary" value="' + (it ? esc(it.summary || '') : '') + '"></div>' +
+            '<div class="form-group"><label>封面图（可选，显示在首页缩略图）</label>' +
+              '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +
+                '<input type="file" id="f-cover-file" accept="image/*">' +
+                '<button type="button" class="btn btn-outline btn-sm" id="f-cover-clear">清除封面</button>' +
+                '<span id="f-cover-msg" style="font-size:12px; color:#64748b;"></span>' +
+              '</div>' +
+              '<input type="hidden" id="f-cover" value="' + (it ? esc(it.cover_url || '') : '') + '">' +
+              '<div id="f-cover-prev" style="margin-top:10px;">' + (it && it.cover_url ? '<img src="' + esc(API + it.cover_url) + '" style="max-width:240px; border-radius:4px;">' : '') + '</div>' +
+            '</div>' +
+            '<div class="form-group"><label>正文（加粗/字号/对齐/列表/插图，可直接粘贴）</label>' + richInput('f-content', it ? (it.content || '') : '') + '</div>';
+
+        document.getElementById('f-cover-clear').onclick = function () {
+            document.getElementById('f-cover').value = '';
+            document.getElementById('f-cover-prev').innerHTML = '';
+            if (document.getElementById('f-cover-file')) document.getElementById('f-cover-file').value = '';
+        };
+        document.getElementById('f-cover-file').onchange = function () {
+            var f = this.files && this.files[0];
+            if (!f) return;
+            compress(f, function (dataUrl) {
+                document.getElementById('f-cover').value = 'DATAURL';
+                document.getElementById('f-cover-prev').innerHTML = '<img src="' + dataUrl + '" style="max-width:240px; border-radius:4px;">';
+                document.getElementById('f-cover').dataset.data = dataUrl;
+                document.getElementById('f-cover-msg').textContent = '已选择，保存时上传';
+            });
+        };
+
+        document.getElementById('editor-modal').classList.add('active');
+        document.getElementById('editor-form').onsubmit = submit;
+    }
+
+    function closeEditor() { document.getElementById('editor-modal').classList.remove('active'); }
+
+    function compress(file, cb) {
         var reader = new FileReader();
         reader.onload = function () {
             var img = new Image();
@@ -1481,114 +583,117 @@
         reader.readAsDataURL(file);
     }
 
-    function openCloudEditor(id) {
-        var it = null;
-        if (id) { cloudState.items.forEach(function (x) { if (String(x.id) === String(id)) it = x; }); }
-        var isEdit = !!it;
-        openEditorModal(isEdit ? '编辑线上文章' : '发布线上文章', `
-            <div class="form-group">
-                <label>标题</label>
-                <input type="text" id="cl-title" value="${it ? escapeHtml(it.title) : ''}" placeholder="新闻主标题" required>
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>栏目</label>
-                    <input type="text" id="cl-cat" value="${it ? escapeHtml(it.category || '') : '综合'}" placeholder="如：返校活动 / 综合">
-                </div>
-                <div class="form-group">
-                    <label>编辑 / 作者</label>
-                    <input type="text" id="cl-author" value="${it ? escapeHtml(it.author || '') : ''}" placeholder="如：张文轩">
-                </div>
-            </div>
-            <div class="form-group">
-                <label>信息来源</label>
-                <input type="text" id="cl-source" value="${it ? escapeHtml(it.source || '') : '新海高人校友会'}" placeholder="如：教师教学发展中心">
-            </div>
-            <div class="form-group">
-                <label>摘要（不填则自动截取正文前 80 字）</label>
-                <input type="text" id="cl-summary" value="${it ? escapeHtml(it.summary || '') : ''}">
-            </div>
-            <div class="form-group">
-                <label>封面图（可选，显示在首页缩略图与正文顶部）</label>
-                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                    <input type="file" id="cl-cover-file" accept="image/*">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cl-cover').value=''; document.getElementById('cl-cover-prev').innerHTML=''; document.getElementById('cl-cover-prev').removeAttribute('data-src');">清除封面</button>
-                    <span id="cl-cover-msg" style="font-size:12px; color:#64748b;"></span>
-                </div>
-                <input type="hidden" id="cl-cover" value="${it ? escapeHtml(it.cover_url || '') : ''}">
-                <div id="cl-cover-prev" data-src="${it ? escapeHtml(it.cover_url || '') : ''}" style="margin-top:10px;">${it && it.cover_url ? '<img src="' + CLOUD_API + it.cover_url + '" style="max-width:240px; border-radius:4px;">' : ''}</div>
-            </div>
-            <div class="form-group">
-                <label>正文（支持加粗/字号/对齐/列表/插图，可直接粘贴图片与文字）</label>
-                ${richInput('cl-content', it ? (it.content || '') : '', true)}
-            </div>
-        `, function (e) {
-            e.preventDefault();
-            var title = (document.getElementById('cl-title').value || '').trim();
-            if (!title) { alert('请填写标题'); return; }
-            var payload = {
-                title: title,
-                summary: (document.getElementById('cl-summary').value || '').trim() || null,
-                content: fv('cl-content'),
-                category: (document.getElementById('cl-cat').value || '').trim() || '综合',
-                author: (document.getElementById('cl-author').value || '').trim() || null,
-                source: (document.getElementById('cl-source').value || '').trim() || null,
-                cover_url: document.getElementById('cl-cover').value || null,
-                is_published: true
-            };
-
-            var submitBtn = document.querySelector('#editor-form button[type="submit"]');
-            function send() {
-                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '发布中…'; }
-                var url = CLOUD_API + (isEdit ? '/api/admin/news/' + it.id : '/api/admin/news');
-                fetch(url, {
-                    method: isEdit ? 'PATCH' : 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cloudToken() },
-                    body: JSON.stringify(payload)
-                }).then(function (r) { return r.json(); }).then(function (d) {
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '保存并发布'; }
-                    if (!d || !d.ok) { alert((d && d.message) || '发布失败'); return; }
-                    closeEditor();
-                    loadCloud(true);
-                }).catch(function () {
-                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '保存并发布'; }
-                    alert('网络错误，发布失败');
-                });
-            }
-
-            var fileInput = document.getElementById('cl-cover-file');
-            var file = fileInput && fileInput.files && fileInput.files[0];
-            if (file) {
-                var msg = document.getElementById('cl-cover-msg');
-                if (msg) msg.textContent = '封面上传中…';
-                cloudCompress(file, function (dataUrl) {
-                    fetch(CLOUD_API + '/api/uploads', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ data: dataUrl, mime_type: 'image/jpeg', filename: 'news-cover.jpg', purpose: 'news' })
-                    }).then(function (r) { return r.json(); }).then(function (u) {
-                        if (u && u.ok && u.upload) { payload.cover_url = u.upload.url; }
-                        if (msg) msg.textContent = '';
-                        send();
-                    }).catch(function () { if (msg) msg.textContent = ''; send(); });
-                });
-            } else {
-                send();
-            }
+    function uploadCover(dataUrl) {
+        return fetch(API + '/api/uploads', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: dataUrl, mime_type: 'image/jpeg', filename: 'news-cover.jpg', purpose: 'news' })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d && d.ok && d.upload) return d.upload.url;
+            throw new Error((d && d.message) || '封面上传失败');
         });
     }
 
-    function deleteCloudArticle(id) {
-        if (!confirm('确定删除这条线上新闻吗？删除后所有访客都看不到。')) return;
-        fetch(CLOUD_API + '/api/admin/news/' + id, {
-            method: 'DELETE',
-            headers: { Authorization: 'Bearer ' + cloudToken() }
-        }).then(function (r) { return r.json(); }).then(function (d) {
-            if (!d || !d.ok) { alert((d && d.message) || '删除失败'); return; }
-            loadCloud(true);
-        }).catch(function () { alert('网络错误，删除失败'); });
+    function submit(e) {
+        e.preventDefault();
+        var title = (document.getElementById('f-title').value || '').trim();
+        if (!title) { alert('请填写标题'); return; }
+        var btn = document.getElementById('editor-submit');
+        btn.disabled = true; btn.textContent = '保存中…';
+
+        var coverEl = document.getElementById('f-cover');
+        var pending = coverEl && coverEl.dataset ? coverEl.dataset.data : '';
+
+        var step = pending ? uploadCover(pending) : Promise.resolve(coverEl ? coverEl.value : '');
+        step.then(function (coverUrl) {
+            var payload = {
+                title: title,
+                summary: (document.getElementById('f-summary').value || '').trim() || null,
+                content: fv('f-content'),
+                category: (document.getElementById('f-cat').value || '').trim() || '综合',
+                author: (document.getElementById('f-author').value || '').trim() || null,
+                source: (document.getElementById('f-source').value || '').trim() || null,
+                cover_url: coverUrl && coverUrl !== 'DATAURL' ? coverUrl : null,
+                is_published: true
+            };
+            var url = currentId ? '/api/admin/news/' + currentId : '/api/admin/news';
+            return api(url, { method: currentId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        }).then(function (d) {
+            btn.disabled = false; btn.textContent = '保存并发布';
+            if (!d || !d.ok) { alert((d && d.message) || '保存失败'); return; }
+            closeEditor();
+            load(true);
+        }).catch(function (err) {
+            btn.disabled = false; btn.textContent = '保存并发布';
+            alert(err && err.message ? err.message : '网络错误，保存失败');
+        });
     }
 
+    /* ---------- 富文本工具条 ---------- */
+    (function initRich() {
+        var bar = document.getElementById('rt-toolbar');
+        var lastRT = null;
+        document.addEventListener('focusin', function (e) {
+            if (e.target.classList && e.target.classList.contains('rt')) lastRT = e.target;
+        });
+        bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        bar.addEventListener('click', function (e) {
+            var btn = e.target.closest('button'); if (!btn) return;
+            e.preventDefault();
+            var rt = lastRT || document.querySelector('#editor-fields .rt'); if (!rt) return;
+            rt.focus();
+            if (btn.dataset.cmd) document.execCommand(btn.dataset.cmd, false, null);
+            else if (btn.dataset.size) document.execCommand('fontSize', false, btn.dataset.size);
+            else if (btn.id === 'rt-img') document.getElementById('rt-file').click();
+        });
+        document.getElementById('rt-file').addEventListener('change', function () {
+            var f = this.files && this.files[0];
+            if (f) insertImage(f);
+            this.value = '';
+        });
+        document.addEventListener('paste', function (e) {
+            var rt = e.target;
+            if (!rt.classList || !rt.classList.contains('rt')) return;
+            var dt = e.clipboardData || window.clipboardData; if (!dt) return;
+            var items = dt.items || [];
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.indexOf('image') === 0) {
+                    e.preventDefault();
+                    insertImage(items[i].getAsFile());
+                    return;
+                }
+            }
+        });
+        function insertImage(file) {
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+                var img = new Image();
+                img.onload = function () {
+                    var maxW = 1000, w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                    var cv = document.createElement('canvas');
+                    cv.width = w; cv.height = h;
+                    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+                    var url = cv.toDataURL('image/jpeg', 0.86);
+                    var rt = lastRT || document.querySelector('#editor-fields .rt');
+                    if (rt) { rt.focus(); document.execCommand('insertHTML', false, '<img src="' + url + '" alt="">'); }
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    })();
+
+    /* ---------- 启动 ---------- */
+    window.openEditor = openEditor;
+    window.closeEditor = closeEditor;
+    window.login = login;
+    window.logout = logout;
+    window.load = load;
+
+    render();
+    load(false);
+})();
 </script>
 </body>
 </html>
