@@ -455,7 +455,7 @@
     var SEED_CATS = ['综合时讯', '人才培养', '学术科研', '交流合作', '校友人物', '青青校园'];
 
     var state = {
-        token: '', items: [], cats: [], catItems: [], covers: {},
+        token: '', items: [], cats: [], catItems: [], catApiOk: false, covers: {},
         module: 'overview', keyword: '', editing: null, cover: '', stage: 'admin'
     };
 
@@ -562,6 +562,7 @@
             pub.forEach(function (it) { state.covers[it.id] = it.cover_url || ''; });
             state.items = admin;
             var catItems = (res[2] && res[2].items) || [];
+            state.catApiOk = !!(res[2] && res[2].ok);
             var cats = catItems.map(function (x) { return x.name; });
             if (!cats.length) cats = (res[1] && res[1].categories) || [];
             state.items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
@@ -676,8 +677,11 @@
             '<p>栏目决定前台“专题推荐”的顺序和左侧竖排标签：可新增、改名（该栏目下新闻自动跟着改名）、删除（先指定新闻迁到哪个栏目）。</p></div>' +
             '<div class="panel-actions"><button class="btn btn-outline" onclick="reload()">刷新</button></div></div>';
 
-        html += '<div class="card"><div class="card-header"><h3>新建栏目</h3><span class="pill">最多 20 字</span></div>' +
-            '<div style="display:flex;gap:10px;padding:16px;flex-wrap:wrap;">' +
+        if (!state.catApiOk) {
+            html += '<div class="hint-box">后端栏目接口还没上线（Render 上的后端需要重新部署一次）。现在列表来自新闻里已有的分类，新增／改名／删除要等后端更新后才能用。</div>';
+        }
+
+        html += '<div class="card"><div class="card-header"><h3>新建栏目</h3><span class="pill">最多 20 字</span></div>' +            '<div style="display:flex;gap:10px;padding:16px;flex-wrap:wrap;">' +
             '<input id="new-cat" placeholder="例如：校庆专栏" style="flex:1;min-width:200px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px">' +
             '<button class="btn btn-primary" onclick="addCategory()">＋ 添加栏目</button></div></div>';
 
