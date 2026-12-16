@@ -455,7 +455,7 @@
     var SEED_CATS = ['综合时讯', '人才培养', '学术科研', '交流合作', '校友人物', '青青校园'];
 
     var state = {
-        token: '', items: [], cats: [], covers: {},
+        token: '', items: [], cats: [], catItems: [], covers: {},
         module: 'overview', keyword: '', editing: null, cover: '', stage: 'admin'
     };
 
@@ -553,16 +553,25 @@
     function load() {
         return Promise.all([
             api('/api/admin/news?pageSize=100'),
-            fetch(API + '/api/news?pageSize=50').then(function (r) { return r.json(); }).catch(function () { return {}; })
+            fetch(API + '/api/news?pageSize=50').then(function (r) { return r.json(); }).catch(function () { return {}; }),
+            fetch(API + '/api/news-categories').then(function (r) { return r.json(); }).catch(function () { return {}; })
         ]).then(function (res) {
             var admin = (res[0] && res[0].items) || [];
             var pub = (res[1] && res[1].items) || [];
             state.covers = {};
             pub.forEach(function (it) { state.covers[it.id] = it.cover_url || ''; });
             state.items = admin;
-            var cats = (res[1] && res[1].categories) || [];
+            var catItems = (res[2] && res[2].items) || [];
+            var cats = catItems.map(function (x) { return x.name; });
+            if (!cats.length) cats = (res[1] && res[1].categories) || [];
             state.items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+            state.catItems = catItems.length
+                ? catItems
+                : cats.map(function (c) { return { id: null, name: c, count: 0, managed: false }; });
             state.cats = cats.length ? cats : SEED_CATS.slice();
+            if (state.module.indexOf('cat:') === 0 && state.cats.indexOf(state.module.slice(4)) < 0) {
+                state.module = 'categories';
+            }
             renderSidebar();
             renderMain();
         }).catch(function (err) { toast(err.message, true); });
@@ -595,6 +604,9 @@
         state.cats.forEach(function (cat) { html += navItem('cat:' + cat, cat, byCat(cat).length); });
         html += '</div><button class="sidebar-add-btn" onclick="openEditor(null,null,true)">＋ 新栏目／发布新闻</button>';
 
+        html += '<div class="sidebar-section"><div class="sidebar-section-title">设置</div>' +
+            navItem('categories', '栏目管理', state.cats.length) + '</div>';
+
         html += '<div class="sidebar-section"><div class="sidebar-section-title">右侧红看板</div>' +
             navItem('red:latest', '最新动态', Math.min(3, state.items.length)) +
             navItem('red:media', '媒体海高', mediaItems().length) + '</div>';
@@ -620,6 +632,7 @@
         var m = $('admin-main');
         if (state.stage === 'front') { renderFront(); return; }
         if (state.module === 'topics') return renderTopics(m);
+        if (state.module === 'categories') return renderCategories(m);
         if (state.module === 'all') return renderNewsList(m, null);
         if (state.module.indexOf('cat:') === 0) return renderNewsList(m, state.module.slice(4));
         if (state.module === 'red:latest') return renderRed(m, '最新动态', state.items.slice(0, 3));
@@ -656,6 +669,85 @@
 
         m.innerHTML = html;
     }
+
+    /* ---- 栏目管理 ---- */
+    function renderCategories(m) {
+        var html = '<div class="panel-header"><div><h2>栏目管理</h2>' +
+            '<p>栏目决定前台“专题推荐”的顺序和左侧竖排标签：可新增、改名（该栏目下新闻自动跟着改名）、删除（先指定新闻迁到哪个栏目）。</p></div>' +
+            '<div class="panel-actions"><button class="btn btn-outline" onclick="reload()">刷新</button></div></div>';
+
+        html += '<div class="card"><div class="card-header"><h3>新建栏目</h3><span class="pill">最多 20 字</span></div>' +
+            '<div style="display:flex;gap:10px;padding:16px;flex-wrap:wrap;">' +
+            '<input id="new-cat" placeholder="例如：校庆专栏" style="flex:1;min-width:200px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px">' +
+            '<button class="btn btn-primary" onclick="addCategory()">＋ 添加栏目</button></div></div>';
+
+        html += '<div class="card"><div class="card-header"><h3>全部栏目 · ' + state.catItems.length + ' 个</h3>' +
+            '<span class="pill">排序即前台专题顺序</span></div>';
+        if (!state.catItems.length) {
+            html += '<div class="empty-state">还没有栏目，先在上方添加一个。</div>';
+        }
+        state.catItems.forEach(function (c, i) {
+            html += '<div class="list-row">' +
+                '<div class="list-thumb" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:#94a3b8;">' + (i + 1) + '</div>' +
+                '<div class="list-info">' +
+                '<input id="cat-name-' + i + '" value="' + esc(c.name) + '" style="width:100%;max-width:320px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px">' +
+                '<div class="list-meta"><span>' + c.count + ' 篇新闻</span>' +
+                (c.managed ? '<span class="pill ok">已登记</span>' : '<span class="pill draft">历史分类</span>') + '</div></div>' +
+                '<div class="list-actions">' +
+                '<button class="btn btn-edit btn-sm" onclick="renameCategory(' + i + ')">保存名称</button>' +
+                '<button class="btn btn-delete btn-sm" onclick="deleteCategory(' + i + ')">删除</button>' +
+                '</div></div>';
+        });
+        html += '</div>';
+        m.innerHTML = html;
+    }
+
+    window.addCategory = function () {
+        var el = $('new-cat');
+        var name = el ? el.value.trim() : '';
+        if (!name) { toast('请输入栏目名称', true); return; }
+        api('/api/admin/news-categories', { method: 'POST', body: { name: name } })
+            .then(function (d) { toast(d.message || '栏目已添加'); return load(); })
+            .catch(function (e) { toast(e.message, true); });
+    };
+
+    window.renameCategory = function (i) {
+        var c = state.catItems[i];
+        if (!c) return;
+        var el = $('cat-name-' + i);
+        var to = el ? el.value.trim() : '';
+        if (!to) { toast('名称不能为空', true); return; }
+        if (to === c.name) { toast('名称未变化'); return; }
+        api('/api/admin/news-categories/rename', { method: 'POST', body: { from: c.name, to: to } })
+            .then(function (d) { toast(d.message || '已改名'); return load(); })
+            .catch(function (e) { toast(e.message, true); });
+    };
+
+    window.deleteCategory = function (i) {
+        var c = state.catItems[i];
+        if (!c) return;
+        var others = state.cats.filter(function (x) { return x !== c.name; });
+        var to = '';
+        if (c.count > 0) {
+            if (!others.length) { toast('至少要保留一个栏目来承接这些新闻', true); return; }
+            var ans = prompt('「' + c.name + '」下还有 ' + c.count + ' 篇新闻。\n先输入要迁移到的栏目（可选：' + others.join('、') + '），留空取消。', others[0]);
+            if (ans === null) return;
+            to = ans.trim();
+            if (!to) return;
+            if (others.indexOf(to) < 0) { toast('请填写已有栏目：' + others.join('、'), true); return; }
+            if (!confirm('确认删除「' + c.name + '」，并把 ' + c.count + ' 篇新闻迁移到「' + to + '」？')) return;
+        } else if (!confirm('确定删除空栏目「' + c.name + '」？')) {
+            return;
+        }
+        if (!c.managed || !c.id) {
+            if (!to) { toast('该栏目下没有新闻，无需删除', true); return; }
+        }
+        var req = (c.managed && c.id)
+            ? api('/api/admin/news-categories/' + encodeURIComponent(c.id) + (to ? '?to=' + encodeURIComponent(to) : ''), { method: 'DELETE' })
+            : api('/api/admin/news-categories?name=' + encodeURIComponent(c.name) + '&to=' + encodeURIComponent(to), { method: 'DELETE' });
+        req.then(function (d) { toast(d.message || '栏目已删除'); return load(); })
+            .catch(function (e) { toast(e.message, true); });
+    };
 
     /* ---- 专题推荐 ---- */
     function renderTopics(m) {
