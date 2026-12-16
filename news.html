@@ -461,6 +461,13 @@
     /* 数据未就绪时先不显示设计稿占位骨架，避免刷新过程闪一下“此处填写…” */
     body.news-booting .page-container { visibility: hidden; }
     body.news-ready .page-container { visibility: visible; }
+    /* 数据不足时按真实条数自适应，空位不占版面 */
+    .hero-grid.single { grid-template-columns: 1fr; }
+    .hero-grid.single .hero-right { display: none; }
+    .topics-grid.cols-1 { grid-template-columns: 1fr; }
+    .topics-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .topics-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .section-hidden { display: none !important; }
 
     /* ==========================================
        数据接入态的图片与空态样式（不改变原版视觉）
@@ -1151,51 +1158,48 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
     <section class="hero-grid">
         <div class="hero-left">
             <div class="hero-bg"></div>
-            <div class="hero-stage-screen">
-                <h4>图片/主视觉留白区</h4>
-            </div>
             <div class="hero-overlay">
                 <span class="badge-toutiao">头条新闻</span>
-                <h2>此处填写头条新闻主标题（可替换为返校活动或母校要闻）</h2>
-                <p>此处填写头条新闻摘要或导语内容，建议控制在 80 字以内，简明扼要展示新闻核心信息，后续接入后端可直接渲染。</p>
+                <h2></h2>
+                <p></p>
             </div>
         </div>
 
         <div class="hero-right">
-            <div class="hero-side-item highlight">
+            <div class="hero-side-item highlight" style="display:none">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写高亮新闻标题（第一条）</div>
+                    <div class="hero-side-date"></div>
+                    <div class="hero-side-title"></div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"></div>
             </div>
-            <div class="hero-side-item">
+            <div class="hero-side-item" style="display:none">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第二条）</div>
+                    <div class="hero-side-date"></div>
+                    <div class="hero-side-title"></div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"></div>
             </div>
-            <div class="hero-side-item">
+            <div class="hero-side-item" style="display:none">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第三条）</div>
+                    <div class="hero-side-date"></div>
+                    <div class="hero-side-title"></div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"></div>
             </div>
-            <div class="hero-side-item">
+            <div class="hero-side-item" style="display:none">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第四条）</div>
+                    <div class="hero-side-date"></div>
+                    <div class="hero-side-title"></div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"></div>
             </div>
-            <div class="hero-side-item">
+            <div class="hero-side-item" style="display:none">
                 <div class="hero-side-text">
-                    <div class="hero-side-date">YYYY.MM.DD</div>
-                    <div class="hero-side-title">此处填写新闻列表标题（第五条）</div>
+                    <div class="hero-side-date"></div>
+                    <div class="hero-side-title"></div>
                 </div>
-                <div class="hero-side-thumb">图片</div>
+                <div class="hero-side-thumb"></div>
             </div>
         </div>
     </section>
@@ -1214,36 +1218,28 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
         </div>
 
         <div class="topics-grid">
-            <div class="topic-card">
-                <div class="topic-poster poster-red">
-                    专题海报一<br>标题留白
-                </div>
+            <div class="topic-card" style="display:none">
+                <div class="topic-poster poster-red"></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题一标题</span>
+                    <span class="topic-card-title"></span>
                 </div>
             </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-purple">
-                    专题海报二<br>标题留白
-                </div>
+            <div class="topic-card" style="display:none">
+                <div class="topic-poster poster-purple"></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题二标题</span>
+                    <span class="topic-card-title"></span>
                 </div>
             </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-blue">
-                    专题海报三<br>标题留白
-                </div>
+            <div class="topic-card" style="display:none">
+                <div class="topic-poster poster-blue"></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题三标题</span>
+                    <span class="topic-card-title"></span>
                 </div>
             </div>
-            <div class="topic-card">
-                <div class="topic-poster poster-cyan">
-                    专题海报四<br>标题留白
-                </div>
+            <div class="topic-card" style="display:none">
+                <div class="topic-poster poster-cyan"></div>
                 <div class="topic-card-bottom">
-                    <span class="topic-card-title">专题四标题</span>
+                    <span class="topic-card-title"></span>
                 </div>
             </div>
         </div>
@@ -1264,29 +1260,29 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
             <div class="news-feed">
                 <div class="feed-item">
                     <div class="feed-thumb-wrap">
-                        图片留白
+                        
                         <div class="feed-date-badge">
-                            <div class="day">DD</div>
-                            <div class="ym">YYYY.MM</div>
+                            
+                            <div class="ym"></div>
                         </div>
                     </div>
                     <div class="feed-content">
-                        <h3>此处填写左侧图文新闻标题一</h3>
-                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                        <h3></h3>
+                        <p></p>
                     </div>
                 </div>
 
                 <div class="feed-item">
                     <div class="feed-thumb-wrap">
-                        图片留白
+                        
                         <div class="feed-date-badge">
-                            <div class="day">DD</div>
-                            <div class="ym">YYYY.MM</div>
+                            
+                            <div class="ym"></div>
                         </div>
                     </div>
                     <div class="feed-content">
-                        <h3>此处填写左侧图文新闻标题二</h3>
-                        <p>此处填写左侧图文新闻摘要内容。建议补充时间、地点、人物、事件等核心要素，保持行文简洁流畅，方便后续接入动态数据。</p>
+                        <h3></h3>
+                        <p></p>
                     </div>
                 </div>
             </div>
@@ -1300,24 +1296,24 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
             <div class="purple-list">
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        
+                        <div class="ym"></div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第一条动态标题</div>
+                    <div class="purple-title"></div>
                 </div>
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        
+                        <div class="ym"></div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第二条动态标题</div>
+                    <div class="purple-title"></div>
                 </div>
                 <div class="purple-item">
                     <div class="purple-date">
-                        <div class="day">DD</div>
-                        <div class="ym">YYYY.MM</div>
+                        
+                        <div class="ym"></div>
                     </div>
-                    <div class="purple-title">此处填写红色看板第三条动态标题</div>
+                    <div class="purple-title"></div>
                 </div>
             </div>
         </div>
@@ -1392,7 +1388,6 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
     </div>
 </footer>
 
-<script src="assets/news-fix.js?v=20261216b"></script>
 <script src="site.js?v=20261216"></script>
 <script>
 (function(){var t=document.getElementById("navToggle");if(t){t.addEventListener("click",function(){document.body.classList.toggle("nav-open");});}})();
@@ -1489,7 +1484,7 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
                 bind(heroBox, top.slug);
             }
 
-            /* ---------- 2. 右侧 5 条快讯（不足 5 条时余位保留设计稿占位） ---------- */
+            /* ---------- 2. 右侧 5 条快讯（只有真实新闻才显示，空位不占版面） ---------- */
             var sides = qa('.hero-right .hero-side-item');
             items.slice(1, 1 + sides.length).forEach(function (it, i) {
                 var box = sides[i];
@@ -1504,9 +1499,13 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
                 if (tEl) tEl.textContent = it.title || '';
                 if (th) th.innerHTML = it.cover_url
                     ? '<img src="' + esc(abs(it.cover_url)) + '" alt="">'
-                    : '<span style="font-size:.75rem;">图片</span>';
+                    : '';
                 bind(box, it.slug);
             });
+            if (!items.slice(1, 1 + sides.length).length) {
+                var heroGridEl = q('.hero-grid');
+                if (heroGridEl) heroGridEl.classList.add('single');
+            }
 
             /* ---------- 3. 专题推荐（前 4 个栏目） ---------- */
             var cats = managed.length
@@ -1521,9 +1520,18 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
             function latestOf(cat) { return items.filter(function (it) { return it.category === cat; })[0]; }
             function renderTopics() {
                 var pageCats = cats.slice(topicPage * PER, topicPage * PER + PER);
+                var gridEl = q('.topics-grid');
+                if (gridEl) {
+                    var n = Math.min(pageCats.length, 4);
+                    gridEl.className = 'topics-grid' + (n > 0 && n < 4 ? ' cols-' + n : '');
+                }
+                var topicsSec = q('.topics-section');
+                if (topicsSec) topicsSec.classList.toggle('section-hidden', !cats.length);
+                var arrowBox = q('.section-arrows');
+                if (arrowBox) arrowBox.style.display = cats.length > 4 ? '' : 'none';
                 cards.forEach(function (card, i) {
                     var cat = pageCats[i];
-                    if (!cat) { card.style.display = ''; return; }   /* 不足 4 个栏目：余位保留设计稿占位 */
+                    if (!cat) { card.style.display = 'none'; return; }
                     card.style.display = '';
                     var top1 = latestOf(cat);
                     var cover = top1 && top1.cover_url ? abs(top1.cover_url) : '';
@@ -1551,14 +1559,14 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
                 if (!feed) return;
                 var list = items.filter(function (it) { return it.category === cat; });
                 if (!list.length) {
-                    feed.innerHTML = '<div class="empty-tip">该栏目暂无新闻，可在「新闻后台」发布。</div>';
+                    feed.innerHTML = '';
                     return;
                 }
                 feed.innerHTML = list.map(function (it) {
                     var dt = parts(it.published_at);
                     return '<div class="feed-item" data-slug="' + esc(it.slug) + '">' +
                         '<div class="feed-thumb-wrap">' +
-                            (it.cover_url ? '<img src="' + esc(abs(it.cover_url)) + '" alt="">' : '图片留白') +
+                            (it.cover_url ? '<img src="' + esc(abs(it.cover_url)) + '" alt="">' : '') +
                             '<div class="feed-date-badge"><div class="day">' + dt.day + '</div><div class="ym">' + dt.ym + '</div></div>' +
                         '</div>' +
                         '<div class="feed-content"><h3>' + esc(it.title) + '</h3>' +
@@ -1603,7 +1611,7 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
             }
             function renderRed(list) {
                 if (!redList) return;
-                if (!list || !list.length) { redList.innerHTML = '<div class="empty-tip">暂无动态</div>'; return; }
+                if (!list || !list.length) { redList.innerHTML = ''; return; }
                 redList.innerHTML = list.slice(0, 3).map(function (it) {
                     var dt = parts(it.published_at);
                     return '<div class="purple-item" data-slug="' + esc(it.slug) + '">' +
