@@ -566,9 +566,20 @@
             var cats = catItems.map(function (x) { return x.name; });
             if (!cats.length) cats = (res[1] && res[1].categories) || [];
             state.items.forEach(function (it) { if (it.category && cats.indexOf(it.category) < 0) cats.push(it.category); });
+            var extras = extraCats();
+            extras.forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
             state.catItems = catItems.length
-                ? catItems
-                : cats.map(function (c) { return { id: null, name: c, count: 0, managed: false }; });
+                ? catItems.slice()
+                : cats.map(function (c) {
+                    return {
+                        id: null, name: c, managed: false,
+                        count: state.items.filter(function (it) { return (it.category || '未分类') === c; }).length
+                    };
+                });
+            extras.forEach(function (c) {
+                var hit = state.catItems.some(function (x) { return x.name === c; });
+                if (!hit) state.catItems.push({ id: null, name: c, count: 0, managed: false, extra: true });
+            });
             state.cats = cats.length ? cats : SEED_CATS.slice();
             if (state.module.indexOf('cat:') === 0 && state.cats.indexOf(state.module.slice(4)) < 0) {
                 state.module = 'categories';
@@ -671,6 +682,39 @@
         m.innerHTML = html;
     }
 
+    /* ================= 栏目操作的兼容层 ================= */
+    // 后端栏目接口还没部署时，用“逐篇改新闻分类”的方式实现改名/合并，
+    // 新增的空栏目先存在本机浏览器里，后端上线后自动切到真接口。
+    var EXTRA_KEY = 'xinhaigao_extra_cats';
+    function extraCats() {
+        try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function setExtraCats(list) {
+        try { localStorage.setItem(EXTRA_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function moveArticles(from, to) {
+        var list = state.items.filter(function (it) { return (it.category || '未分类') === from; });
+        var done = 0;
+        var chain = Promise.resolve();
+        list.forEach(function (it) {
+            chain = chain.then(function () {
+                return api('/api/admin/news/' + encodeURIComponent(it.id)).then(function (d) {
+                    var a = (d && d.article) || {};
+                    return api('/api/admin/news/' + encodeURIComponent(it.id), {
+                        method: 'PATCH',
+                        body: {
+                            title: a.title, summary: a.summary, content: a.content, cover_url: a.cover_url,
+                            category: to, author: a.author, source: a.source,
+                            is_published: a.is_published !== false,
+                            published_at: a.published_at
+                        }
+                    });
+                }).then(function () { done += 1; });
+            });
+        });
+        return chain.then(function () { return done; });
+    }
+
     /* ---- 栏目管理 ---- */
     function renderCategories(m) {
         var html = '<div class="panel-header"><div><h2>栏目管理</h2>' +
@@ -678,7 +722,7 @@
             '<div class="panel-actions"><button class="btn btn-outline" onclick="reload()">刷新</button></div></div>';
 
         if (!state.catApiOk) {
-            html += '<div class="hint-box">后端栏目接口还没上线（Render 上的后端需要重新部署一次）。现在列表来自新闻里已有的分类，新增／改名／删除要等后端更新后才能用。</div>';
+            html += '<div class="hint-box">后端栏目接口还没上线（Render 需重新部署一次）。现在「改名 / 删除」走兼容模式：直接逐篇修改新闻的分类；「新增」的空栏目先记在本机浏览器，后端上线后自动转为正式栏目。</div>';
         }
 
         html += '<div class="card"><div class="card-header"><h3>新建栏目</h3><span class="pill">最多 20 字</span></div>' +            '<div style="display:flex;gap:10px;padding:16px;flex-wrap:wrap;">' +
@@ -710,6 +754,14 @@
         var el = $('new-cat');
         var name = el ? el.value.trim() : '';
         if (!name) { toast('请输入栏目名称', true); return; }
+        if (state.cats.indexOf(name) >= 0) { toast('该栏目已存在', true); return; }
+        if (!state.catApiOk) {
+            var list = extraCats();
+            if (list.indexOf(name) < 0) list.push(name);
+            setExtraCats(list);
+            toast('已添加栏目「' + name + '」（后端接口上线后会转为正式栏目）');
+            return load();
+        }
         api('/api/admin/news-categories', { method: 'POST', body: { name: name } })
             .then(function (d) { toast(d.message || '栏目已添加'); return load(); })
             .catch(function (e) { toast(e.message, true); });
@@ -722,6 +774,20 @@
         var to = el ? el.value.trim() : '';
         if (!to) { toast('名称不能为空', true); return; }
         if (to === c.name) { toast('名称未变化'); return; }
+        if (state.cats.indexOf(to) >= 0) { toast('「' + to + '」已存在', true); return; }
+        if (!state.catApiOk) {
+            if (!confirm('把栏目「' + c.name + '」改名为「' + to + '」？该栏目下 ' + c.count + ' 篇新闻会一起改过去。')) return;
+            moveArticles(c.name, to)
+                .then(function (n) {
+                    var list = extraCats();
+                    var at = list.indexOf(c.name);
+                    if (at > -1) { list[at] = to; setExtraCats(list); }
+                    toast('已改名，同步迁移 ' + n + ' 篇新闻');
+                    return load();
+                })
+                .catch(function (e) { toast(e.message, true); });
+            return;
+        }
         api('/api/admin/news-categories/rename', { method: 'POST', body: { from: c.name, to: to } })
             .then(function (d) { toast(d.message || '已改名'); return load(); })
             .catch(function (e) { toast(e.message, true); });
@@ -743,9 +809,21 @@
         } else if (!confirm('确定删除空栏目「' + c.name + '」？')) {
             return;
         }
-        if (!c.managed || !c.id) {
-            if (!to) { toast('该栏目下没有新闻，无需删除', true); return; }
+
+        // 后端栏目接口未上线：走兼容模式
+        if (!state.catApiOk) {
+            var drop = function () {
+                var list = extraCats();
+                var at = list.indexOf(c.name);
+                if (at > -1) { list.splice(at, 1); setExtraCats(list); }
+            };
+            if (!c.count) { drop(); toast('栏目已删除'); return load(); }
+            moveArticles(c.name, to)
+                .then(function (n) { drop(); toast('栏目已删除，' + n + ' 篇新闻已迁移到「' + to + '」'); return load(); })
+                .catch(function (e) { toast(e.message, true); });
+            return;
         }
+
         var req = (c.managed && c.id)
             ? api('/api/admin/news-categories/' + encodeURIComponent(c.id) + (to ? '?to=' + encodeURIComponent(to) : ''), { method: 'DELETE' })
             : api('/api/admin/news-categories?name=' + encodeURIComponent(c.name) + '&to=' + encodeURIComponent(to), { method: 'DELETE' });
