@@ -50,7 +50,10 @@
     }
 
     /* ========== 主体布局 ========== */
-    .app-layout { display: flex; min-height: calc(100vh - 64px); }
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar-foot { margin-top: auto; padding: 14px 16px 4px; border-top: 1px solid #eef2f7; display: flex; gap: 8px; }
+    .side-link { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; font-size: 13px; color: #475569; cursor: pointer; font-family: inherit; }
+    .side-link:hover { border-color: #94070A; color: #94070A; }
 
     /* ========== 左侧边栏 ========== */
     .sidebar {
@@ -314,18 +317,7 @@
 </head>
 <body>
 
-<!-- ========== 顶部导航 ========== -->
-<header class="top-bar">
-    <div class="brand">
-        <div class="brand-logo">新</div>
-        <span class="brand-name">新海高人新闻网 · 后台管理</span>
-    </div>
-    <div class="top-tabs">
-        <button class="top-tab active" id="tab-admin" onclick="switchStage('admin')">后台管理</button>
-        <button class="top-tab" id="tab-front" onclick="switchStage('front')">前台预览</button>
-        <button class="top-tab" id="tab-logout" onclick="logout()" style="display:none">退出</button>
-    </div>
-</header>
+
 
 <!-- ========== 登录 ========== -->
 <div class="login-wrap" id="login-wrap" style="display:none">
@@ -477,14 +469,18 @@
     function showLogin() {
         $('login-wrap').style.display = 'flex';
         $('app-layout').style.display = 'none';
-        $('tab-logout').style.display = 'none';
-        $('tab-admin').classList.add('active');
-        $('tab-front').classList.remove('active');
+        setStageTabs('admin', false);
     }
     function showApp() {
         $('login-wrap').style.display = 'none';
         $('app-layout').style.display = 'flex';
-        $('tab-logout').style.display = '';
+    }
+    function setStageTabs(stage, logged) {
+        var front = stage === 'front';
+        var a = $('tab-admin'), f = $('tab-front'), out = $('tab-logout');
+        if (a) a.classList.toggle('active', !front);
+        if (f) f.classList.toggle('active', front);
+        if (out) out.style.display = logged ? '' : 'none';
     }
     window.login = function (e) {
         if (e) e.preventDefault();
@@ -550,6 +546,10 @@
             html += '<button class="sidebar-item ' + (state.filter === cat ? 'active' : '') + '" onclick="filterBy(\'' + esc(cat).replace(/'/g, '') + '\')"><span>' + esc(cat) + '</span><span class="badge">' + (c[cat] || 0) + '</span></button>';
         });
         html += '</div><button class="sidebar-add-btn" onclick="openEditor()">＋ 发布新新闻</button>';
+        html += '<div class="sidebar-foot">' +
+            '<button class="side-link" id="tab-front" onclick="switchStage(\'front\')">前台预览</button>' +
+            '<button class="side-link" id="tab-logout" onclick="logout()">退出登录</button>' +
+            '<span id="tab-admin" style="display:none"></span></div>';
         $('admin-sidebar').innerHTML = html;
     }
     window.filterBy = function (cat) {
@@ -622,8 +622,7 @@
         var front = stage === 'front';
         a.style.display = front ? 'none' : '';
         f.style.display = front ? '' : 'none';
-        $('tab-admin').classList.toggle('active', !front);
-        $('tab-front').classList.toggle('active', front);
+        setStageTabs(stage, true);
         if (front) { var ifr = f.querySelector('iframe'); if (ifr) ifr.src = 'news.html?t=' + Date.now(); }
     };
     window.previewArticle = function (slug) {
