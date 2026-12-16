@@ -718,7 +718,7 @@
     /* ---- 栏目管理 ---- */
     function renderCategories(m) {
         var html = '<div class="panel-header"><div><h2>栏目管理</h2>' +
-            '<p>栏目决定前台“专题推荐”的顺序和左侧竖排标签：可新增、改名（该栏目下新闻自动跟着改名）、删除（先指定新闻迁到哪个栏目）。</p></div>' +
+            '<p>栏目名可直接在输入框里改，按回车或点「保存名称」即生效（该栏目下新闻的分类会一起改）；删除时先选新闻迁到哪个栏目。</p></div>' +
             '<div class="panel-actions"><button class="btn btn-outline" onclick="reload()">刷新</button></div></div>';
 
         if (!state.catApiOk) {
@@ -738,7 +738,7 @@
             html += '<div class="list-row">' +
                 '<div class="list-thumb" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:#94a3b8;">' + (i + 1) + '</div>' +
                 '<div class="list-info">' +
-                '<input id="cat-name-' + i + '" value="' + esc(c.name) + '" style="width:100%;max-width:320px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px">' +
+                '<input id="cat-name-' + i + '" value="' + esc(c.name) + '" title="可直接修改名称，回车保存" onkeydown="if(event.key===\'Enter\'){event.preventDefault();renameCategory(' + i + ');}" style="width:100%;max-width:320px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px">' +
                 '<div class="list-meta"><span>' + c.count + ' 篇新闻</span>' +
                 (c.managed ? '<span class="pill ok">已登记</span>' : '<span class="pill draft">历史分类</span>') + '</div></div>' +
                 '<div class="list-actions">' +
