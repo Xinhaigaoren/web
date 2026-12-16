@@ -482,10 +482,27 @@
         color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.35);
     }
     .topic-poster .poster-text small { font-size: .72rem; font-weight: 400; opacity: .85; margin-top: .35rem; }
+    /* 有真实封面时：分类名压在底部一条渐变上，避免和封面里的文字重叠 */
+    .topic-poster:has(img) .poster-text {
+        justify-content: flex-end; align-items: flex-start; text-align: left;
+        font-size: 1.05rem; padding: 1.1rem 1.3rem;
+        background: linear-gradient(to top, rgba(20,6,6,.9) 0%, rgba(20,6,6,.35) 42%, rgba(20,6,6,0) 72%);
+    }
     .feed-thumb-wrap { overflow: hidden; }
     .feed-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .empty-tip { padding: 2.4rem 0; color: #999; font-size: .95rem; }
     .purple-list .empty-tip { color: rgba(255,255,255,.75); }
+
+    /* ==========================================
+       按数据量自适应：不要让空位撑出大片留白
+       ========================================== */
+    .hero-pic { filter: brightness(0.3) saturate(0.85) blur(7px); transform: scale(1.08); }
+    .hero-grid.single { grid-template-columns: 1fr; }
+    .hero-grid.single .hero-right { display: none; }
+    .topics-grid.cols-1 { grid-template-columns: 1fr; }
+    .topics-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .topics-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .section-hidden { display: none; }
 
     /* ==========================================
        接入官网顶部导航 + 页脚（与 index.html 同源样式）
@@ -1488,6 +1505,11 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
                     : '<span style="font-size:.75rem;">图片</span>';
                 bind(box, it.slug);
             });
+            var shownSides = sides.filter(function (b) { return b.style.display !== 'none'; }).length;
+            if (!shownSides) {
+                var heroGrid = q('.hero-grid');
+                if (heroGrid) heroGrid.classList.add('single');
+            }
 
             /* ---------- 3. 专题推荐（前 4 个栏目） ---------- */
             var cats = managed.length
@@ -1503,6 +1525,15 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
             function latestOf(cat) { return items.filter(function (it) { return it.category === cat; })[0]; }
             function renderTopics() {
                 var pageCats = cats.slice(topicPage * PER, topicPage * PER + PER);
+                var gridEl = q('.topics-grid');
+                if (gridEl) {
+                    var n = Math.min(pageCats.length, 4);
+                    gridEl.className = 'topics-grid' + (n > 0 && n < 4 ? ' cols-' + n : '');
+                }
+                var topicsSec = q('.topics-section');
+                if (topicsSec) topicsSec.classList.toggle('section-hidden', !cats.length);
+                var arrows = q('.section-arrows');
+                if (arrows) arrows.style.display = cats.length > 4 ? '' : 'none';
                 cards.forEach(function (card, i) {
                     var cat = pageCats[i];
                     if (!cat) { card.style.display = 'none'; return; }
