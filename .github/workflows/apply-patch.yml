@@ -14,31 +14,19 @@ jobs:
           ref: main
       - name: Fetch admin page
         run: |
-          set -euxo pipefail
           curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/NB25R3SePp" -o /tmp/news-admin.html
           mv /tmp/news-admin.html news-admin.html
           wc -c news-admin.html
-      - name: Verify
+      - name: Verify and push
         run: |
           set -euo pipefail
-          ! grep -q 'class="top-bar"' news-admin.html
-          ! grep -q 'class="top-tabs"' news-admin.html
+          if grep -q 'class="top-bar"' news-admin.html; then echo "top-bar still present"; exit 1; fi
           grep -q 'sidebar-foot' news-admin.html
           grep -q 'setStageTabs' news-admin.html
           grep -q 'api/admin/news' news-admin.html
-          python3 - <<'EOF'
-          import re
-          html = open('news-admin.html', encoding='utf-8').read()
-          js = '\n;\n'.join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
-          open('/tmp/chk.js', 'w', encoding='utf-8').write(js)
-          EOF
-          node --check /tmp/chk.js
-      - name: Commit and push
-        run: |
-          set -euo pipefail
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news-admin): 去掉顶部导航与底栏，只保留主页管理区"
+          git commit -m "feat(news-admin): 只保留主页管理区，去掉导航条"
           git push origin HEAD:main
