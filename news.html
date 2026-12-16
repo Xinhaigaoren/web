@@ -458,6 +458,10 @@
         .feed-thumb-wrap { width: 100%; }
     }
 
+    /* 数据未就绪时先不显示设计稿占位骨架，避免刷新过程闪一下“此处填写…” */
+    body.news-booting .page-container { visibility: hidden; }
+    body.news-ready .page-container { visibility: visible; }
+
     /* ==========================================
        数据接入态的图片与空态样式（不改变原版视觉）
        ========================================== */
@@ -1078,7 +1082,7 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
 
 </style>
 </head>
-<body>
+<body class="news-booting">
 
 <header class="top-navbar">
     <div class="nav-container">
@@ -1432,6 +1436,11 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
     }
     // 无数据时保持设计稿原本的排版骨架，不插入任何“暂无…”提示块
     function emptyAll() { /* 保留设计稿骨架，不做任何替换 */ }
+    function reveal() {
+        document.body.classList.add('news-ready');
+        document.body.classList.remove('news-booting');
+    }
+    setTimeout(reveal, 4000);
 
     Promise.all([
         fetch(API + '/api/news?pageSize=60').then(function (r) { return r.json(); }).catch(function () { return {}; }),
@@ -1614,8 +1623,9 @@ h1, h2, h3, .serif-title { font-family: var(--font-serif); }
                 });
             });
             renderRed(items);
+            reveal();
         })
-        .catch(function () { emptyAll(); });
+        .catch(function () { emptyAll(); reveal(); });
 })();
 </script>
 
