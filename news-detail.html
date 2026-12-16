@@ -945,7 +945,6 @@
                 <!-- 右下角主菜单 -->
                 <nav class="main-menu">
                     <a href="return/login.html" class="return-entry" style="color:#ffe9a8">2027返校报名</a>
-                    <a href="news.html" class="is-active">新海高人新闻网</a>
                     <a href="login.html?redirect=journal.html">新海高青年期刊</a>
                     <a href="about.html">
 
@@ -976,7 +975,7 @@
 
 <div class="page-container article-page">
     <div class="article-wrap">
-        <a class="article-back" href="news.html">← 返回新闻网</a>
+        <a class="article-back" href="index.html">← 返回首页</a>
         <h1 class="article-title" id="art-title">加载中…</h1>
         <div class="article-rule"><span></span></div>
         <div class="article-meta" id="art-meta"></div>
@@ -1113,7 +1112,7 @@
         titleEl.textContent = '新闻不存在';
         metaEl.innerHTML = '';
         bodyEl.innerHTML = '<div class="article-empty">' + esc(msg || '这条新闻可能已下架或被删除。') +
-            '<br><a href="news.html" style="color:#94070A;text-decoration:none;">返回新闻网</a></div>';
+            '<br><a href="index.html" style="color:#94070A;text-decoration:none;">返回新闻网</a></div>';
     }
 
     if (!slug) { notFound('缺少新闻编号，请从新闻网列表进入。'); return; }
