@@ -712,6 +712,8 @@
         if (h2e) h2e.textContent = '新闻网正在建设中';
         if (pe) pe.textContent = '登录新闻后台发布第一篇新闻后，这里会自动显示头条、快讯、专题与栏目图文。';
         qa('.hero-right .hero-side-item').forEach(function (b) { b.style.display = 'none'; });
+        var hr = q('.hero-right');
+        if (hr) hr.innerHTML = '<div class="empty-tip" style="height:100%;display:flex;align-items:center;justify-content:center;border:1px solid #eee;border-radius:.2rem;">暂无快讯</div>';
         var grid = q('.topics-grid');
         if (grid) grid.innerHTML = '<div class="empty-tip">暂无专题，发布新闻后按栏目自动生成</div>';
         var feed = q('.news-feed');
