@@ -954,7 +954,22 @@
         </div>
     </section>
 
-<!-- 3. 底部双栏 -->
+    <!-- 2. 专题推荐区 -->
+    <section class="topics-section">
+        <div class="section-bar">
+            <div class="section-bar-left">
+                <span class="section-bar-title">专题推荐</span>
+                <a href="news.html" class="section-bar-more">更多 &gt;</a>
+            </div>
+            <div class="section-arrows">
+                <div class="arrow-btn" id="topic-prev" role="button" tabindex="0">←</div>
+                <div class="arrow-btn" id="topic-next" role="button" tabindex="0">→</div>
+            </div>
+        </div>
+        <div class="topics-grid" id="topics-grid"></div>
+    </section>
+
+    <!-- 3. 底部双栏 -->
     <section class="lower-section">
         <div class="lower-left">
             <div class="vertical-tabs">
@@ -1074,7 +1089,20 @@
     fetch(API + '/api/news?pageSize=30')
         .then(function (r) { return r.json(); })
         .then(function (d) {
-            if (!d || !d.ok || !d.items || !d.items.length) { var f0 = document.querySelector('.news-feed'); if (f0) f0.innerHTML = emptyTip; return; }
+            if (!d || !d.ok || !d.items || !d.items.length) {
+                var f0 = document.querySelector('.news-feed');
+                if (f0) f0.innerHTML = emptyTip;
+                var h2e = document.querySelector('.hero-left .hero-overlay h2');
+                var pe = document.querySelector('.hero-left .hero-overlay p');
+                if (h2e) h2e.textContent = '新闻网正在建设中';
+                if (pe) pe.textContent = '登录新闻后台发布第一篇新闻后，这里会自动显示最新头条与图文列表。';
+                document.querySelectorAll('.hero-right .hero-side-item').forEach(function (b) { b.style.display = 'none'; });
+                var tg = document.getElementById('topics-grid');
+                if (tg) tg.innerHTML = '<div style="color:#999;font-size:.9rem;">暂无专题，发布新闻后自动生成</div>';
+                var rl = document.querySelector('.purple-list');
+                if (rl) rl.innerHTML = '<div style="color:rgba(255,255,255,.72);font-size:.95rem;padding:1rem 0;">暂无动态</div>';
+                return;
+            }
             var items = d.items;
 
             /* 1. 头条 = 最新一条 */
@@ -1116,7 +1144,10 @@
                 var dt = parts(it.published_at);
                 var dEl = box.querySelector('.hero-side-date'); if (dEl) dEl.textContent = dt.full;
                 var tEl = box.querySelector('.hero-side-title'); if (tEl) tEl.textContent = it.title || '';
-                if (it.cover_url) { var im = box.querySelector('.hero-side-thumb img'); if (im) im.src = abs(it.cover_url); }
+                var th = box.querySelector('.hero-side-thumb');
+                if (th) {
+                    th.innerHTML = it.cover_url ? '<img src="' + esc(abs(it.cover_url)) + '" alt="">' : '<span style="font-size:.75rem;color:#bbb;">图片</span>';
+                }
                 bind(box, it.slug);
             });
 
@@ -1171,10 +1202,69 @@
                 renderFeed(cats[0]);
             }
 
-            /* 5. 右侧红看板 = 最新 3 条 */
+            /* 4.5 专题推荐：按栏目取前 4 个，卡片用该栏目最新一篇的封面 */
+            var topicGrid = $('#topics-grid');
+            var topicPage = 0, TOPIC_PER = 4;
+            var posterClasses = ['poster-red', 'poster-purple', 'poster-blue', 'poster-cyan'];
+            function countOf(cat) { return items.filter(function (it) { return it.category === cat; }).length; }
+            function latestOf(cat) { return items.filter(function (it) { return it.category === cat; })[0]; }
+            function activateCat(cat) {
+                if (tabsWrap) {
+                    $$('.v-tab', tabsWrap).forEach(function (x) {
+                        x.classList.toggle('active', x.getAttribute('data-cat') === cat);
+                    });
+                }
+                renderFeed(cat);
+                var feedEl = $('.news-feed');
+                if (feedEl) {
+                    var y = feedEl.getBoundingClientRect().top + window.pageYOffset - 130;
+                    window.scrollTo({ top: y, behavior: 'smooth' });
+                }
+            }
+            function renderTopics() {
+                if (!topicGrid) return;
+                if (!cats.length) { topicGrid.innerHTML = '<div style="color:#999;font-size:.9rem;">暂无专题</div>'; return; }
+                var start = topicPage * TOPIC_PER;
+                var pageCats = cats.slice(start, start + TOPIC_PER);
+                if (!pageCats.length && topicPage > 0) { topicPage = 0; pageCats = cats.slice(0, TOPIC_PER); }
+                topicGrid.innerHTML = pageCats.map(function (cat, i) {
+                    var top = latestOf(cat);
+                    var cover = top && top.cover_url ? abs(top.cover_url) : '';
+                    return '<div class="topic-card" data-cat="' + esc(cat) + '">' +
+                        '<div class="topic-poster ' + posterClasses[(start + i) % 4] + '">' +
+                            (cover
+                                ? '<img src="' + esc(cover) + '" alt="">'
+                                : esc(cat) + '<br><span style="font-size:.8rem;font-weight:400;opacity:.78;">' + countOf(cat) + ' 篇报道</span>') +
+                        '</div>' +
+                        '<div class="topic-card-bottom"><span class="topic-card-title">' + esc(cat) + '</span></div>' +
+                    '</div>';
+                }).join('');
+                $$('.topic-card', topicGrid).forEach(function (el) {
+                    el.addEventListener('click', function () { activateCat(el.getAttribute('data-cat')); });
+                });
+            }
+            renderTopics();
+            var tPrev = $('#topic-prev'), tNext = $('#topic-next');
+            if (tPrev) tPrev.addEventListener('click', function () { if (topicPage > 0) { topicPage -= 1; renderTopics(); } });
+            if (tNext) tNext.addEventListener('click', function () { if ((topicPage + 1) * TOPIC_PER < cats.length) { topicPage += 1; renderTopics(); } });
+
+            /* 5. 右侧红看板：最新动态 / 媒体海高（按栏目或来源里的“媒体”筛） */
             var redList = $('.purple-list');
-            if (redList) {
-                redList.innerHTML = items.slice(0, 3).map(function (it) {
+            var redTabs = $$('.purple-tab');
+            function mediaItems() {
+                var m = items.filter(function (it) {
+                    var c = String(it.category || ''), s = String(it.source || '');
+                    return c.indexOf('媒体') >= 0 || s.indexOf('媒体') >= 0;
+                });
+                return m.length ? m : items.slice(3, 6);
+            }
+            function renderRed(list) {
+                if (!redList) return;
+                if (!list || !list.length) {
+                    redList.innerHTML = '<div style="color:rgba(255,255,255,.72);font-size:.95rem;padding:1rem 0;">暂无动态</div>';
+                    return;
+                }
+                redList.innerHTML = list.slice(0, 3).map(function (it) {
                     var dt = parts(it.published_at);
                     return '<div class="purple-item" data-slug="' + esc(it.slug) + '">' +
                         '<div class="purple-date"><div class="day">' + dt.day + '</div><div class="ym">' + dt.ym + '</div></div>' +
@@ -1186,6 +1276,16 @@
                     el.addEventListener('click', function () { go(el.getAttribute('data-slug')); });
                 });
             }
+            if (redTabs.length) {
+                redTabs.forEach(function (tab, i) {
+                    tab.addEventListener('click', function () {
+                        redTabs.forEach(function (x) { x.classList.remove('active'); });
+                        tab.classList.add('active');
+                        renderRed(i === 0 ? items : mediaItems());
+                    });
+                });
+            }
+            renderRed(items);
         })
         .catch(function () { var f1 = document.querySelector('.news-feed'); if (f1) f1.innerHTML = emptyTip; });
 })();
