@@ -1,6 +1,6 @@
 /* 新闻网前台渲染修正
    1) 封面图直接显示，不做虚化/压暗
-   2) 版面严格保持设计稿骨架：右侧 5 条、专题 4 卡都保留，不因数据少而收起
+   2) 版面严格保持设计稿骨架：右侧 5 条、专题 4 卡、栏目/看板占位都保留，不因数据少而收起
    3) 新闻详情页正文不再重复放封面图
    —— 该脚本只在 news.html / news-detail.html 生效，由 config.js 按需加载 */
 (function () {
@@ -30,6 +30,8 @@
     var ts = document.querySelector('.topics-section');
     if (ts) ts.classList.remove('section-hidden');
     document.querySelectorAll('.topic-card').forEach(function (c) { c.style.display = ''; });
+    var arrows = document.querySelector('.section-arrows');
+    if (arrows && !arrows.style.display) arrows.style.display = '';
   }
 
   function run() {

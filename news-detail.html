@@ -1049,6 +1049,7 @@
         </div>
     </div>
 </footer>
+<script src="assets/news-fix.js?v=20261216b"></script>
 <script src="site.js?v=20261017"></script>
 <script>
 (function () {
@@ -1097,13 +1098,7 @@
         var html = san(a.content || '');
     html = html.split('<div>&nbsp;</div>').join('').split('<div>​</div>').join('').split('<div></div>').join('').split('<p>&nbsp;</p>').join('');
         bodyEl.innerHTML = html || '';
-        if (a.cover_url) {
-            var cover = document.createElement('img');
-            cover.className = 'article-cover';
-            cover.src = /^https?:/i.test(a.cover_url) ? a.cover_url : API + a.cover_url;
-            cover.alt = a.title || '';
-            bodyEl.insertBefore(cover, bodyEl.firstChild);
-        }
+        /* 封面图只用于列表/头条展示，不插入正文 */
         if (!html && a.summary) {
             var p = document.createElement('p');
             p.textContent = a.summary;
