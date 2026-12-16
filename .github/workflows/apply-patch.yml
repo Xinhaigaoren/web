@@ -12,21 +12,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch admin page
+      - name: Fetch page
         run: |
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/NB25R3SePp" -o /tmp/news-admin.html
-          mv /tmp/news-admin.html news-admin.html
-          wc -c news-admin.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/gmVDf6hWFR" -o /tmp/return-user.html
+          mv /tmp/return-user.html return/user.html
+          wc -c return/user.html
       - name: Verify and push
         run: |
           set -euo pipefail
-          if grep -q 'class="top-bar"' news-admin.html; then echo "top-bar still present"; exit 1; fi
-          grep -q 'sidebar-foot' news-admin.html
-          grep -q 'setStageTabs' news-admin.html
-          grep -q 'api/admin/news' news-admin.html
+          grep -q 'const targetApplicants = 150;' return/user.html
+          if grep -q 'const targetApplicants = 1500;' return/user.html; then echo "old target still there"; exit 1; fi
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(news-admin): 只保留主页管理区，去掉导航条"
+          git commit -m "fix(return): 总报名进度容量改为150人"
           git push origin HEAD:main
