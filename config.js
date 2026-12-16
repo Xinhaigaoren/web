@@ -27,3 +27,12 @@ window.HAILIN_CONFIG = {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject);
   else inject();
 })();
+
+/* 新闻网 / 新闻详情页渲染修正（封面直显、保持设计稿骨架、正文不重复放封面） */
+(function () {
+  var p = location.pathname;
+  if (!/news(-detail)?\.html$/.test(p)) return;
+  var s = document.createElement('script');
+  s.src = 'assets/news-fix.js?v=20261216b';
+  document.head.appendChild(s);
+})();
