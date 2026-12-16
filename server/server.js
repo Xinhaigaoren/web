@@ -1544,6 +1544,13 @@ async function ensureContentTables() {
     updated_at timestamptz default now(),
     created_by bigint
   )`);
+  // 新闻栏目（可增删改名，顺序决定前台专题推荐顺序）
+  await dbQuery(`create table if not exists public.news_categories (
+    id bigserial primary key,
+    name text unique not null,
+    sort_order integer default 0,
+    created_at timestamptz default now()
+  )`).catch(() => {});
   await dbQuery(`create table if not exists public.events (
     id bigserial primary key,
     slug text unique,
@@ -1756,6 +1763,139 @@ app.delete('/api/admin/news/:id', requireAuth, requireAdmin, async (req, res) =>
     return ok(res, { message: '新闻已删除' });
   } catch (e) {
     return fail(res, 500, '删除新闻失败', { error: e.message });
+  }
+});
+
+// ---------- 新闻栏目管理 ----------
+// 栏目 = news_articles.category 的受管清单；news_categories 存名称与顺序，
+// 老库里直接存在的分类（没有对应记录）以 id=null、managed=false 的形式一并返回。
+async function listNewsCategories() {
+  const rows = await dbQuery(
+    `select id, name, sort_order from public.news_categories order by sort_order asc, id asc`
+  );
+  const counts = await dbQuery(
+    `select category, count(*)::int as total from public.news_articles
+     where category is not null and category <> '' group by category`
+  );
+  const cnt = new Map(counts.rows.map((r) => [r.category, r.total]));
+  const list = rows.rows.map((r) => ({
+    id: r.id, name: r.name, sort_order: r.sort_order,
+    count: cnt.get(r.name) || 0, managed: true
+  }));
+  const known = new Set(rows.rows.map((r) => r.name));
+  counts.rows.forEach((r) => {
+    if (!known.has(r.category)) {
+      list.push({ id: null, name: r.category, sort_order: 9999, count: r.total, managed: false });
+    }
+  });
+  return list;
+}
+
+app.get('/api/news-categories', async (req, res) => {
+  try {
+    const items = await listNewsCategories();
+    return ok(res, { items, categories: items.map((x) => x.name) });
+  } catch (e) {
+    return fail(res, 500, '获取栏目列表失败', { error: e.message });
+  }
+});
+
+app.get('/api/admin/news-categories', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const items = await listNewsCategories();
+    return ok(res, { items, categories: items.map((x) => x.name) });
+  } catch (e) {
+    return fail(res, 500, '获取栏目列表失败', { error: e.message });
+  }
+});
+
+app.post('/api/admin/news-categories', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const name = String((req.body || {}).name || '').trim();
+    if (!name) return fail(res, 400, '栏目名称不能为空');
+    if (name.length > 20) return fail(res, 400, '栏目名称不要超过 20 个字');
+    const dup = await dbQuery(`select id from public.news_categories where name = $1`, [name]);
+    if (dup.rows[0]) return fail(res, 409, '该栏目已存在');
+    const used = await dbQuery(`select 1 from public.news_articles where category = $1 limit 1`, [name]);
+    if (used.rows[0]) return fail(res, 409, '该栏目名已被现有新闻使用，请直接使用');
+    const so = await dbQuery(`select coalesce(max(sort_order), 0) + 1 as n from public.news_categories`);
+    const r = await dbQuery(
+      `insert into public.news_categories (name, sort_order) values ($1, $2) returning *`,
+      [name, so.rows[0].n]
+    );
+    await audit(req, 'news_category_create', 'news_category', r.rows[0].id, { name });
+    return ok(res, { category: r.rows[0], message: '栏目已添加' });
+  } catch (e) {
+    return fail(res, 500, '添加栏目失败：' + (e.message || e), { error: e.message });
+  }
+});
+
+// 重命名：改栏目记录 + 把该栏目下的新闻整体迁移到新名字
+app.post('/api/admin/news-categories/rename', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const from = String(b.from || '').trim();
+    const to = String(b.to || '').trim();
+    if (!from || !to) return fail(res, 400, '原栏目名和新栏目名都不能为空');
+    if (from === to) return ok(res, { message: '名称未修改' });
+    if (to.length > 20) return fail(res, 400, '栏目名称不要超过 20 个字');
+    const dup = await dbQuery(`select id from public.news_categories where name = $1`, [to]);
+    if (dup.rows[0]) return fail(res, 409, '「' + to + '」已存在，请换一个名称');
+    const upd = await dbQuery(
+      `update public.news_categories set name = $1 where name = $2 returning id`, [to, from]
+    );
+    const mv = await dbQuery(
+      `update public.news_articles set category = $1, updated_at = now() where category = $2`,
+      [to, from]
+    );
+    if (!upd.rows[0] && !mv.rowCount) return fail(res, 404, '栏目不存在');
+    await audit(req, 'news_category_rename', 'news_category', upd.rows[0] ? upd.rows[0].id : null, { from, to });
+    return ok(res, { moved: mv.rowCount, message: '已改名为「' + to + '」' + (mv.rowCount ? '，同步迁移 ' + mv.rowCount + ' 篇新闻' : '') });
+  } catch (e) {
+    return fail(res, 500, '栏目改名失败：' + (e.message || e), { error: e.message });
+  }
+});
+
+// 删除：栏目下还有新闻时必须指定迁移目标（?to=栏目名），否则拒绝
+app.delete('/api/admin/news-categories/:id', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const id = parsePositiveInt(req.params.id, 0);
+    if (!id) return fail(res, 400, '栏目 ID 不正确');
+    const row = await dbQuery(`select * from public.news_categories where id = $1`, [id]);
+    if (!row.rows[0]) return fail(res, 404, '栏目不存在');
+    const name = row.rows[0].name;
+    const to = String(req.query.to || '').trim();
+    const cnt = await dbQuery(`select count(*)::int as n from public.news_articles where category = $1`, [name]);
+    const n = cnt.rows[0].n;
+    if (n > 0) {
+      if (!to) return fail(res, 400, '该栏目下还有 ' + n + ' 篇新闻，请先指定要迁移到的栏目');
+      if (to === name) return fail(res, 400, '迁移目标不能是栏目本身');
+      await dbQuery(`update public.news_articles set category = $1, updated_at = now() where category = $2`, [to, name]);
+    }
+    await dbQuery(`delete from public.news_categories where id = $1`, [id]);
+    await audit(req, 'news_category_delete', 'news_category', id, { name, moved_to: to || null });
+    return ok(res, { message: '栏目已删除' + (n ? '，' + n + ' 篇新闻已迁移到「' + to + '」' : '') });
+  } catch (e) {
+    return fail(res, 500, '删除栏目失败：' + (e.message || e), { error: e.message });
+  }
+});
+
+// 老库遗留分类（没有栏目记录）的删除：按名称迁移后即可消失
+app.delete('/api/admin/news-categories', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.query.name || '').trim();
+    const to = String(req.query.to || '').trim();
+    if (!name) return fail(res, 400, '请提供栏目名称');
+    if (!to) return fail(res, 400, '请指定要迁移到的栏目');
+    if (to === name) return fail(res, 400, '迁移目标不能是栏目本身');
+    const mv = await dbQuery(
+      `update public.news_articles set category = $1, updated_at = now() where category = $2`, [to, name]
+    );
+    if (!mv.rowCount) return fail(res, 404, '该栏目下没有新闻');
+    await audit(req, 'news_category_merge', 'news_category', null, { from: name, to });
+    return ok(res, { moved: mv.rowCount, message: mv.rowCount + ' 篇新闻已迁移到「' + to + '」' });
+  } catch (e) {
+    return fail(res, 500, '迁移失败：' + (e.message || e), { error: e.message });
   }
 });
 
