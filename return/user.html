@@ -120,6 +120,20 @@
     }
     .alert-box span { font-size: 1.2rem; }
 
+    /* 咨询联络横幅（醒目） */
+    .contact-banner {
+        width: 100%; flex: 0 0 auto;
+        background: #fdf3f3; border-bottom: 1px solid #f3c2c2;
+        padding: 0.7rem 2rem; display: flex; align-items: center; gap: 0.7rem;
+        font-size: 0.95rem; color: #334155; line-height: 1.6;
+    }
+    .contact-banner .cb-tag {
+        flex: 0 0 auto; background: #94070A; color: #fff;
+        font-size: 0.78rem; font-weight: bold; padding: 0.2rem 0.65rem; border-radius: 4px;
+        white-space: nowrap;
+    }
+    .contact-banner .cb-text b { color: #94070A; font-size: 1.06rem; font-weight: 700; }
+
     /* 基础信息卡（统一） */
     .basic-info-card {
         background: #fff; padding: 1.5rem; border-radius: 0.6rem;
@@ -479,6 +493,12 @@
         <a id="nav-class-info" onclick="switchNav('class-info')">宣讲班级具体信息</a>
     </nav>
 </header>
+
+<!-- 咨询联络横幅 -->
+<div class="contact-banner">
+    <span class="cb-tag">咨询联络</span>
+    <span class="cb-text">返校报名咨询联络微信联系以及加入返校联络群方式：<b>18545372006</b>（请标注联系来意）</span>
+</div>
 
 <!-- 主体布局 -->
 <div class="main-layout">
