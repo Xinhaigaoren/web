@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>新海高人 - 海林市高级中学校友（新海高人）</title>
-  <meta name="description" content="海林市高级中学校友（新海高人）介绍：宗旨、使命、组织与历史沿革。" />
+  <title>校友文化 / 母校文化 - 海林市高级中学校友（新海高人）</title>
+  <meta name="description" content="海林市高级中学校友会母校文化资料：办学理念、校训、教风、学风、校风与师生形象文档下载。" />
   <link rel="canonical" href="https://xinhaigaoren.github.io/web/about.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="新海高人 - 海林市高级中学校友（新海高人）" />
-  <meta property="og:description" content="海林市高级中学校友（新海高人）介绍：宗旨、使命、组织与历史沿革。" />
+  <meta property="og:title" content="校友文化 / 母校文化 - 海林市高级中学校友（新海高人）" />
+  <meta property="og:description" content="海林市高级中学校友会母校文化资料：办学理念、校训、教风、学风、校风与师生形象文档下载。" />
   <meta property="og:url" content="https://xinhaigaoren.github.io/web/about.html" />
   <link rel="preconnect" href="https://hailin-alumni-api.onrender.com" crossorigin />
   <link rel="stylesheet" href="style.css?v=20261017" />
@@ -227,6 +227,19 @@ body { padding-top: 8rem; }
     background-color: #fff;
     border-radius: 0.08rem;
 }
+    /* 校友文化 / 母校文化 下载区 */
+    .culture-main { max-width: 95rem; margin: 0 auto; padding: 3rem 2rem 4rem; }
+    .culture-hero { margin-bottom: 2.2rem; }
+    .culture-hero h1 { font-size: 1.8rem; color: #94070A; font-weight: 700; margin-bottom: 0.8rem; }
+    .culture-hero p { font-size: 0.95rem; color: #555; line-height: 1.8; max-width: 60rem; }
+    .culture-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.6rem; }
+    .culture-card { display: flex; gap: 1.2rem; background: #fff; border: 1px solid #eee; border-left: 4px solid #94070A; border-radius: 0.6rem; padding: 1.6rem; text-decoration: none; color: #333; box-shadow: 0 4px 16px rgba(0,0,0,.05); transition: transform .25s, box-shadow .25s; }
+    .culture-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(148,7,10,.14); }
+    .cc-icon { flex: 0 0 auto; width: 3.4rem; height: 3.4rem; border-radius: 0.5rem; background: #fdf3f3; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+    .cc-body h3 { font-size: 1.05rem; color: #1f232b; margin-bottom: 0.5rem; }
+    .cc-body p { font-size: 0.88rem; color: #666; line-height: 1.7; margin-bottom: 0.8rem; }
+    .cc-download { display: inline-block; font-size: 0.85rem; font-weight: 700; color: #94070A; }
+    @media (max-width: 768px) { .culture-cards { grid-template-columns: 1fr; } }
     </style>
   <link rel="icon" href="assets/favicon.png" />
 </head>
@@ -265,7 +278,7 @@ body { padding-top: 8rem; }
                     <a href="login.html?redirect=journal.html">新海高青年期刊</a>
                     <a href="about.html">
 
-                        新海高人概况
+                        校友文化/母校文化
                         <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </a>
                     <a href="alumni.html">校友联络</a>
@@ -274,8 +287,8 @@ body { padding-top: 8rem; }
                         媒体平台
                         <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </a>
-                    <a href="#services">
-                        校友服务
+                    <a href="song.html">
+                        校歌
                         <svg class="arrow-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
                     </a>
                 </nav>
@@ -290,6 +303,32 @@ body { padding-top: 8rem; }
         </div>
     </div>
 </header>
+
+<main class="culture-main">
+  <section class="culture-hero">
+    <h1>校友文化 / 母校文化</h1>
+    <p>海林市高级中学办学理念、校训、教风、学风、校风与师生形象等母校文化资料汇编，供广大校友查阅下载。</p>
+  </section>
+  <section class="culture-cards">
+    <a class="culture-card" href="files/school-culture.pdf" download>
+      <div class="cc-icon">📄</div>
+      <div class="cc-body">
+        <h3>《学校办学理念文化》</h3>
+        <p>办学理念：中国心 世界眼 未来力；校训、教风、学风、校风与师生形象一览。</p>
+        <span class="cc-download">点击下载 PDF ↓</span>
+      </div>
+    </a>
+    <a class="culture-card" href="files/culture-interpretation.pdf" download>
+      <div class="cc-icon">📖</div>
+      <div class="cc-body">
+        <h3>《理念文化解读》</h3>
+        <p>办学理念、校训、教风、学风、校风、师生形象及培养目标四大表征的完整文化解读。</p>
+        <span class="cc-download">点击下载 PDF ↓</span>
+      </div>
+    </a>
+  </section>
+</main>
+
   <footer class="site-footer" id="contact">
     <!-- 底部页脚（2026-10-14 新版）：白底链接区 + 北大红底品牌区；访问人数由后端实时统计 -->
     <div class="footer-top-white">
