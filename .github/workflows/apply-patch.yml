@@ -12,29 +12,48 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch login page
+      - name: Fetch HTML pages
         run: |
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Ga6jWK5Ipg" -o /tmp/return-login.html
-          mv /tmp/return-login.html return/login.html
-          wc -c return/login.html
-      - name: Fetch user page
+          set -euo pipefail
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/8r2yQKmE7y" -o index.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/ah1AEU9DOV" -o about.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/7rkLakCgEA" -o alumni.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/BQJ0IP2wTt" -o contact.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/RvQczzM7aB" -o directory.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/AJJbUCvjGb" -o events.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Bgli4HEDQW" -o event-detail.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/X5T6pIhbID" -o jobs.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/uirVqOEeqg" -o job-detail.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/SK86UfOAHf" -o companies.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/B7k5m6zTTS" -o company-detail.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/FUgDm8zGeS" -o news-detail.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Meq0KGr2p7" -o map.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/nthXx7aaBk" -o song.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Vuk4XE6OXO" -o privacy.html
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Wej0gbHPhR" -o terms.html
+      - name: Fetch culture PDFs
         run: |
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/5sZvKTIwzV" -o /tmp/return-user.html
-          mv /tmp/return-user.html return/user.html
-          wc -c return/user.html
+          set -euo pipefail
+          mkdir -p files
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/vPPU7a0AVr" -o files/school-culture.pdf
+          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/jGBK2CYYw2" -o files/culture-interpretation.pdf
       - name: Verify and push
         run: |
           set -euo pipefail
-          grep -q '18545372006' return/login.html
-          grep -q '请标注联系来意' return/login.html
-          [ "$(grep -c 'contact-note">返校报名咨询联络微信' return/login.html)" -eq 2 ]
-          grep -q 'contact-banner' return/user.html
-          grep -q '18545372006' return/user.html
-          grep -q '请标注联系来意' return/user.html
-          grep -q 'targetApplicants = 150' return/user.html
+          PAGES="index.html about.html alumni.html contact.html directory.html events.html event-detail.html jobs.html job-detail.html companies.html company-detail.html news-detail.html map.html song.html privacy.html terms.html"
+          for f in $PAGES; do
+            grep -q '校友文化/母校文化' "$f"
+            grep -q 'href="song.html"' "$f"
+            ! grep -q '校友服务' "$f"
+            ! grep -q '新海高人概况' "$f"
+          done
+          grep -q 'files/school-culture.pdf' about.html
+          grep -q 'files/culture-interpretation.pdf' about.html
+          head -c 5 files/school-culture.pdf | grep -q '%PDF-'
+          head -c 5 files/culture-interpretation.pdf | grep -q '%PDF-'
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(return): 注册视图与校友端加入咨询联络标注"
+          git commit -m "feat(nav): 校友服务改为校歌链接，概况改为校友文化/母校文化并上传文化PDF"
           git push origin HEAD:main
