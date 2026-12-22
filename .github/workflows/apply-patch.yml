@@ -12,46 +12,95 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Fetch HTML pages
+      - name: Rename nav label 媒体平台 to 元海高
         run: |
           set -euo pipefail
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/eSUFU9bfvX" -o index.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/ytYBzeZHJy" -o about.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/jdT7CczSWp" -o alumni.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/Z7i4XHycG4" -o contact.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/nplGxhE5fT" -o directory.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/MoTE2nnqS7" -o events.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/cc5SQwyXO4" -o event-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/vN8aHY3eC0" -o jobs.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/4aFTPCriGx" -o job-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/zsLXZoduni" -o companies.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/2OAOFnVdQf" -o company-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/V3U97dzDMu" -o news-detail.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/vdPPlHzD5u" -o map.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/mVCzp94zqo" -o song.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/M2Zzu1lVf2" -o privacy.html
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/76F3I2zrUS" -o terms.html
-      - name: Fetch culture PDFs
+          PAGES="index.html about.html alumni.html contact.html directory.html events.html event-detail.html jobs.html job-detail.html companies.html company-detail.html news-detail.html map.html song.html privacy.html terms.html"
+          for f in $PAGES; do
+            if [ -f "$f" ]; then
+              sed -i 's/媒体平台/元海高/g' "$f"
+            fi
+          done
+      - name: Rebuild about.html inline PDF reader
         run: |
           set -euo pipefail
-          mkdir -p files
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/vPPU7a0AVr" -o files/school-culture.pdf
-          curl -4 --http1.1 --tlsv1.2 -fsSL --compressed --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 180 "https://aka.doubaocdn.com/s/jGBK2CYYw2" -o files/culture-interpretation.pdf
+          python3 <<'PY'
+          import re, sys
+          p = 'about.html'
+          s = open(p, encoding='utf-8').read()
+
+          new_css = '''
+              /* 校友文化 / 母校文化 内嵌阅读器 */
+              .culture-main { max-width: 95rem; margin: 0 auto; padding: 3rem 2rem 4rem; }
+              .culture-hero { margin-bottom: 2.2rem; }
+              .culture-hero h1 { font-size: 1.8rem; color: #94070A; font-weight: 700; margin-bottom: 0.8rem; }
+              .culture-hero p { font-size: 0.95rem; color: #555; line-height: 1.8; max-width: 60rem; }
+              .cv-block { background: #fff; border: 1px solid #eee; border-left: 4px solid #94070A; border-radius: 0.6rem; padding: 1.6rem; margin-bottom: 1.8rem; box-shadow: 0 4px 16px rgba(0,0,0,.05); }
+              .cv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1.2rem; }
+              .cv-bar h3 { font-size: 1.15rem; color: #1f232b; }
+              .cv-bar p { font-size: 0.88rem; color: #666; line-height: 1.6; margin-top: 0.3rem; }
+              .cv-links { display: flex; gap: 1.2rem; flex-shrink: 0; }
+              .cv-links a { font-size: 0.88rem; font-weight: 700; color: #94070A; text-decoration: none; white-space: nowrap; }
+              .cv-links a:hover { text-decoration: underline; }
+              .pdf-frame { width: 100%; height: 52rem; border: 1px solid #e6e6e6; border-radius: 0.4rem; background: #525659; }
+              @media (max-width: 768px) { .pdf-frame { height: 34rem; } .cv-bar { flex-direction: column; align-items: flex-start; } }
+          '''
+
+          s, n1 = re.subn(r'/\* 校友文化 / 母校文化 下载区 \*/.*?(?=\n\s*</style>)', new_css, s, flags=re.S)
+          if n1 != 1:
+              sys.exit('CSS anchor not found, count=%d' % n1)
+
+          new_body = '''  <section class="cv-list">
+            <div class="cv-block">
+              <div class="cv-bar">
+                <div>
+                  <h3>《学校办学理念文化》</h3>
+                  <p>办学理念：中国心 世界眼 未来力；校训、教风、学风、校风与师生形象一览。</p>
+                </div>
+                <div class="cv-links">
+                  <a href="files/school-culture.pdf" target="_blank" rel="noopener">在新标签页打开</a>
+                  <a href="files/school-culture.pdf" target="_blank" rel="noopener" download>下载 PDF ↓</a>
+                </div>
+              </div>
+              <iframe class="pdf-frame" src="files/school-culture.pdf#view=FitH" loading="lazy" title="学校办学理念文化 PDF 阅读器"></iframe>
+            </div>
+            <div class="cv-block">
+              <div class="cv-bar">
+                <div>
+                  <h3>《理念文化解读》</h3>
+                  <p>办学理念、校训、教风、学风、校风、师生形象及培养目标四大表征的完整文化解读。</p>
+                </div>
+                <div class="cv-links">
+                  <a href="files/culture-interpretation.pdf" target="_blank" rel="noopener">在新标签页打开</a>
+                  <a href="files/culture-interpretation.pdf" target="_blank" rel="noopener" download>下载 PDF ↓</a>
+                </div>
+              </div>
+              <iframe class="pdf-frame" src="files/culture-interpretation.pdf#view=FitH" loading="lazy" title="理念文化解读 PDF 阅读器"></iframe>
+            </div>
+          </section>'''
+
+          s, n2 = re.subn(r'<section class="culture-cards">.*?</section>', new_body, s, flags=re.S)
+          if n2 != 1:
+              sys.exit('body anchor not found, count=%d' % n2)
+
+          s = s.replace('媒体平台', '元海高')
+          open(p, 'w', encoding='utf-8').write(s)
+          print('about.html rebuilt OK')
+          PY
       - name: Verify and push
         run: |
           set -euo pipefail
           PAGES="index.html about.html alumni.html contact.html directory.html events.html event-detail.html jobs.html job-detail.html companies.html company-detail.html news-detail.html map.html song.html privacy.html terms.html"
           for f in $PAGES; do
             grep -q '元海高' "$f"
+            ! grep -q '媒体平台' "$f"
             grep -q '校友文化/母校文化' "$f"
             grep -q 'href="song.html"' "$f"
-            ! grep -q '媒体平台' "$f"
-            ! grep -q '校友服务' "$f"
-            ! grep -q '新海高人概况' "$f"
           done
-          grep -q 'pdf-frame' about.html
+          test "$(grep -c 'pdf-frame' about.html)" -ge 2
           grep -q 'files/school-culture.pdf' about.html
           grep -q 'files/culture-interpretation.pdf' about.html
+          ! grep -q 'culture-card' about.html
           head -c 5 files/school-culture.pdf | grep -q '%PDF-'
           head -c 5 files/culture-interpretation.pdf | grep -q '%PDF-'
           git config user.name "patch-bot"
