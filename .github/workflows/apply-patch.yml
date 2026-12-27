@@ -28,7 +28,7 @@ jobs:
           grep -q 'ops-mobile' return/admin.html
           grep -q 'async function autoAssignAll(btn)' return/admin.html
           grep -q 'maybeAutoAssign(items);' return/admin.html
-          grep -q 'id="assign-modal"' return/admin.html
+          grep -Fq 'assign-modal-select' return/admin.html
           test "$(grep -c 'capNowAssign()' return/admin.html)" -ge 5
           # 既有页面与文件不得被破坏
           for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
