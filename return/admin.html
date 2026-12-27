@@ -860,9 +860,24 @@ function maybeAutoAssign(list) {
     if (!approved.length) return;
     if (approved.some(i => i.assign_class)) return;
     autoHealed = true;
-    api('/api/return/admin/assign/auto', { method: 'POST', body: '{}' })
+    runAutoAssign()
         .then(() => { loadAll(true); loadAssign().catch(() => { }); })
         .catch(() => { });
+}
+
+/* 统一入口：优先用后端一键录取接口；后端仍是旧版（没有该接口）时回落到“保存录取结果”接口 */
+async function runAutoAssign() {
+    try {
+        const d = await api('/api/return/admin/assign/auto', { method: 'POST', body: '{}' });
+        return (d && d.message) || '已按志愿完成录取';
+    } catch (e) {
+        if (!/接口不存在|HTTP 404/.test(String(e && e.message))) throw e;
+        const d2 = await api('/api/return/admin/assign/apply', {
+            method: 'POST',
+            body: JSON.stringify({ capacity: capNowAssign() })
+        });
+        return (d2 && d2.message) || '已按志愿完成录取';
+    }
 }
 
 /* 一键按志愿录取：补录所有已通过但还没录取的报名，人工调剂结果保留 */
@@ -870,10 +885,10 @@ async function autoAssignAll(btn) {
     const old = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '正在录取...'; }
     try {
-        const d = await api('/api/return/admin/assign/auto', { method: 'POST', body: '{}' });
+        const msg = await runAutoAssign();
         await loadAll(true);
         await loadAssign().catch(() => { });
-        alert(d.message || '已按志愿完成录取');
+        alert(msg);
     } catch (e) {
         alert(e.message);
     } finally {
