@@ -1,1 +1,1 @@
-deploy 2026-12-27 #86 fix assign: auto allocate not skipped + inline reassign in admin list
+deploy 2026-12-27 #87 reassign fallback for old backend
