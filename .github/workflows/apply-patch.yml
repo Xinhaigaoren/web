@@ -12,28 +12,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Strip red left border on about reader cards
+      - name: Apply reassign fix
         run: |
           set -euo pipefail
-          sed -i 's/ border-left: 4px solid #94070A;//g' about.html
+          python3 .github/patch/reassign.py
       - name: Verify and push
         run: |
           set -euo pipefail
-          PAGES="index.html about.html alumni.html contact.html directory.html events.html event-detail.html jobs.html job-detail.html companies.html company-detail.html news-detail.html map.html song.html privacy.html terms.html"
-          for f in $PAGES; do
-            grep -q '元海高' "$f"
-            ! grep -q '媒体平台' "$f"
-          done
-          test "$(grep -c 'pdf-frame' about.html)" -ge 2
-          grep -q 'files/school-culture.pdf' about.html
-          grep -q 'files/culture-interpretation.pdf' about.html
-          ! grep -q 'border-left: 4px solid #94070A' about.html
-          ! grep -q 'culture-card' about.html
-          head -c 5 files/school-culture.pdf | grep -q '%PDF-'
-          head -c 5 files/culture-interpretation.pdf | grep -q '%PDF-'
+          node --check server/return-api/router.js
+          grep -q "router.post('/admin/assign/auto'" server/return-api/router.js
+          grep -q "const lockedCount = await attachLockedAssign(rows);" server/return-api/router.js
+          ! grep -q '已存在手动调剂/征集志愿结果，本次未自动提档' server/return-api/router.js
+          grep -q 'function assignCell(it)' return/admin.html
+          grep -q 'function openAssignPicker(btn)' return/admin.html
+          grep -q 'ops-mobile' return/admin.html
+          grep -q 'async function autoAssignAll(btn)' return/admin.html
+          grep -q 'maybeAutoAssign(items);' return/admin.html
+          grep -q 'id="assign-modal"' return/admin.html
+          test "$(grep -c 'capNowAssign()' return/admin.html)" -ge 5
+          # 既有页面与文件不得被破坏
+          for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
+          grep -q '元海高' index.html
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "style(about): 去掉阅读器卡片红色左边框"
+          git commit -m "fix(assign): 修复调剂——自动提档不再整批跳过，报名审核表内可直接调剂"
           git push origin HEAD:main
