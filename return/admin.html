@@ -1053,6 +1053,7 @@ async function review(id, status, btn) {
             method: 'POST',
             body: JSON.stringify({ id, status, note })
         });
+        if (status === 'approved') await runAutoAssign().catch(() => { });
         await loadAll(true);
         if (status === 'rejected' && d && d.message) alert(d.message);
     } catch (e) {
@@ -1073,6 +1074,7 @@ async function batchApprove() {
             body: JSON.stringify({ ids: pending, status: 'approved' })
         });
         alert(d.message + '（' + d.updated + ' 条）');
+        await runAutoAssign().catch(() => { });
         await loadAll(true);
     } catch (e) {
         alert(e.message);
