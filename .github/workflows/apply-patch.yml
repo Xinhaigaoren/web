@@ -16,6 +16,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/patch/reassign.py
+          python3 .github/patch/reassign2.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -27,6 +28,7 @@ jobs:
           grep -q 'function openAssignPicker(btn)' return/admin.html
           grep -q 'ops-mobile' return/admin.html
           grep -q 'async function autoAssignAll(btn)' return/admin.html
+          grep -q 'async function runAutoAssign()' return/admin.html
           grep -q 'maybeAutoAssign(items);' return/admin.html
           grep -Fq 'assign-modal-select' return/admin.html
           test "$(grep -c 'capNowAssign()' return/admin.html)" -ge 5
