@@ -17,6 +17,7 @@ jobs:
           set -euo pipefail
           python3 .github/patch/reassign.py
           python3 .github/patch/reassign2.py
+          python3 .github/patch/reassign3.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -29,6 +30,7 @@ jobs:
           grep -q 'ops-mobile' return/admin.html
           grep -q 'async function autoAssignAll(btn)' return/admin.html
           grep -q 'async function runAutoAssign()' return/admin.html
+          grep -q "if (status === 'approved') await runAutoAssign" return/admin.html
           grep -q 'maybeAutoAssign(items);' return/admin.html
           grep -Fq 'assign-modal-select' return/admin.html
           test "$(grep -c 'capNowAssign()' return/admin.html)" -ge 5
@@ -39,5 +41,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(assign): 修复调剂——自动提档不再整批跳过，报名审核表内可直接调剂"
+          git commit -m "fix(assign): 审核通过即按志愿录取 + 报名审核表内直接调剂"
           git push origin HEAD:main
