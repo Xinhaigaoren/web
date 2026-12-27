@@ -927,6 +927,16 @@ module.exports = function createReturnRouter(ctx = {}) {
     }
   });
 
+  // 一键按志愿录取：管理端“报名审核”页可直接触发，补录所有已通过但未录取的报名
+  router.post('/admin/assign/auto', adminGuard, async (req, res) => {
+    try {
+      const out = await autoAssignAndSave();
+      return ok(res, { message: out.message || '已按志愿完成录取', auto: out });
+    } catch (e) {
+      return fail(res, 500, '自动录取失败：' + e.message);
+    }
+  });
+
   router.post('/admin/assign/manual', adminGuard, async (req, res) => {
     try {
       const body = req.body || {};
@@ -940,7 +950,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const row = s.rows[0];
       if (!row) return fail(res, 404, '报名记录不存在');
       if (row.status !== 'approved') return fail(res, 400, '该报名未通过审核，不能调剂');
-      const cap = Math.max(1, Math.min(200, Number(body.capacity) || CLASS_CAPACITY_DEFAULT));
+      const cap = Math.max(1, Math.min(200, Number(body.capacity) || Number(await getSetting('capacity', CLASS_CAPACITY_DEFAULT)) || CLASS_CAPACITY_DEFAULT));
       const used = await dbQuery(
         `select count(*)::int as n from public.return_signups where status='approved' and assign_class=$1 and id<>$2`,
         [className, id]
@@ -1006,24 +1016,21 @@ module.exports = function createReturnRouter(ctx = {}) {
 
   // 自动提档：按填报时间先后（created_at asc）依次检索三个志愿并调剂，直接落库
   async function autoAssignAndSave() {
-    // 已有管理员手动调剂 / 征集志愿结果时不再自动覆盖，避免冲掉人工安排
-    const manual = await dbQuery(
-      `select count(*)::int as n from public.return_signups where status='approved' and assign_source in ('manual','collect')`
-    );
-    if (Number((manual.rows[0] && manual.rows[0].n) || 0) > 0) {
-      return { skipped: true, message: '已存在手动调剂/征集志愿结果，本次未自动提档' };
-    }
+    // 已落库的人工/征集结果按“锁定行”参与重算：人工安排原样保留，其余按平行志愿重新提档
     const cap = Number(await getSetting('capacity', CLASS_CAPACITY_DEFAULT)) || CLASS_CAPACITY_DEFAULT;
     const rows = await loadAssignable();
     if (!rows.length) return { skipped: true, message: '暂无审核通过的报名' };
+    const lockedCount = await attachLockedAssign(rows);
     const data = allocate(rows, cap);
     for (const row of data.rows) {
+      if (row.locked) continue;
       await dbQuery(
         `update public.return_signups set assign_class=$1, assign_source=$2, assign_at=now() where id=$3`,
         [row.assigned_class || null, row.assign_source || 'none', row.id]
       );
     }
-    return { skipped: false, total: data.rows.length, none: data.summary.none, message: `已自动提档录取 ${data.rows.length} 人，未录取 ${data.summary.none} 人` };
+    const doneCount = data.rows.length - data.summary.none;
+    return { skipped: false, total: data.rows.length, none: data.summary.none, locked: lockedCount, message: `已按志愿录取 ${doneCount} 人（含调剂），未录取 ${data.summary.none} 人` };
   }
 
   // ---------- 用户端 ----------

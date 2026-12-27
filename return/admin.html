@@ -264,6 +264,26 @@
 .assign-field { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #475569; white-space: nowrap; }
     .assign-ops { white-space: nowrap; }
     .mini-select { max-width: 7.2rem; padding: 0.3rem 0.4rem; font-size: 0.8rem; border: 1px solid #cbd5e1; border-radius: 0.35rem; background: #fff; color: #334155; }
+    .assign-cell { min-width: 6.6rem; }
+    .assign-quick { display: flex; flex-wrap: wrap; gap: 0.24rem; align-items: center; margin-top: 0.34rem; }
+    .assign-quick .btn-action { padding: 0.26rem 0.52rem; font-size: 0.76rem; }
+    .assign-hint { display: block; margin-top: 0.18rem; font-size: 0.72rem; color: #94a3b8; }
+    .assign-modal { position: fixed; inset: 0; z-index: 900; background: rgba(15,23,42,0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .assign-modal[hidden] { display: none; }
+    .assign-dialog { width: 100%; max-width: 22rem; background: #fff; border-radius: 0.8rem; border-top: 4px solid #94070A; box-shadow: 0 18px 42px rgba(15,23,42,0.28); padding: 1.1rem 1rem 1rem; }
+    .assign-dialog h3 { margin: 0 0 0.3rem; font-size: 1.02rem; color: #1e293b; }
+    .assign-modal-sub { margin: 0 0 0.8rem; font-size: 0.8rem; color: #64748b; }
+    .assign-dialog select { width: 100%; max-width: none; padding: 0.55rem 0.6rem; font-size: 0.92rem; border: 1px solid #cbd5e1; border-radius: 0.45rem; background: #fff; color: #1e293b; }
+    .assign-modal-ops { display: flex; gap: 0.5rem; margin-top: 0.9rem; }
+    .assign-modal-ops .btn-action { flex: 1; text-align: center; padding: 0.5rem 0; font-size: 0.86rem; }
+    /* 手机端：录取班级列会被首列吸附遮挡，调剂入口改放到右侧“操作”列，保证一眼可见可点 */
+    .signup-table .ops .ops-mobile { display: none; }
+    @media (max-width: 640px) {
+        .signup-table .ops { grid-template-columns: 1fr; }
+        .signup-table .ops .ops-mobile { display: block; grid-column: 1 / -1; }
+        .assign-quick { margin-top: 0.26rem; }
+        .assign-cell { min-width: 0; }
+    }
     .reset-code { font-family: Consolas, monospace; font-size: 1rem; font-weight: 700; color: #94070A; letter-spacing: 0.08em; }
 .assign-capacity { max-width: 6rem; }
 .assign-hint { font-size: 0.82rem; color: #94a3b8; }
@@ -405,6 +425,7 @@
                 </div>
                 <div class="search-right">
                     <button type="button" class="btn-batch" id="btn-batch">批量通过当前待审核</button>
+                    <button type="button" class="btn-batch" id="btn-auto-assign" onclick="autoAssignAll(this)">一键按志愿录取</button>
                     <button type="button" class="btn-export" id="btn-export">导出 CSV</button>
                 </div>
             </div>
@@ -412,9 +433,9 @@
             <div class="table-container signup-wrap">
                 <table class="data-table signup-table">
                     <colgroup>
-                        <col style="width:15%"><col style="width:16%"><col style="width:10%"><col style="width:4.5%">
-                        <col style="width:12%"><col style="width:6%"><col style="width:6%"><col style="width:8.5%">
-                        <col style="width:8%"><col style="width:14%">
+                        <col style="width:14%"><col style="width:12%"><col style="width:9%"><col style="width:4.5%">
+                        <col style="width:11%"><col style="width:5.5%"><col style="width:5.5%"><col style="width:14%">
+                        <col style="width:7.5%"><col style="width:17%">
                     </colgroup>
                     <thead>
                         <tr>
@@ -748,6 +769,7 @@ async function loadAll(silent) {
     accounts = accountList.items || [];
     resetItems = resetList.items || [];
     renderStats();
+    maybeAutoAssign(items);
     renderTable();
     renderAccounts();
     renderResetRequests();
@@ -770,6 +792,93 @@ function renderStats() {
             <div class="k">${c.k}</div>
             <div class="v">${c.v || 0}</div>
         </div>`).join('');
+}
+
+const ASSIGN_SRC_TEXT = { vol1: '第一志愿', vol2: '第二志愿', vol3: '第三志愿', adjust: '服从调剂', manual: '管理员手动调剂', collect: '征集志愿', none: '未录取' };
+
+function classNamesForPick() {
+    if (Array.isArray(window.__classNames) && window.__classNames.length) return window.__classNames;
+    const out = [];
+    for (let i = 1; i <= 20; i++) out.push('高一' + i + '班');
+    for (let i = 1; i <= 20; i++) out.push('高二' + i + '班');
+    for (let i = 1; i <= 17; i++) out.push('高三' + i + '班');
+    window.__classNames = out;
+    return out;
+}
+
+function capNowAssign() {
+    const el = $('assign-capacity');
+    const v = el ? Number(el.value) : 0;
+    if (v > 0) return v;
+    if (assignData && assignData.summary && assignData.summary.capacity) return Number(assignData.summary.capacity) || 5;
+    return 5;
+}
+
+/* “录取班级”列：显示真实录取结果 + 就地调剂按钮（未通过审核的人不出现调剂入口） */
+function assignCell(it) {
+    if (it.status === 'rejected') return '<span class="cell-mute">已作废</span>';
+    if (it.only_visit) return '<span class="cell-mute">不参加宣讲</span>';
+    const head = it.assign_class
+        ? '<b class="assign-class">' + esc(it.assign_class) + '</b>'
+        : (it.status === 'pending' ? '<span class="cell-mute">待审核</span>' : '<span class="cell-mute">未录取</span>');
+    const src = (it.assign_class && it.assign_source && ASSIGN_SRC_TEXT[it.assign_source])
+        ? '<span class="assign-hint">' + ASSIGN_SRC_TEXT[it.assign_source] + '</span>' : '';
+    if (it.status !== 'approved') return head + src;
+    const opener = '<button class="btn-action btn-approve assign-open" data-id="' + it.id
+        + '" data-name="' + esc(it.name) + '" data-cls="' + esc(it.assign_class || '')
+        + '" onclick="openAssignPicker(this)">' + (it.assign_class ? '改班级' : '调剂') + '</button>';
+    const cancel = it.assign_class ? '<button class="btn-action btn-reject" onclick="unassign(' + it.id + ',this)">取消</button>' : '';
+    return head + src + '<div class="assign-quick">' + opener + cancel + '</div>';
+}
+
+/* 调剂弹层：选班级后走同一套手动调剂接口（班满会二次确认强制调剂） */
+function openAssignPicker(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name') || '';
+    const cur = btn.getAttribute('data-cls') || '';
+    const box = $('assign-modal');
+    const sel = $('assign-modal-select');
+    if (!box || !sel) return;
+    sel.innerHTML = '<option value="">选择班级</option>' + classNamesForPick().map(c =>
+        '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+    $('assign-modal-title').textContent = cur ? '调整录取班级' : '调剂录取班级';
+    $('assign-modal-sub').textContent = (name ? name + ' · ' : '') + (cur ? '当前：' + cur : '当前未录取');
+    $('assign-modal-ok').setAttribute('onclick', "manualAssign(" + id + ", this, document.getElementById('assign-modal-select')).then(hideAssignPicker)");
+    box.hidden = false;
+}
+
+function hideAssignPicker() {
+    const box = $('assign-modal');
+    if (box) box.hidden = true;
+}
+
+/* 自愈：整批人都没有录取结果（例如旧版后端整批跳过提档）时，进页面自动补一次录取 */
+let autoHealed = false;
+function maybeAutoAssign(list) {
+    if (autoHealed) return;
+    const approved = (list || []).filter(i => i.status === 'approved' && !i.only_visit);
+    if (!approved.length) return;
+    if (approved.some(i => i.assign_class)) return;
+    autoHealed = true;
+    api('/api/return/admin/assign/auto', { method: 'POST', body: '{}' })
+        .then(() => { loadAll(true); loadAssign().catch(() => { }); })
+        .catch(() => { });
+}
+
+/* 一键按志愿录取：补录所有已通过但还没录取的报名，人工调剂结果保留 */
+async function autoAssignAll(btn) {
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '正在录取...'; }
+    try {
+        const d = await api('/api/return/admin/assign/auto', { method: 'POST', body: '{}' });
+        await loadAll(true);
+        await loadAssign().catch(() => { });
+        alert(d.message || '已按志愿完成录取');
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
 }
 
 function renderTable() {
@@ -803,7 +912,7 @@ function renderTable() {
             <td class="vol-cell">${it.only_visit ? '<span class="visit-tag">仅返校参观</span>' : `<b>${esc(it.vol1)}</b><br>${esc(it.vol2)}<br>${esc(it.vol3)}`}</td>
             <td><span class="yn-tag ${it.adjust === '是' ? 'yes' : 'no'}">${it.only_visit ? '不适用' : esc(it.adjust || '—')}</span></td>
             <td><span class="yn-tag ${it.certificate === '是' ? 'yes' : 'no'}">${esc(it.certificate || '—')}</span></td>
-            <td>${it.status === 'rejected' ? '<span class="cell-mute">已作废</span>' : (it.only_visit ? '<span class="cell-mute">不参加宣讲</span>' : (it.assign_class ? `<b class="assign-class">${esc(it.assign_class)}</b>` : '<span class="cell-mute">未录取</span>'))}</td>
+            <td class="assign-cell">${assignCell(it)}</td>
             <td>
                 <span class="status-tag ${tag}">${STATUS_TEXT[it.status] || it.status}</span>
                 <span class="cell-sub read-tip ${it.has_read_notice ? '' : 'no'}">${it.has_read_notice ? '已阅读须知' : '未阅读须知'}</span>
@@ -812,6 +921,7 @@ function renderTable() {
                 <div class="ops">
                     <button class="btn-action btn-approve" onclick="review(${it.id},'approved',this)" ${it.status === 'approved' ? 'disabled' : ''}>通过</button>
                     <button class="btn-action btn-reject" onclick="review(${it.id},'rejected',this)" ${it.status === 'rejected' ? 'disabled' : ''}>拒绝</button>
+                    ${it.status === 'approved' && !it.only_visit ? `<button class="btn-action ops-full ops-mobile" data-id="${it.id}" data-name="${esc(it.name)}" data-cls="${esc(it.assign_class || '')}" onclick="openAssignPicker(this)">${it.assign_class ? '调整班级' : '调剂班级'}</button>` : ''}
                     <button class="btn-action ops-full" onclick="clearVolunteers(${it.id},this)">清空志愿</button>
                 </div>
             </td>
@@ -1097,7 +1207,7 @@ function renderAssign(data) {
 }
 
 async function loadAssign(previewOnly) {
-    const cap = Number($('assign-capacity').value) || 5;
+    const cap = capNowAssign();
     const [d, saved] = await Promise.all([
         api('/api/return/admin/assign?capacity=' + encodeURIComponent(cap)),
         api('/api/return/admin/signups?status=approved').catch(() => null)
@@ -1127,13 +1237,13 @@ async function applyAssign() {
     try {
         const d = await api('/api/return/admin/assign/apply', {
             method: 'POST',
-            body: JSON.stringify({ capacity: Number($('assign-capacity').value) || 5 })
+            body: JSON.stringify({ capacity: capNowAssign() })
         });
         // 后端尚未升级（无 locked 字段）时，保存会覆盖人工结果，这里按本地记录补写回库
         if (d && d.locked === undefined) {
             // 旧版服务端：保存会按重算结果覆盖人工调剂，这里按本地记录补写回库
             const mc = readManualCache();
-            const capNow = Number($('assign-capacity').value) || 5;
+            const capNow = capNowAssign();
             const ids = new Set(((d && d.rows) || []).map(r => r.id));
             const restore = [];
             Object.keys(persistMap).forEach(k => {
@@ -1290,8 +1400,8 @@ async function clearVolunteers(id, btn) {
     }
 }
 
-async function manualAssign(id, btn) {
-    const sel = $('pick-' + id);
+async function manualAssign(id, btn, selPrefix) {
+    const sel = (selPrefix && selPrefix.nodeType === 1) ? selPrefix : $(String(selPrefix || 'pick') + '-' + id);
     const cls = sel ? sel.value : '';
     if (!cls) {
         if (sel) {
@@ -1309,14 +1419,14 @@ async function manualAssign(id, btn) {
         try {
             d = await api('/api/return/admin/assign/manual', {
                 method: 'POST',
-                body: JSON.stringify({ id, class_name: cls, capacity: Number($('assign-capacity').value) || 5 })
+                body: JSON.stringify({ id, class_name: cls, capacity: capNowAssign() })
             });
         } catch (e) {
             if (!/已满/.test(e.message)) throw e;
             if (!confirm(e.message + '\n\n仍要强制调剂到该班吗？')) { if (btn) { btn.disabled = false; btn.textContent = old; } return; }
             d = await api('/api/return/admin/assign/manual', {
                 method: 'POST',
-                body: JSON.stringify({ id, class_name: cls, force: true, capacity: Number($('assign-capacity').value) || 5 })
+                body: JSON.stringify({ id, class_name: cls, force: true, capacity: capNowAssign() })
             });
         }
         const mc = readManualCache();
@@ -1626,5 +1736,16 @@ document.addEventListener('DOMContentLoaded', function () {
     if (token()) enterApp();
 });
 </script>
+<div class="assign-modal" id="assign-modal" hidden>
+    <div class="assign-dialog">
+        <h3 id="assign-modal-title">调剂录取班级</h3>
+        <p class="assign-modal-sub" id="assign-modal-sub"></p>
+        <select id="assign-modal-select"></select>
+        <div class="assign-modal-ops">
+            <button type="button" class="btn-action" onclick="hideAssignPicker()">取消</button>
+            <button type="button" class="btn-action btn-approve" id="assign-modal-ok">确定调剂</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>
