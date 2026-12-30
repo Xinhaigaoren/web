@@ -452,8 +452,8 @@
         <section class="form-section active" id="section-login">
             <form id="loginForm" novalidate autocomplete="on">
                 <div class="form-group">
-                    <label id="login-user-label" for="login-username">用户名<span class="required">*</span></label>
-                    <input type="text" id="login-username" placeholder="请输入用户名" autocomplete="username" spellcheck="false">
+                    <label id="login-user-label" for="login-username">手机号 / 用户名<span class="required">*</span></label>
+                    <input type="text" id="login-username" placeholder="手机号（新账号）或原用户名" autocomplete="username" spellcheck="false">
                 </div>
                 <div class="form-group">
                     <label id="login-pwd-label" for="login-password">密码<span class="required">*</span></label>
@@ -517,25 +517,22 @@
                         <input type="text" id="reg-school" placeholder="如：哈尔滨工业大学 / 中国一重集团" maxlength="80" autocomplete="organization">
                     </div>
                     <div class="form-group">
-                        <label for="reg-phone">手机号码<span class="required">*</span></label>
-                        <input type="tel" id="reg-phone" placeholder="11位手机号" maxlength="11" autocomplete="tel">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
                         <label for="reg-witness">证明人<span class="required">*</span></label>
                         <input type="text" id="reg-witness" placeholder="原班主任或任课教师姓名">
                     </div>
-                    <div class="form-group">
-                        <label for="reg-username">用户名<span class="required">*</span></label>
-                        <input type="text" id="reg-username" placeholder="3-20位字母、数字或下划线" autocomplete="username" spellcheck="false">
-                    </div>
                 </div>
                 <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-phone">手机号码（登录用户名）<span class="required">*</span></label>
+                        <input type="tel" id="reg-phone" placeholder="请输入 11 位手机号" maxlength="11" inputmode="numeric" autocomplete="tel" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)">
+                        <p class="form-hint" style="margin:0.35rem 0 0;color:#64748b;font-size:0.78rem;line-height:1.55">注册账号即本手机号，仅支持 11 位手机号；登录时使用「手机号 + 密码」。</p>
+                    </div>
                     <div class="form-group">
                         <label for="reg-password">密码<span class="required">*</span></label>
                         <input type="password" id="reg-password" placeholder="至少6位" autocomplete="new-password">
                     </div>
+                </div>
+                <div class="form-row">
                     <div class="form-group">
                         <label for="reg-confirm">确认密码<span class="required">*</span></label>
                         <input type="password" id="reg-confirm" placeholder="请再次输入密码" autocomplete="new-password">
@@ -675,9 +672,9 @@ function setRole(next) {
     document.querySelectorAll('.role-tab').forEach(t => t.classList.toggle('active', t.dataset.role === next));
     $('action-register-tab').style.display = next === 'admin' ? 'none' : '';
     if (next === 'admin') setAction('login');
-    $('login-user-label').innerHTML = next === 'admin' ? '管理员账号<span class="required">*</span>' : '用户名<span class="required">*</span>';
+    $('login-user-label').innerHTML = next === 'admin' ? '管理员账号<span class="required">*</span>' : '手机号 / 用户名<span class="required">*</span>';
     $('login-pwd-label').innerHTML = '密码<span class="required">*</span>';
-    $('login-username').placeholder = next === 'admin' ? '请输入管理员账号' : '请输入用户名';
+    $('login-username').placeholder = next === 'admin' ? '请输入管理员账号' : '手机号（新账号）或原用户名';
     $('login-username').autocomplete = next === 'admin' ? 'off' : 'username';
     $('login-submit').textContent = next === 'admin' ? '进入后台' : '登 录';
     $('login-extra').innerHTML = next === 'admin'
@@ -748,16 +745,16 @@ async function doRegister(ev) {
     const phone = $('reg-phone').value.trim();
     const witness = $('reg-witness').value.trim();
     const school = $('reg-school').value.trim();
-    const username = $('reg-username').value.trim();
+    const username = phone;   // 注册账号即手机号（已注册账号不受影响）
     const password = $('reg-password').value;
     const confirm = $('reg-confirm').value;
 
     if (!name) return setStatus(status, '请填写真实姓名');
     if (!gradYear) return setStatus(status, '请选择毕业年份');
-    if (!/^1\d{10}$/.test(phone)) return setStatus(status, '请填写正确的 11 位手机号');
+    if (!/^1[3-9]\d{9}$/.test(phone)) return setStatus(status, '请填写正确的 11 位手机号（注册账号即手机号）');
     if (!witness) return setStatus(status, '请填写证明人姓名');
     if (!school) return setStatus(status, '请填写所在院校或单位');
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return setStatus(status, '用户名须为 3-20 位字母、数字或下划线');
+    if (!/^1[3-9]\d{9}$/.test(username)) return setStatus(status, '注册账号仅支持 11 位手机号');
     if (password.length < 6) return setStatus(status, '密码长度不能少于 6 位');
     if (password !== confirm) return setStatus(status, '两次输入的密码不一致');
     if (!$('reg-agree').checked) return setStatus(status, '请先阅读并同意《活动须知》');

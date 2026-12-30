@@ -312,7 +312,8 @@ module.exports = function createReturnRouter(ctx = {}) {
   router.post('/register', async (req, res) => {
     try {
       const body = req.body || {};
-      const username = str(body.username, 20).toLowerCase();
+      // 注册账号即手机号：仅支持 11 位手机号（已注册账号的用户名与资料保持不变，照常登录）
+      const username = str(body.phone || body.username, 11).toLowerCase();
       const password = String(body.password || '');
       const name = str(body.name, 40);
       const gradYear = str(body.gradYear || body.grad_year, 20);
@@ -321,7 +322,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const phone = str(body.phone, 11);
       const hasReadNotice = body.hasReadNotice === true || body.has_read_notice === true;
 
-      if (!USERNAME_RE.test(username)) return fail(res, 400, '用户名需为 3-20 位字母、数字或下划线');
+      if (!/^1[3-9]\d{9}$/.test(username)) return fail(res, 400, '注册账号仅支持 11 位手机号');
       if (password.length < 6) return fail(res, 400, '密码长度不能少于 6 位');
       if (!name) return fail(res, 400, '请填写真实姓名');
       if (!gradYear) return fail(res, 400, '请填写毕业届别');
@@ -330,8 +331,13 @@ module.exports = function createReturnRouter(ctx = {}) {
       if (!PHONE_RE.test(phone)) return fail(res, 400, '请输入正确的 11 位手机号');
       if (!hasReadNotice) return fail(res, 400, '请先阅读并同意《活动须知》');
 
-      const exists = await dbQuery(`select 1 from public.return_users where username=$1 limit 1`, [username]);
-      if (exists.rows[0]) return fail(res, 409, '该用户名已被注册，请换一个');
+      const exists = await dbQuery(`select username from public.return_users where username=$1 or phone=$1 limit 1`, [username]);
+      if (exists.rows[0]) {
+        const same = String(exists.rows[0].username || '').toLowerCase() === username;
+        return fail(res, 409, same
+          ? '该手机号已注册，请直接登录；忘记密码可用“忘记密码”申请重置'
+          : '该手机号已绑定其他账号，请联系管理员处理');
+      }
 
       const hash = await bcrypt.hash(password, 10);
       const r = await dbQuery(
@@ -342,7 +348,7 @@ module.exports = function createReturnRouter(ctx = {}) {
       const row = r.rows[0];
       return ok(res, { message: '注册申请已提交，请等待管理员审核通过后登录', requiresApproval: true, user: publicUser(row) });
     } catch (e) {
-      if (e && e.code === '23505') return fail(res, 409, '该用户名已被注册，请换一个');
+      if (e && e.code === '23505') return fail(res, 409, '该手机号已注册，请直接登录；忘记密码可用“忘记密码”申请重置');
       return fail(res, 500, '注册失败：' + e.message);
     }
   });
