@@ -18,6 +18,10 @@ jobs:
           python3 .github/patch/reassign.py
           python3 .github/patch/reassign2.py
           python3 .github/patch/reassign3.py
+      - name: Apply register-phone policy
+        run: |
+          set -euo pipefail
+          python3 .github/patch/register_phone.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -34,6 +38,12 @@ jobs:
           grep -q 'maybeAutoAssign(items);' return/admin.html
           grep -Fq 'assign-modal-select' return/admin.html
           test "$(grep -c 'capNowAssign()' return/admin.html)" -ge 5
+          # 注册账号改为手机号（旧账号不受影响）
+          grep -q '注册账号仅支持 11 位手机号' server/return-api/router.js
+          grep -Fq 'const username = str(body.phone || body.username, 11).toLowerCase();' server/return-api/router.js
+          grep -Fq '手机号码（登录用户名）' return/login.html
+          grep -Fq 'const username = phone;' return/login.html
+          ! grep -q 'reg-username' return/login.html
           # 既有页面与文件不得被破坏
           for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
           grep -q '元海高' index.html
@@ -41,5 +51,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "fix(assign): 审核通过即按志愿录取 + 报名审核表内直接调剂"
+          git commit -m "feat(auth): 注册账号改为手机号（含流水线）"
           git push origin HEAD:main
