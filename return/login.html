@@ -465,6 +465,7 @@
                 </div>
                 <button type="submit" class="btn-submit" id="login-submit">登 录</button>
                 <p class="form-status" id="login-status" role="status"></p>
+                <p class="form-hint" id="legacy-login-hint" style="display:none;margin:0.1rem 0 0;color:#8a5a00;font-size:0.78rem;line-height:1.6">早期用用户名注册的账号，可继续用「原用户名 + 密码」登录；系统升级完成后，用注册手机号也能直接登录。</p>
             </form>
             <div class="contact-note">返校报名咨询联络微信联系以及加入返校联络群方式：<b>18545372006</b>（请标注联系来意）</div>
             <div class="login-extra" id="login-extra"></div>
@@ -899,6 +900,15 @@ if (_agreeLabel) {
     $('forgotForm').addEventListener('submit', doForgot);
 
     setRole('user');
+
+    // 后端版本兜底：尚未部署“手机号登录”版本时，提示老账号仍可用原用户名登录
+    (async function checkBackendVersion() {
+        try {
+            const h = await api('/api/return/health');
+            const hint = $('legacy-login-hint');
+            if (hint && h && h.version && h.version !== '2027.6.13') hint.style.display = '';
+        } catch (e) { }
+    })();
 
     // 已登录提示
     const t = localStorage.getItem(K.token);
