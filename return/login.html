@@ -452,15 +452,15 @@
         <section class="form-section active" id="section-login">
             <form id="loginForm" novalidate autocomplete="on">
                 <div class="form-group">
-                    <label id="login-user-label" for="login-username">手机号 / 用户名<span class="required">*</span></label>
-                    <input type="text" id="login-username" placeholder="手机号（新账号）或原用户名" autocomplete="username" spellcheck="false">
+                    <label id="login-user-label" for="login-username">电话号码登录<span class="required">*</span></label>
+                    <input type="text" id="login-username" placeholder="请输入注册时填写的电话号码" autocomplete="username" spellcheck="false">
                 </div>
                 <div class="form-group">
                     <label id="login-pwd-label" for="login-password">密码<span class="required">*</span></label>
                     <input type="password" id="login-password" placeholder="请输入登录密码" autocomplete="current-password">
                 </div>
                 <div class="form-options">
-                    <label class="remember"><input type="checkbox" id="remember-me"> 记住用户名</label>
+                    <label class="remember"><input type="checkbox" id="remember-me"> 记住电话号码</label>
                     <a href="javascript:void(0)" id="forgot-pwd-link">忘记密码？</a>
                 </div>
                 <button type="submit" class="btn-submit" id="login-submit">登 录</button>
@@ -672,9 +672,9 @@ function setRole(next) {
     document.querySelectorAll('.role-tab').forEach(t => t.classList.toggle('active', t.dataset.role === next));
     $('action-register-tab').style.display = next === 'admin' ? 'none' : '';
     if (next === 'admin') setAction('login');
-    $('login-user-label').innerHTML = next === 'admin' ? '管理员账号<span class="required">*</span>' : '手机号 / 用户名<span class="required">*</span>';
+    $('login-user-label').innerHTML = next === 'admin' ? '管理员账号<span class="required">*</span>' : '电话号码登录<span class="required">*</span>';
     $('login-pwd-label').innerHTML = '密码<span class="required">*</span>';
-    $('login-username').placeholder = next === 'admin' ? '请输入管理员账号' : '手机号（新账号）或原用户名';
+    $('login-username').placeholder = next === 'admin' ? '请输入管理员账号' : '请输入注册时填写的电话号码';
     $('login-username').autocomplete = next === 'admin' ? 'off' : 'username';
     $('login-submit').textContent = next === 'admin' ? '进入后台' : '登 录';
     $('login-extra').innerHTML = next === 'admin'
@@ -707,7 +707,7 @@ async function doLogin(ev) {
     const status = $('login-status');
     const username = $('login-username').value.trim();
     const password = $('login-password').value;
-    if (!username || !password) return setStatus(status, '请填写账号和密码');
+    if (!username || !password) return setStatus(status, '请填写电话号码和密码');
 
     btn.disabled = true;
     btn.textContent = '正在验证...';
@@ -853,11 +853,11 @@ async function doForgot(ev) {
         const r = d.request || {};
         if (r.status === 'approved' && r.temp_password) {
             setStatus(st, '管理员已批准，密码已重置', 'success');
-            box.innerHTML = `你的用户名：<b>${r.username || ''}</b><div class="pwd-box">${r.temp_password}</div>
+            box.innerHTML = `你的登录电话：<b>${r.login_phone || r.username || ''}</b><div class="pwd-box">${r.temp_password}</div>
                 <div style="margin-top:0.5rem;color:#475569">请用上面的临时密码登录，登录后尽快在用户端修改密码。</div>`;
         } else {
             setStatus(st, d.message || '申请已提交，请等待管理员批准', 'success');
-            box.innerHTML = `<div style="color:#475569">用户名：<b>${r.username || ''}</b><br>申请编号：#${r.id || '—'}　状态：待管理员批准<br>
+            box.innerHTML = `<div style="color:#475569">登录电话：<b>${r.login_phone || r.username || ''}</b><br>申请编号：#${r.id || '—'}　状态：待管理员批准<br>
                 批准后回来再点一次“提交重置申请”，就能看到临时密码。</div>`;
         }
     } catch (e) {

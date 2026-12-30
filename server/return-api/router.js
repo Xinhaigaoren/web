@@ -12,7 +12,7 @@ try { QRCode = require('qrcode'); } catch (e) { QRCode = null; }
 
 const MAX_SUBMISSIONS = 3;
 const YEARS = ['综合', '高一', '高二', '高三'];
-const API_VERSION = '2027.6.12';
+const API_VERSION = '2027.6.13';
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const PHONE_RE = /^1\d{10}$/;
 // 在校学生 / 工作人员账号：不参与校友返校报名（无可填报权限）
@@ -356,19 +356,24 @@ module.exports = function createReturnRouter(ctx = {}) {
   // ======================= 用户登录 =======================
   router.post('/login', async (req, res) => {
     try {
-      const username = str(req.body && req.body.username, 20).toLowerCase();
+      // 登录账号统一为注册手机号；历史上用短用户名注册的账号，用其注册手机号同样可登录
+      const username = str(req.body && (req.body.username || req.body.phone || req.body.account), 20).toLowerCase();
       const password = String((req.body && req.body.password) || '');
-      if (!username || !password) return fail(res, 400, '请输入用户名和密码');
+      if (!username || !password) return fail(res, 400, '请输入电话号码和密码');
 
       const key = failKey(username);
       const waitMins = isBlocked(key);
       if (waitMins) return fail(res, 429, `密码错误次数过多，请 ${waitMins} 分钟后再试`);
 
-      const r = await dbQuery(`select * from public.return_users where username=$1 limit 1`, [username]);
-      const row = r.rows[0];
-      if (!row) { noteFail(key); return fail(res, 401, '用户名或密码错误'); }
-      const okPwd = await bcrypt.compare(password, row.password_hash);
-      if (!okPwd) { noteFail(key); return fail(res, 401, '用户名或密码错误'); }
+      const r = await dbQuery(
+        `select * from public.return_users where username=$1 or phone=$1 order by (username=$1) desc, id asc`,
+        [username]
+      );
+      let row = null;
+      for (const cand of r.rows) {
+        if (await bcrypt.compare(password, cand.password_hash)) { row = cand; break; }
+      }
+      if (!row) { noteFail(key); return fail(res, 401, '电话号码或密码错误'); }
       loginFails.delete(key);
       if ((row.approval_status || 'approved') === 'pending') return fail(res, 403, '注册申请正在等待管理员审核，通过后才能进入用户界面');
       if ((row.approval_status || 'approved') === 'rejected') return fail(res, 403, '注册申请未通过，如有疑问请联系管理员');
@@ -1265,7 +1270,8 @@ module.exports = function createReturnRouter(ctx = {}) {
         request: {
           id: Number(row.id),
           status: row.status,
-          username: user.username,
+          username: (user.phone || user.username),
+          login_phone: (user.phone || user.username),
           temp_password: approved ? (row.temp_password || '') : '',
           created_at: row.created_at
         }
@@ -1298,7 +1304,8 @@ module.exports = function createReturnRouter(ctx = {}) {
         request: {
           id: Number(row.id),
           status: row.status,
-          username: user.username,
+          username: (user.phone || user.username),
+          login_phone: (user.phone || user.username),
           temp_password: row.status === 'approved' ? (row.temp_password || '') : '',
           created_at: row.created_at,
           handled_at: row.handled_at
