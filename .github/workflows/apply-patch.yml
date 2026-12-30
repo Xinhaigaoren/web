@@ -26,6 +26,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/patch/login_by_phone.py
+      - name: Apply legacy-login hint
+        run: |
+          set -euo pipefail
+          python3 .github/patch/legacy_login_hint.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -54,6 +58,7 @@ jobs:
           grep -Fq '电话号码登录' return/login.html
           ! grep -q '手机号 / 用户名' return/login.html
           grep -q "const API_VERSION = '2027.6.13';" server/return-api/router.js
+          grep -Fq 'legacy-login-hint' return/login.html
           # 既有页面与文件不得被破坏
           for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
           grep -q '元海高' index.html
@@ -61,5 +66,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(auth): 登录统一为手机号（含流水线）"
+          git commit -m "feat(auth): 手机号登录兼容提示（含流水线）"
           git push origin HEAD:main
