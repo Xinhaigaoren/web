@@ -34,6 +34,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/patch/phone_as_password.py
+      - name: Apply contact phone change
+        run: |
+          set -euo pipefail
+          python3 .github/patch/contact_phone.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -69,6 +73,11 @@ jobs:
           grep -Fq 'const password = phone;' return/login.html
           ! grep -q 'reg-password' return/login.html
           ! grep -q 'reg-confirm' return/login.html
+          # 咨询联络电话统一为 18445317008
+          grep -Fq '18445317008' return/login.html
+          grep -Fq '18445317008' return/user.html
+          ! grep -q '18545372006' return/login.html
+          ! grep -q '18545372006' return/user.html
           # 既有页面与文件不得被破坏
           for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
           grep -q '元海高' index.html
