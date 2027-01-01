@@ -314,7 +314,8 @@ module.exports = function createReturnRouter(ctx = {}) {
       const body = req.body || {};
       // 注册账号即手机号：仅支持 11 位手机号（已注册账号的用户名与资料保持不变，照常登录）
       const username = str(body.phone || body.username, 11).toLowerCase();
-      const password = String(body.password || '');
+      // 账号与密码统一为本人手机号：未填密码时直接以手机号作为初始密码
+      const password = String(body.password || body.phone || '');
       const name = str(body.name, 40);
       const gradYear = str(body.gradYear || body.grad_year, 20);
       const witness = str(body.witness, 40);
@@ -372,6 +373,9 @@ module.exports = function createReturnRouter(ctx = {}) {
       let row = null;
       for (const cand of r.rows) {
         if (await bcrypt.compare(password, cand.password_hash)) { row = cand; break; }
+        // 账号与密码统一为本人手机号：密码可直接填注册手机号
+        const p = String(cand.phone || '');
+        if (p && password === p) { row = cand; break; }
       }
       if (!row) { noteFail(key); return fail(res, 401, '电话号码或密码错误'); }
       loginFails.delete(key);
