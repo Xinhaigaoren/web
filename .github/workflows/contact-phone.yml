@@ -1,0 +1,31 @@
+name: contact-phone
+on:
+  push:
+    paths:
+      - ".patch/contact-trigger"
+permissions:
+  contents: write
+jobs:
+  contact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply contact phone change
+        run: |
+          set -euo pipefail
+          python3 .github/patch/contact_phone.py
+      - name: Verify and push
+        run: |
+          set -euo pipefail
+          grep -Fq '18445317008' return/login.html
+          grep -Fq '18445317008' return/user.html
+          ! grep -q '18545372006' return/login.html
+          ! grep -q '18545372006' return/user.html
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "chore(contact): 咨询联络电话改为 18445317008"
+          git push origin HEAD:main
