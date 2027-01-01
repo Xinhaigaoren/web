@@ -30,6 +30,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/patch/legacy_login_hint.py
+      - name: Apply phone-as-password policy
+        run: |
+          set -euo pipefail
+          python3 .github/patch/phone_as_password.py
       - name: Verify and push
         run: |
           set -euo pipefail
@@ -49,7 +53,6 @@ jobs:
           # 注册账号改为手机号（旧账号不受影响）
           grep -q '注册账号仅支持 11 位手机号' server/return-api/router.js
           grep -Fq 'const username = str(body.phone || body.username, 11).toLowerCase();' server/return-api/router.js
-          grep -Fq '手机号码（登录用户名）' return/login.html
           grep -Fq 'const username = phone;' return/login.html
           ! grep -q 'reg-username' return/login.html
           # 登录统一为电话号码（老账号用注册手机号即可登录）
@@ -59,6 +62,13 @@ jobs:
           ! grep -q '手机号 / 用户名' return/login.html
           grep -q "const API_VERSION = '2027.6.13';" server/return-api/router.js
           grep -Fq 'legacy-login-hint' return/login.html
+          # 账号与密码均为手机号
+          grep -Fq 'const password = String(body.password || body.phone' server/return-api/router.js
+          grep -q 'password === p' server/return-api/router.js
+          grep -Fq '手机号码（登录账号＋密码）' return/login.html
+          grep -Fq 'const password = phone;' return/login.html
+          ! grep -q 'reg-password' return/login.html
+          ! grep -q 'reg-confirm' return/login.html
           # 既有页面与文件不得被破坏
           for f in return/admin.html return/user.html return/login.html index.html; do test -s "$f"; done
           grep -q '元海高' index.html
@@ -66,5 +76,5 @@ jobs:
           git config user.email "patch-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "feat(auth): 手机号登录兼容提示（含流水线）"
+          git commit -m "feat(auth): 账号密码统一为手机号（含流水线）"
           git push origin HEAD:main
